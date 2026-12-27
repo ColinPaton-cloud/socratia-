@@ -2,6 +2,8 @@
 
 > **Deterministic learning science governs the AI — never the other way around.**
 
+**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Gemini API · **Tests:** 29/29 Vitest passing
+
 **Socratia** turns university lecture scripts (PDF, Markdown & LaTeX) into a calm, split-attention-free active learning environment. Unlike generic AI chatbots that do the thinking for students, Socratia enforces every pedagogical guardrail, citation contract, and cognitive learning model **deterministically in TypeScript (`src/lib/`) outside the LLM**.
 
 Includes a **1-click `EN | DE` language switcher** (English default for international walkthroughs, full German mode for bilingual study — preserving all FSRS & BKT progress seamlessly).
