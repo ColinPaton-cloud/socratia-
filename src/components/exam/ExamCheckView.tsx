@@ -170,57 +170,68 @@ export function ExamCheckView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-      {/* Header with explicit No-AI Signet */}
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-              {pick(
-                locale,
-                "Area 4 · Delayed Transfer",
-                "Bereich 4 · Zeitversetzter Transfer"
-              )}
-            </p>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--text-primary)]/25 bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-              <ShieldOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+      {/* Editorial Monograph Masthead with No-AI Signet */}
+      <section className="folio-rule pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="accent-rule" />
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                 {pick(
                   locale,
-                  "No-AI · 100% Independent",
-                  "No-AI · 100 % Eigenleistung"
+                  "Folio 04 · Delayed Transfer",
+                  "Folio 04 · Zeitversetzter Transfer"
                 )}
+              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
+                <ShieldOff className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>
+                  {pick(
+                    locale,
+                    "No-AI · 100% Independent",
+                    "No-AI · 100 % Eigenleistung"
+                  )}
+                </span>
               </span>
-            </span>
+            </div>
+            <h1 className="mt-3 font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-[44px] sm:leading-[1.08]">
+              {locale === "en" ? (
+                <>
+                  Exam Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
+                </>
+              ) : (
+                <>
+                  Prüfungs-Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
+                </>
+              )}
+            </h1>
+            <p className="mt-2.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
+              {pick(
+                locale,
+                "Tutor, hints, and language models are completely disabled here. Only an unassisted, correct first attempt marks a concept as Mastered.",
+                "In diesem Bereich sind Tutor, Hinweise und Sprachmodelle vollständig deaktiviert. Erst ein unassistierter, korrekter Erstversuch markiert ein Konzept als „Gemeistert“."
+              )}
+            </p>
           </div>
-          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-            {pick(locale, "Exam Check (No-AI)", "Prüfungs-Check (No-AI)")}
-          </h1>
-          <p className="mt-1.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
-            {pick(
-              locale,
-              "Tutor, hints, and language models are completely disabled here. Only an unassisted, correct first attempt marks a concept as Mastered.",
-              "In diesem Bereich sind Tutor, Hinweise und Sprachmodelle vollständig deaktiviert. Erst ein unassistierter, korrekter Erstversuch markiert ein Konzept als „Gemeistert“."
-            )}
-          </p>
-        </div>
 
-        {/* Course Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          {localizedCourses.map((course) => (
-            <button
-              key={course.id}
-              type="button"
-              onClick={() => setActiveCourseId(course.id)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                course.id === activeCourse.id
-                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {course.title}
-            </button>
-          ))}
+          {/* Course Switcher */}
+          <div className="flex flex-wrap items-center gap-2">
+            {localizedCourses.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => setActiveCourseId(course.id)}
+                className={`rounded-[6px] border px-3 py-1.5 font-serif text-sm font-medium transition-colors ${
+                  course.id === activeCourse.id
+                    ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {course.title}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -391,7 +402,7 @@ export function ExamCheckView() {
               <button
                 type="submit"
                 disabled={!answer.trim() || confidence === null}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
+                className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold disabled:opacity-45"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>

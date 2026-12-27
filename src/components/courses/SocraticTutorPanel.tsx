@@ -187,9 +187,9 @@ export function SocraticTutorPanel({
   };
 
   return (
-    <aside className="flex h-full flex-col rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <aside className="flex h-full flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
       {/* Calm 4-Step Hint-Ladder Indicator at Top (AGENTS.md §1) */}
-      <div className="border-b border-[var(--border-hairline)] p-4">
+      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
             {pick(
@@ -223,20 +223,28 @@ export function SocraticTutorPanel({
           </div>
 
           <div
-            className="mt-2 grid grid-cols-4 gap-1.5"
-            aria-label={`Hinweis-Stufe ${session.hintLevel} von 4`}
+            className="mt-2.5 grid grid-cols-4 gap-1.5"
+            aria-label={pick(
+              locale,
+              `Hint level ${session.hintLevel} of 4`,
+              `Hinweis-Stufe ${session.hintLevel} von 4`
+            )}
           >
             {[1, 2, 3, 4].map((step) => {
               const reached = session.hintLevel >= step;
               return (
-                <div
-                  key={step}
-                  className={`h-1.5 rounded-full transition-colors ${
-                    reached
-                      ? "bg-[var(--accent)]"
-                      : "bg-[var(--border-hairline)]"
-                  }`}
-                />
+                <div key={step} className="space-y-1">
+                  <div
+                    className={`h-1.5 rounded-[2px] transition-colors ${
+                      reached
+                        ? "bg-[var(--accent)]"
+                        : "bg-[var(--border-strong)]/60"
+                    }`}
+                  />
+                  <div className="font-mono text-[9px] text-[var(--text-muted)]">
+                    0{step}
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -249,10 +257,14 @@ export function SocraticTutorPanel({
         <div className="mt-3 flex items-center gap-2">
           {course.tasks.length > 1 ? (
             <select
-              aria-label="Übungsaufgabe für den Tutor wählen"
+              aria-label={pick(
+                locale,
+                "Select tutor practice task",
+                "Übungsaufgabe für den Tutor wählen"
+              )}
               value={activeTask.id}
               onChange={(e) => onSelectTask(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+              className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             >
               {course.tasks.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -267,7 +279,12 @@ export function SocraticTutorPanel({
           )}
           <button
             type="button"
-            title="Tutor-Sitzung zurücksetzen"
+            title={pick(locale, "Reset tutor session", "Tutor-Sitzung zurücksetzen")}
+            aria-label={pick(
+              locale,
+              "Reset tutor session",
+              "Tutor-Sitzung zurücksetzen"
+            )}
             onClick={() =>
               setSession(
                 createInitialTutorSession({
@@ -510,7 +527,7 @@ export function SocraticTutorPanel({
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-1.5 font-mono text-xs font-semibold disabled:opacity-45"
           >
             <Send className="h-3.5 w-3.5" />
             <span>

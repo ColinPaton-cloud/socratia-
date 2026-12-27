@@ -135,12 +135,23 @@ export function BktInspectorDrawer({
                 )}
               </div>
 
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
-                <div
-                  className="h-full rounded-full bg-[var(--accent)] transition-all"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+      {/* Precision BKT Mastery Track with 40% (Completion) & 75% (Transfer) Threshold Ticks */}
+      <div className="relative mt-2.5 h-2 w-full overflow-hidden rounded-[2px] bg-[var(--border-hairline)]">
+        <div
+          className="h-full bg-[var(--accent)] transition-all"
+          style={{ width: `${pct}%` }}
+        />
+        <span
+          aria-hidden="true"
+          title="40% Completion threshold"
+          className="absolute bottom-0 top-0 left-[40%] w-[1px] bg-[var(--bg-canvas)]/80"
+        />
+        <span
+          aria-hidden="true"
+          title="75% Transfer threshold"
+          className="absolute bottom-0 top-0 left-[75%] w-[1px] bg-[var(--bg-canvas)]/80"
+        />
+      </div>
 
               <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-secondary)]">
                 <span>{modeMeta.badge}</span>

@@ -94,20 +94,23 @@ export function ScriptChunkCard({
   return (
     <article
       id={`passage-${chunk.id}`}
-      className={`rounded-2xl border p-6 transition-colors sm:p-8 ${
+      className={`relative rounded-[8px] border border-l-2 p-6 transition-colors sm:p-8 ${
         isHighlighted
-          ? "border-[var(--highlight-border)] bg-[var(--highlight)]/45"
-          : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          ? "border-[var(--highlight-border)] border-l-[var(--accent)] bg-[var(--highlight)]/40"
+          : "border-[var(--border-hairline)] border-l-[var(--border-strong)] bg-[var(--bg-surface)]"
       }`}
     >
-      {/* Section Header */}
+      {/* Section Folio Header */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent)]">
+            § 0{chunk.order}
+          </span>
+          <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
             {chunk.sectionLabel}
           </span>
-          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-            ID: {chunk.id}
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            {chunk.id}
           </span>
         </div>
 
@@ -369,7 +372,7 @@ export function ScriptChunkCard({
 
       {/* Embedded Inline Recall Card directly in the reading flow */}
       {chunk.inlineRecall && (
-        <div className="mt-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5">
+        <div className="mt-6 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-canvas)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
               {pick(

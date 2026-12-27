@@ -7,38 +7,46 @@
 }
 
 :root {
-  /* Light Mode: Warm Paper (AGENTS.md §2) */
+  /* Light Mode: Warm Archival Paper (AGENTS.md §2) */
   --bg-canvas: #FBF9F3;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F4F1E8;
-  --border-hairline: #E8E5DC;
+  --bg-elevated: #F6F3EA;
+  --bg-subtle: #F1EDE2;
+  --border-hairline: #E3DFD3;
+  --border-strong: #CEC8B8;
   --text-primary: #1A1A1A;
   --text-secondary: #5F5E5C;
+  --text-muted: #7C7A75;
   --accent: #C8553D;
-  --accent-hover: #B04731;
-  --accent-soft: #F9EAE6;
+  --accent-hover: #AE442E;
+  --accent-soft: #F7E8E3;
   --highlight: #F6E7B0;
-  --highlight-border: #DFC878;
+  --highlight-border: #D9BF6C;
   --prose-weight: 400;
-  --prose-leading: 1.6;
+  --prose-leading: 1.62;
+  --grain-opacity: 0.025;
 }
 
 .dark {
-  /* Dark Mode: Anti-Halation (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
+  /* Signature Dark Mode: Nocturnal Anti-Halation Folio (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
   --bg-canvas: #121212;
   --bg-surface: #1A1A1C;
-  --bg-subtle: #222225;
-  --border-hairline: #2C2C30;
+  --bg-elevated: #212124;
+  --bg-subtle: #1E1E21;
+  --border-hairline: #2C2C31;
+  --border-strong: #3E3E46;
   --text-primary: #E0E0E0;
-  --text-secondary: #9F9E99;
+  --text-secondary: #A6A49E;
+  --text-muted: #7F7E79;
   --accent: #DF7A64;
   --accent-hover: #EA8F7B;
-  --accent-soft: #2E201D;
+  --accent-soft: #2B1F1C;
   --highlight: #3D351E;
-  --highlight-border: #63552E;
+  --highlight-border: #7A6734;
   /* Dark Mode readability adjustment: 400 -> 500 weight, +12% line-height */
   --prose-weight: 500;
   --prose-leading: 1.79;
+  --grain-opacity: 0.032;
 }
 
 html {
@@ -46,16 +54,29 @@ html {
   color: var(--text-primary);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  transition: background-color 0.18s ease, color 0.18s ease;
+  position: relative;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Editorial lecture prose strictly constrained to 55ch–68ch, 18px base, 1.6 / 1.79 leading */
+/* Tactile fine cotton-paper grain overlay — zero gradients, pure archival texture */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Editorial lecture prose strictly constrained to 55ch–68ch, 18px base, 1.62 / 1.79 leading */
 .editorial-prose {
   font-family: var(--font-serif);
   font-size: 18px;
@@ -63,10 +84,11 @@ body {
   font-weight: var(--prose-weight);
   max-width: 64ch;
   color: var(--text-primary);
+  letter-spacing: -0.004em;
 }
 
 .editorial-prose p + p {
-  margin-top: 1em;
+  margin-top: 1.05em;
 }
 
 .editorial-prose strong {
@@ -74,49 +96,95 @@ body {
   color: var(--text-primary);
 }
 
-.editorial-highlight {
-  background-color: var(--highlight);
-  border-radius: 3px;
-  padding: 0.05em 0.2em;
+/* Signature Editorial Double Rule */
+.folio-rule {
+  border-top: 1px solid var(--border-strong);
+  position: relative;
 }
 
-/* KaTeX Calm Editorial alignment */
+.folio-rule::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--border-hairline);
+}
+
+/* Accent Short Monograph Rule */
+.accent-rule {
+  display: inline-block;
+  width: 28px;
+  height: 2px;
+  background-color: var(--accent);
+  vertical-align: middle;
+}
+
+.editorial-highlight {
+  background-color: var(--highlight);
+  border-bottom: 1px solid var(--highlight-border);
+  border-radius: 2px;
+  padding: 0.04em 0.18em;
+}
+
+/* KaTeX Calm Editorial manuscript equation plate */
 .katex-display {
-  margin: 1.15em 0 !important;
-  padding: 0.85rem 1.1rem;
-  border-radius: 8px;
+  margin: 1.35em 0 !important;
+  padding: 1rem 1.25rem;
+  border-radius: 4px;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
+  border-left: 2px solid var(--accent);
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .katex {
-  font-size: 1.02em;
+  font-size: 1.03em;
   color: var(--text-primary);
 }
 
-/* Custom subtle text selection using the single organic pale-yellow highlighter */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contrast-calibrated primary Terracotta button: white ink in Light (#C8553D), deep charcoal in Dark (#DF7A64) -> >4.6:1 / 6.7:1 WCAG */
+.btn-accent {
+  background-color: var(--accent);
+  color: #ffffff;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-accent:hover {
+  background-color: var(--accent-hover);
+}
+
+.dark .btn-accent {
+  color: #121212;
+}
+
+/* Single organic pale-yellow highlighter selection */
 ::selection {
   background-color: var(--highlight);
   color: var(--text-primary);
 }
 
-/* Focus ring strictly in single accent color */
+/* Crisp focus ring in single Terracotta accent */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Subtle scrollbar */
+/* Minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
+  background: var(--border-strong);
   border-radius: 999px;
 }

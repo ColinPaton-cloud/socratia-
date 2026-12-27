@@ -468,7 +468,7 @@ export function ScriptUploadModal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                  className="btn-accent rounded-[6px] px-4 py-2 font-mono text-xs font-semibold disabled:opacity-50"
                 >
                   {submitting
                     ? pick(locale, "Processing files…", "Verarbeite Dateien…")

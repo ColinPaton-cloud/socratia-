@@ -19,10 +19,11 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#FBF9F3",
-          color: "#1A1A1A",
+          backgroundColor: "#121212",
+          color: "#E0E0E0",
           padding: "64px 72px",
           fontFamily: "Georgia, serif",
+          borderTop: "4px solid #DF7A64",
         }}
       >
         <div
@@ -37,31 +38,43 @@ export default function OpenGraphImage() {
               style={{
                 width: "52px",
                 height: "52px",
-                borderRadius: "12px",
-                border: "2px solid #E8E5DC",
-                backgroundColor: "#FFFFFF",
+                borderRadius: "8px",
+                border: "2px solid #3E3E46",
+                backgroundColor: "#1A1A1C",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "30px",
                 fontWeight: 700,
-                color: "#C8553D",
+                color: "#E0E0E0",
               }}
             >
               S
             </div>
-            <span style={{ fontSize: "28px", fontWeight: 600 }}>Socratia</span>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span style={{ fontSize: "28px", fontWeight: 600 }}>Socratia</span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  fontFamily: "monospace",
+                  letterSpacing: "0.18em",
+                  color: "#A6A49E",
+                }}
+              >
+                BOUNDED TUTOR · FOLIO
+              </span>
+            </div>
           </div>
 
           <div
             style={{
-              fontSize: "16px",
+              fontSize: "14px",
               fontFamily: "monospace",
-              color: "#C8553D",
-              backgroundColor: "#F9EAE6",
-              border: "1px solid #C8553D40",
-              borderRadius: "999px",
-              padding: "8px 18px",
+              color: "#DF7A64",
+              backgroundColor: "#2B1F1C",
+              border: "1px solid #DF7A6455",
+              borderRadius: "6px",
+              padding: "8px 16px",
             }}
           >
             EVIDENCE-BASED LEARNING WORKSPACE
@@ -83,7 +96,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "24px",
               lineHeight: 1.45,
-              color: "#5F5E5C",
+              color: "#A6A49E",
               fontFamily: "sans-serif",
               maxWidth: "880px",
             }}
@@ -97,11 +110,11 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "16px",
-            borderTop: "1px solid #E8E5DC",
+            borderTop: "1px solid #2C2C31",
             paddingTop: "24px",
             fontFamily: "monospace",
             fontSize: "16px",
-            color: "#5F5E5C",
+            color: "#A6A49E",
           }}
         >
           <span>Next.js · TypeScript</span>

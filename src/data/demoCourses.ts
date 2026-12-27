@@ -981,14 +981,14 @@ export function createSeedLearningState(): PersistedLearningState {
   };
 
   return {
-    version: 1,
+    version: 2,
     courses: DEMO_COURSES,
     cards,
     bktStates,
     examAttempts: [],
     fsrsSettings: DEFAULT_FSRS_SETTINGS,
     activeCourseId: "mikro-1",
-    theme: "light",
+    theme: "dark",
     locale: "en",
   };
 }

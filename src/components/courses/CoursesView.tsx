@@ -59,19 +59,19 @@ export function CoursesView() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      {/* Compact Course Bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* Editorial Monograph Course Ribbon */}
+      <div className="folio-rule mb-8 flex flex-wrap items-center justify-between gap-4 pt-5">
         <div className="flex flex-wrap items-center gap-2">
           {localizedCourses.map((course) => {
             const active = course.id === activeCourse.id;
             return (
               <div
                 key={course.id}
-                className={`flex items-center gap-1 rounded-xl border transition-colors ${
+                className={`flex items-center gap-1 rounded-[6px] border transition-colors ${
                   active
                     ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                    : "border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <button
@@ -79,18 +79,20 @@ export function CoursesView() {
                   onClick={() => setActiveCourseId(course.id)}
                   className="px-3.5 py-2 text-left"
                 >
-                  <div className="text-xs font-semibold">{course.title}</div>
-                  <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                  <div className="font-serif text-sm font-medium">
+                    {course.title}
+                  </div>
+                  <div className="font-mono text-[10px] text-[var(--text-muted)]">
                     {course.profile === "quantitative"
                       ? pick(
                           locale,
-                          "Profile: Quantitative / STEM",
-                          "Profil: Quantitativ / MINT"
+                          "QUANTITATIVE · STEM",
+                          "QUANTITATIV · MINT"
                         )
                       : pick(
                           locale,
-                          "Profile: Law / Humanities",
-                          "Profil: Recht / Argumentativ"
+                          "ARGUMENTATIVE · LAW",
+                          "ARGUMENTATIV · RECHT"
                         )}
                   </div>
                 </button>
@@ -104,7 +106,7 @@ export function CoursesView() {
                       `${course.title} entfernen`
                     )}
                     onClick={() => deleteCourse(course.id)}
-                    className="mr-2 rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
+                    className="mr-2 rounded-[4px] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -121,7 +123,7 @@ export function CoursesView() {
               setUploadInitialMode("append");
               setUploadOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
           >
             <FilePlus2 className="h-3.5 w-3.5 text-[var(--accent)]" />
             <span>{pick(locale, "Add Files", "Dateien hinzufügen")}</span>
@@ -133,7 +135,7 @@ export function CoursesView() {
               setUploadInitialMode("new");
               setUploadOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
           >
             <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
             <span>
@@ -144,7 +146,7 @@ export function CoursesView() {
           <button
             type="button"
             onClick={() => setTutorOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             {tutorOpen ? (
               <>
@@ -175,16 +177,16 @@ export function CoursesView() {
         <section
           className={
             tutorOpen
-              ? "space-y-6 lg:col-span-7"
-              : "mx-auto w-full max-w-3xl space-y-6"
+              ? "space-y-8 lg:col-span-7"
+              : "mx-auto w-full max-w-3xl space-y-8"
           }
         >
-          <div className="space-y-2">
+          <div className="space-y-2.5 border-b border-[var(--border-hairline)] pb-6">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge
-                variant="neutral"
-                label={activeCourse.semester}
-              />
+              <span className="accent-rule" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                Folio 02 · {activeCourse.semester}
+              </span>
               <StatusBadge
                 variant="accent"
                 label={
@@ -202,7 +204,7 @@ export function CoursesView() {
                 }
               />
             </div>
-            <h1 className="font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+            <h1 className="font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
               {activeCourse.title}
             </h1>
             <p className="text-sm text-[var(--text-secondary)]">

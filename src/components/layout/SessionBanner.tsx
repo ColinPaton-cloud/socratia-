@@ -110,7 +110,7 @@ export function SessionBanner() {
             <button
               type="button"
               onClick={advanceStudyPhase}
-              className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="btn-accent inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-mono text-xs font-semibold"
             >
               <span>
                 {studySession.phaseIndex < studyPhases.length - 1

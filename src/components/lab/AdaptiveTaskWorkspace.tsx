@@ -376,7 +376,7 @@ export function AdaptiveTaskWorkspace({
                         onClick={() =>
                           handleCheckSelfExplanation(step.stepNumber)
                         }
-                        className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                        className="btn-accent rounded-[6px] px-3 py-1.5 font-mono text-xs font-semibold"
                       >
                         {pick(locale, "Check Reasoning", "Begründung prüfen")}
                       </button>
@@ -486,7 +486,7 @@ export function AdaptiveTaskWorkspace({
             <button
               type="button"
               onClick={handleCheckCompletion}
-              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="btn-accent rounded-[6px] px-4 py-2 font-mono text-xs font-semibold"
             >
               {pick(
                 locale,
@@ -545,7 +545,7 @@ export function AdaptiveTaskWorkspace({
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 font-mono text-xs font-semibold"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>
@@ -623,7 +623,7 @@ export function AdaptiveTaskWorkspace({
                 <button
                   type="submit"
                   disabled={argLoading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 font-mono text-xs font-semibold disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>

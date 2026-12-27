@@ -26,17 +26,6 @@ interface FlashcardDeckProps {
   interleavedConceptCount: number;
 }
 
-const RATING_OPTIONS: Array<{
-  key: FsrsRatingKey;
-  label: string;
-  keyHint: string;
-}> = [
-  { key: "again", label: "Nochmal", keyHint: "1" },
-  { key: "hard", label: "Schwer", keyHint: "2" },
-  { key: "good", label: "Gut", keyHint: "3" },
-  { key: "easy", label: "Leicht", keyHint: "4" },
-];
-
 export function FlashcardDeck({
   cards,
   isInterleaved,
@@ -89,7 +78,6 @@ export function FlashcardDeck({
     [currentCard, rateCard]
   );
 
-  // Keyboard shortcuts: Space to reveal, 1-4 to rate when revealed
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!currentCard) return;
@@ -119,7 +107,6 @@ export function FlashcardDeck({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [currentCard, isRevealed, handleRate]);
 
-  // Subtle physical swipe gesture when answer is revealed (SPRING_GESTURE)
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo
@@ -134,9 +121,9 @@ export function FlashcardDeck({
 
   if (!currentCard) {
     return (
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center">
+      <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center">
         <CheckCircle2 className="mx-auto h-7 w-7 text-[var(--accent)]" />
-        <h3 className="mt-3 font-serif text-xl font-medium text-[var(--text-primary)]">
+        <h3 className="mt-4 font-serif text-2xl font-medium text-[var(--text-primary)]">
           {pick(
             locale,
             "All due cards retrieved for now",
@@ -162,6 +149,7 @@ export function FlashcardDeck({
 
   return (
     <div className="space-y-4">
+      {/* Telemetry Ribbon */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
@@ -169,7 +157,7 @@ export function FlashcardDeck({
             label={pick(locale, `${cards.length} due`, `${cards.length} fällig`)}
           />
           {isInterleaved && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               <Shuffle className="h-3 w-3 text-[var(--accent)]" />
               <span>
                 {pick(
@@ -182,13 +170,19 @@ export function FlashcardDeck({
           )}
         </div>
 
-        <span className="font-mono text-xs text-[var(--text-secondary)]">
-          {pick(locale, "Stability", "Stabilität")}:{" "}
-          {currentCard.fsrs.stability.toFixed(1)}d ·{" "}
-          {pick(locale, "Reps", "Wdh.")}: {currentCard.fsrs.reps}
+        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+          {pick(locale, "STABILITY", "STABILITÄT")}{" "}
+          <span className="text-[var(--text-primary)]">
+            {currentCard.fsrs.stability.toFixed(1)}d
+          </span>{" "}
+          · {pick(locale, "REPS", "WDH.")}{" "}
+          <span className="text-[var(--text-primary)]">
+            {currentCard.fsrs.reps}
+          </span>
         </span>
       </div>
 
+      {/* Archival Index Folio Card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentCard.id}
@@ -200,12 +194,13 @@ export function FlashcardDeck({
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.22}
           onDragEnd={handleDragEnd}
-          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
+          className="overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
         >
-          {/* Card Header with clickable script provenance */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-medium text-[var(--text-primary)]">
+          {/* Top Ruled Index Band */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-6 py-3.5 sm:px-8">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <span className="font-mono text-xs font-medium tracking-tight text-[var(--text-primary)]">
                 {currentCard.conceptTitle}
               </span>
               {currentCard.fsrs.reps === 0 && (
@@ -221,113 +216,118 @@ export function FlashcardDeck({
               onClick={() =>
                 scrollToPassage(currentCard.passageId, currentCard.courseId)
               }
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
             >
               <span>{currentCard.sectionLabel}</span>
               <ArrowUpRight className="h-3 w-3" />
             </button>
           </div>
 
-          {/* Question */}
-          <div className="mt-6">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+          {/* Reading Field */}
+          <div className="p-6 sm:p-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
               {pick(
                 locale,
                 "Active Recall — formulate your answer mentally first",
                 "Aktiver Abruf — zuerst im Kopf formulieren"
               )}
             </p>
-            <div className="editorial-prose mt-3">
+            <div className="editorial-prose mt-3.5 text-[20px]">
               <MathText text={currentCard.front} />
             </div>
             {currentCard.sourceQuote && (
-              <blockquote className="mt-4 border-l-2 border-[var(--highlight-border)] bg-[var(--highlight)]/35 px-3.5 py-2 font-serif text-sm italic text-[var(--text-secondary)]">
+              <blockquote className="mt-5 border-l-2 border-[var(--highlight-border)] bg-[var(--highlight)]/45 px-4 py-2.5 font-serif text-sm italic text-[var(--text-primary)]">
                 „{currentCard.sourceQuote}“
               </blockquote>
             )}
-          </div>
 
-          {/* Answer Reveal & FSRS Rating */}
-          <div className="mt-8 border-t border-[var(--border-hairline)] pt-6">
-            {!isRevealed ? (
-              <button
-                type="button"
-                onClick={() => setRevealedCardId(currentCard.id)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
-              >
-                <Eye className="h-4 w-4" />
-                <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
-              </button>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={SPRING_UI}
-                className="space-y-6"
-              >
-                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-5">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                    {pick(
-                      locale,
-                      "Script Reference Answer",
-                      "Musterabruf aus dem Skript"
-                    )}
-                  </p>
-                  <div className="editorial-prose mt-2 text-[17px]">
-                    <MathText text={currentCard.back} />
-                  </div>
+            {/* Answer Reveal & Tactile Rating Bar */}
+            <div className="mt-8 border-t border-[var(--border-hairline)] pt-6">
+              {!isRevealed ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setRevealedCardId(currentCard.id)}
+                    className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold"
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
+                  </button>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    {pick(locale, "Press Space to reveal", "Leertaste zum Aufdecken")}
+                  </span>
                 </div>
-
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span>
+              ) : (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={SPRING_UI}
+                  className="space-y-6"
+                >
+                  <div className="border-l-2 border-[var(--accent)] bg-[var(--bg-subtle)] px-5 py-4">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       {pick(
                         locale,
-                        "How confident was your recall? (Swipe: ← Again · Good →)",
-                        "Wie sicher war dein Abruf? (Wischen: ← Nochmal · Gut →)"
+                        "Script Reference Answer",
+                        "Musterabruf aus dem Skript"
                       )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setRevealedCardId(null)}
-                      className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
-                    >
-                      <RotateCcw className="h-3 w-3" />{" "}
-                      {pick(locale, "Hide", "Verbergen")}
-                    </button>
+                    </p>
+                    <div className="editorial-prose mt-2 text-[17px]">
+                      <MathText text={currentCard.back} />
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {ratingOptions.map((opt) => (
-                      <motion.button
-                        key={opt.key}
+                  <div>
+                    <div className="mb-3 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                      <span>
+                        {pick(
+                          locale,
+                          "Rate retrieval confidence (Keys 1–4 · Swipe ← Again · Good →)",
+                          "Abruf-Sicherheit bewerten (Tasten 1–4 · Wischen ← Nochmal · Gut →)"
+                        )}
+                      </span>
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.98 }}
-                        transition={SPRING_GESTURE}
-                        onClick={() => handleRate(opt.key)}
-                        className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                          opt.key === "good"
-                            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                            : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--text-secondary)]"
-                        }`}
+                        onClick={() => setRevealedCardId(null)}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] hover:text-[var(--text-primary)]"
                       >
-                        <div className="flex w-full items-center justify-between">
-                          <span className="text-sm font-medium">
-                            {opt.label}
+                        <RotateCcw className="h-3 w-3" />{" "}
+                        {pick(locale, "Hide", "Verbergen")}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                      {ratingOptions.map((opt) => (
+                        <motion.button
+                          key={opt.key}
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          transition={SPRING_GESTURE}
+                          onClick={() => handleRate(opt.key)}
+                          className={`flex flex-col items-start rounded-[6px] border px-3.5 py-3 text-left transition-colors ${
+                            opt.key === "good"
+                              ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between">
+                            <span className="text-sm font-medium">
+                              {opt.label}
+                            </span>
+                            <kbd className="rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                              {opt.keyHint}
+                            </kbd>
+                          </div>
+                          <span className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            {previews?.[opt.key].intervalLabel ?? ""}
                           </span>
-                          <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                            {opt.keyHint}
-                          </span>
-                        </div>
-                        <span className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                          {previews?.[opt.key].intervalLabel ?? ""}
-                        </span>
-                      </motion.button>
-                    ))}
+                        </motion.button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            )}
+                </motion.div>
+              )}
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>

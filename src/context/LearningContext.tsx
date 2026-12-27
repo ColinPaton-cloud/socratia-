@@ -192,8 +192,11 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       .loadState()
       .then((loaded) => {
         if (!cancelled && loaded && loaded.courses?.length > 0) {
+          const needsV2ThemeUpgrade = (loaded.version ?? 1) < 2;
           setState({
             ...loaded,
+            version: 2,
+            theme: needsV2ThemeUpgrade ? "dark" : loaded.theme,
             locale: loaded.locale === "de" ? "de" : "en",
           });
         }
