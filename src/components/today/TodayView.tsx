@@ -251,9 +251,9 @@ export function TodayView() {
               key={phase.id}
               type="button"
               onClick={() => setActiveTab(phase.targetTab)}
-              className="group p-4 text-left transition-colors hover:bg-[var(--bg-elevated)] sm:p-5"
+              className="group flex flex-col items-start justify-start p-4 text-left transition-colors hover:bg-[var(--bg-elevated)] sm:p-5"
             >
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="flex w-full items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                 <span>0{idx + 1}</span>
                 <span className="tabular-nums text-[var(--accent)]">
                   {phase.durationMinutes} {pick(locale, "min", "Min.")}

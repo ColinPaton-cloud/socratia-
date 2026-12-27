@@ -333,7 +333,9 @@ export function AdaptiveTaskWorkspace({
                 className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
               >
                 <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
-                  <span>Schritt 0{step.stepNumber}</span>
+                  <span>
+                    {pick(locale, `Step 0${step.stepNumber}`, `Schritt 0${step.stepNumber}`)}
+                  </span>
                   <span className="text-[var(--text-primary)] font-sans font-semibold">
                     {step.title}
                   </span>
@@ -427,7 +429,9 @@ export function AdaptiveTaskWorkspace({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
-                    <span>Schritt 0{step.stepNumber}</span>
+                    <span>
+                      {pick(locale, `Step 0${step.stepNumber}`, `Schritt 0${step.stepNumber}`)}
+                    </span>
                     <span className="font-sans font-semibold text-[var(--text-primary)]">
                       {step.title}
                     </span>
