@@ -1,3 +1,4 @@
+import { DEMO_COURSES_EN, SEED_CARD_TEXTS_EN } from "@/data/demoCoursesEn";
 import { createInitialBktState } from "@/lib/bktModel";
 import {
   createInitialSerializedFsrsCard,
@@ -6,6 +7,7 @@ import {
 import type {
   BktConceptState,
   Course,
+  Locale,
   PersistedLearningState,
   RecallCard,
 } from "@/types/learning";
@@ -987,5 +989,67 @@ export function createSeedLearningState(): PersistedLearningState {
     fsrsSettings: DEFAULT_FSRS_SETTINGS,
     activeCourseId: "mikro-1",
     theme: "light",
+    locale: "en",
   };
+}
+
+/**
+ * Returns the localized view of a course: built-in demo courses seamlessly switch
+ * between English and German (preserving any appended user chunks), while user-uploaded
+ * courses remain untouched in their original language.
+ */
+export function getLocalizedCourse(course: Course, locale: Locale): Course {
+  if (!course.isDemo) return course;
+  const sourceList = locale === "en" ? DEMO_COURSES_EN : DEMO_COURSES;
+  const base = sourceList.find((c) => c.id === course.id);
+  if (!base) return course;
+
+  const baseChunkIds = new Set(base.chunks.map((c) => c.id));
+  const extraChunks = course.chunks.filter((c) => !baseChunkIds.has(c.id));
+  if (extraChunks.length === 0) return base;
+
+  const baseConceptIds = new Set(base.concepts.map((c) => c.id));
+  const extraConcepts = course.concepts.filter((c) => !baseConceptIds.has(c.id));
+  const baseTaskIds = new Set(base.tasks.map((t) => t.id));
+  const extraTasks = course.tasks.filter((t) => !baseTaskIds.has(t.id));
+  const baseExamIds = new Set(base.examQuestions.map((q) => q.id));
+  const extraExams = course.examQuestions.filter((q) => !baseExamIds.has(q.id));
+
+  return {
+    ...base,
+    sourceFiles: course.sourceFiles,
+    chunks: [...base.chunks, ...extraChunks],
+    concepts: [...base.concepts, ...extraConcepts],
+    tasks: [...base.tasks, ...extraTasks],
+    examQuestions: [...base.examQuestions, ...extraExams],
+  };
+}
+
+/**
+ * Localizes built-in seed FSRS cards while preserving all live FSRS scheduling metrics.
+ */
+export function getLocalizedCard(card: RecallCard, locale: Locale): RecallCard {
+  if (locale === "de") return card;
+  const enText = SEED_CARD_TEXTS_EN[card.id];
+  if (!enText) return card;
+  return {
+    ...card,
+    conceptTitle: enText.conceptTitle,
+    sectionLabel: enText.sectionLabel,
+    front: enText.front,
+    back: enText.back,
+  };
+}
+
+export function getLocalizedConceptTitle(
+  conceptId: string,
+  fallback: string,
+  locale: Locale
+): string {
+  const list = locale === "en" ? DEMO_COURSES_EN : DEMO_COURSES;
+  for (const c of list) {
+    const found = c.concepts.find((x) => x.id === conceptId);
+    if (found) return found.title;
+  }
+  return fallback;
 }

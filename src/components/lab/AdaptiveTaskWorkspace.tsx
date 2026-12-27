@@ -17,6 +17,7 @@ import {
   validateQuantitativeAttempt,
   type QuantitativeDiagnostic,
 } from "@/lib/domainValidators";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -43,8 +44,8 @@ export function AdaptiveTaskWorkspace({
   activeMode,
   isManualOverride,
 }: AdaptiveTaskWorkspaceProps) {
-  const { recordBktEvidence, scrollToPassage } = useLearning();
-  const modeMeta = getScaffoldingModeLabel(activeMode);
+  const { locale, recordBktEvidence, scrollToPassage } = useLearning();
+  const modeMeta = getScaffoldingModeLabel(activeMode, locale);
 
   // Worked example self-explanation state
   const [selfExpInputs, setSelfExpInputs] = useState<Record<number, string>>({});
@@ -118,7 +119,11 @@ export function AdaptiveTaskWorkspace({
       if (!step.isBlank) continue;
       const val = completionInputs[step.stepNumber] ?? "";
       if (step.quantitativeCheck) {
-        const diag = validateQuantitativeAttempt(val, step.quantitativeCheck);
+        const diag = validateQuantitativeAttempt(
+          val,
+          step.quantitativeCheck,
+          locale
+        );
         nextResults[step.stepNumber] = {
           correct: diag.isCorrect,
           message: diag.summaryDe,
@@ -152,7 +157,8 @@ export function AdaptiveTaskWorkspace({
     if (task.quantitativeCheck) {
       const diag = validateQuantitativeAttempt(
         transferInput,
-        task.quantitativeCheck
+        task.quantitativeCheck,
+        locale
       );
       setQuantDiagnostic(diag);
 
@@ -221,6 +227,7 @@ export function AdaptiveTaskWorkspace({
           submission: transferInput,
           preferredPassageId: task.passageId,
           chunks: course.chunks,
+          locale,
         }),
       });
       const data = await res.json();
@@ -243,6 +250,11 @@ export function AdaptiveTaskWorkspace({
   };
 
   const rubricBadgeLabel = (status: "vollstaendig" | "teilweise" | "fehlend") => {
+    if (locale === "en") {
+      if (status === "vollstaendig") return "complete";
+      if (status === "teilweise") return "partial";
+      return "missing";
+    }
     if (status === "vollstaendig") return "vollständig";
     return status;
   };
@@ -265,7 +277,10 @@ export function AdaptiveTaskWorkspace({
               label={`P(known) = ${Math.round(bktState.pKnown * 100)} %`}
             />
             {isManualOverride && (
-              <StatusBadge variant="highlight" label="Manueller Test-Modus" />
+              <StatusBadge
+                variant="highlight"
+                label={pick(locale, "Manual Test Override", "Manueller Test-Modus")}
+              />
             )}
           </div>
           <h2 className="mt-2.5 font-serif text-2xl font-medium text-[var(--text-primary)]">
@@ -281,7 +296,7 @@ export function AdaptiveTaskWorkspace({
           onClick={() => scrollToPassage(task.passageId, course.id)}
           className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
         >
-          <span>Skript-Stelle öffnen</span>
+          <span>{pick(locale, "Open Script Passage", "Skript-Stelle öffnen")}</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -289,10 +304,18 @@ export function AdaptiveTaskWorkspace({
       {/* Original Prompt */}
       <div className="mt-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
         <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-          Aufgabenstellung ·{" "}
+          {pick(locale, "Problem Statement", "Aufgabenstellung")} ·{" "}
           {task.profile === "quantitative"
-            ? "MINT / Quantitativ (deterministische Zahlen-/Einheitenprüfung)"
-            : "Geistes-/Rechtswissenschaften (atomare 4-Teile-Rubrik ohne Ghostwriting)"}
+            ? pick(
+                locale,
+                "STEM / Quantitative (deterministic number & unit validation)",
+                "MINT / Quantitativ (deterministische Zahlen-/Einheitenprüfung)"
+              )
+            : pick(
+                locale,
+                "Law / Humanities (atomic 4-part rubric, zero ghostwriting)",
+                "Geistes-/Rechtswissenschaften (atomare 4-Teile-Rubrik ohne Ghostwriting)"
+              )}
         </p>
         <div className="editorial-prose mt-2 text-[17px]">
           <MathText text={task.prompt} />
@@ -322,7 +345,11 @@ export function AdaptiveTaskWorkspace({
                 {step.selfExplanationQuestion && (
                   <div className="mt-4 rounded-xl border border-[var(--highlight-border)] bg-[var(--highlight)]/35 p-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                      Self-Explanation-Zwischenfrage (Pflichtreflexion)
+                      {pick(
+                        locale,
+                        "Self-Explanation Checkpoint (Required Reflection)",
+                        "Self-Explanation-Zwischenfrage (Pflichtreflexion)"
+                      )}
                     </p>
                     <p className="mt-1 font-serif text-base font-medium text-[var(--text-primary)]">
                       {step.selfExplanationQuestion}
@@ -336,7 +363,11 @@ export function AdaptiveTaskWorkspace({
                           [step.stepNumber]: e.target.value,
                         }))
                       }
-                      placeholder="Begründe kurz in eigenen Worten…"
+                      placeholder={pick(
+                        locale,
+                        "Explain briefly in your own words…",
+                        "Begründe kurz in eigenen Worten…"
+                      )}
                       className="mt-2.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
@@ -347,15 +378,23 @@ export function AdaptiveTaskWorkspace({
                         }
                         className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
                       >
-                        Begründung prüfen
+                        {pick(locale, "Check Reasoning", "Begründung prüfen")}
                       </button>
                       {fb && (
                         <StatusBadge
                           variant={fb.passed ? "mastered" : "warning"}
                           label={
                             fb.passed
-                              ? "Kernprinzip erkannt"
-                              : "Vergleiche mit Kernbegründung"
+                              ? pick(
+                                  locale,
+                                  "Core principle recognized",
+                                  "Kernprinzip erkannt"
+                                )
+                              : pick(
+                                  locale,
+                                  "Compare with reference",
+                                  "Vergleiche mit Kernbegründung"
+                                )
                           }
                         />
                       )}
@@ -363,7 +402,7 @@ export function AdaptiveTaskWorkspace({
                     {fb && (
                       <p className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <strong className="text-[var(--text-primary)]">
-                          Muster-Begründung:{" "}
+                          {pick(locale, "Reference rationale: ", "Muster-Begründung: ")}
                         </strong>
                         {fb.modelAnswer}
                       </p>
@@ -395,7 +434,11 @@ export function AdaptiveTaskWorkspace({
                   </div>
                   <StatusBadge
                     variant={step.isBlank ? "accent" : "neutral"}
-                    label={step.isBlank ? "Selbst ausfüllen" : "Vorgegeben"}
+                    label={
+                      step.isBlank
+                        ? pick(locale, "Fill in yourself", "Selbst ausfüllen")
+                        : pick(locale, "Given", "Vorgegeben")
+                    }
                   />
                 </div>
 
@@ -445,7 +488,11 @@ export function AdaptiveTaskWorkspace({
               onClick={handleCheckCompletion}
               className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
             >
-              Ergänzte Schritte deterministisch prüfen
+              {pick(
+                locale,
+                "Verify Completed Steps Deterministically",
+                "Ergänzte Schritte deterministisch prüfen"
+              )}
             </button>
           </div>
         </div>
@@ -462,8 +509,11 @@ export function AdaptiveTaskWorkspace({
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <Cpu className="h-4 w-4 text-[var(--accent)]" />
                 <span>
-                  MINT/VWL-Profil: Zahlenwert, Vorzeichen, Skalierung &amp;
-                  Einheit werden zuerst deterministisch in TypeScript geprüft.
+                  {pick(
+                    locale,
+                    "STEM / Quantitative profile: numerical value, sign, scaling & unit are checked deterministically in TypeScript first.",
+                    "MINT/VWL-Profil: Zahlenwert, Vorzeichen, Skalierung & Einheit werden zuerst deterministisch in TypeScript geprüft."
+                  )}
                 </span>
               </div>
 
@@ -471,22 +521,36 @@ export function AdaptiveTaskWorkspace({
                 rows={3}
                 value={transferInput}
                 onChange={(e) => setTransferInput(e.target.value)}
-                placeholder="Rechenweg und Endergebnis (ggf. mit Vorzeichen und Einheit €) ohne Vorlage eingeben…"
+                placeholder={pick(
+                  locale,
+                  "Enter your steps and final result (including sign and € unit if required) without scaffolding…",
+                  "Rechenweg und Endergebnis (ggf. mit Vorzeichen und Einheit €) ohne Vorlage eingeben…"
+                )}
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 font-mono text-xs text-[var(--text-primary)]"
               />
 
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-[11px] text-[var(--text-secondary)]">
                   {transferAttempts === 0
-                    ? "Unassistierter Erstversuch zählt für BKT P(known)"
-                    : `Versuch #${transferAttempts + 1} (BKT nur bei Erstversuch)`}
+                    ? pick(
+                        locale,
+                        "Unassisted first attempt counts toward BKT P(known)",
+                        "Unassistierter Erstversuch zählt für BKT P(known)"
+                      )
+                    : pick(
+                        locale,
+                        `Attempt #${transferAttempts + 1} (BKT updates on first attempt only)`,
+                        `Versuch #${transferAttempts + 1} (BKT nur bei Erstversuch)`
+                      )}
                 </span>
                 <button
                   type="submit"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>Deterministisch prüfen</span>
+                  <span>
+                    {pick(locale, "Check Deterministically", "Deterministisch prüfen")}
+                  </span>
                 </button>
               </div>
 
@@ -529,8 +593,11 @@ export function AdaptiveTaskWorkspace({
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <Scale className="h-4 w-4 text-[var(--accent)]" />
                 <span>
-                  Geistes-/Rechts-Profil: Atomare Prüfung von These, Beleg,
-                  Gegenargument &amp; Quellenbindung — strikt ohne Ghostwriting.
+                  {pick(
+                    locale,
+                    "Law / Humanities profile: atomic evaluation of Thesis, Evidence, Counterargument & Citation Anchor — strictly zero ghostwriting.",
+                    "Geistes-/Rechts-Profil: Atomare Prüfung von These, Beleg, Gegenargument & Quellenbindung — strikt ohne Ghostwriting."
+                  )}
                 </span>
               </div>
 
@@ -538,7 +605,11 @@ export function AdaptiveTaskWorkspace({
                 rows={5}
                 value={transferInput}
                 onChange={(e) => setTransferInput(e.target.value)}
-                placeholder="Formuliere deine strukturierte Stellungnahme (These, Norm-/Skriptbeleg, mögliches Gegenargument)…"
+                placeholder={pick(
+                  locale,
+                  "Write your structured argument (thesis, statutory/script evidence, and a plausible counterargument)…",
+                  "Formuliere deine strukturierte Stellungnahme (These, Norm-/Skriptbeleg, mögliches Gegenargument)…"
+                )}
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)]"
               />
 
@@ -557,8 +628,12 @@ export function AdaptiveTaskWorkspace({
                   <Send className="h-3.5 w-3.5" />
                   <span>
                     {argLoading
-                      ? "Werte Rubrik aus…"
-                      : "Nach 4-Teile-Rubrik prüfen"}
+                      ? pick(locale, "Evaluating rubric…", "Werte Rubrik aus…")
+                      : pick(
+                          locale,
+                          "Evaluate Against 4-Part Rubric",
+                          "Nach 4-Teile-Rubrik prüfen"
+                        )}
                   </span>
                 </button>
               </div>
@@ -573,14 +648,28 @@ export function AdaptiveTaskWorkspace({
                   <div className="grid gap-3 sm:grid-cols-2">
                     {(
                       [
-                        { label: "1. These", item: argResult.these },
-                        { label: "2. Beleg", item: argResult.beleg },
                         {
-                          label: "3. Gegenargument",
+                          label: pick(locale, "1. Thesis", "1. These"),
+                          item: argResult.these,
+                        },
+                        {
+                          label: pick(locale, "2. Evidence", "2. Beleg"),
+                          item: argResult.beleg,
+                        },
+                        {
+                          label: pick(
+                            locale,
+                            "3. Counterargument",
+                            "3. Gegenargument"
+                          ),
                           item: argResult.gegenargument,
                         },
                         {
-                          label: "4. Quellenbindung",
+                          label: pick(
+                            locale,
+                            "4. Citation Anchor",
+                            "4. Quellenbindung"
+                          ),
                           item: argResult.quellenbindung,
                         },
                       ] as const

@@ -26,6 +26,7 @@ const FeynmanRequestSchema = z.object({
   submission: z.string().min(1).max(4000),
   preferredPassageId: z.string().optional(),
   chunks: z.array(z.any()).max(60),
+  locale: z.enum(["en", "de"]).optional().default("de"),
 });
 
 export async function POST(request: Request) {
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
       submission,
       preferredPassageId,
       chunks: rawChunks,
+      locale,
     } = parsed.data;
     const chunks = rawChunks as ScriptChunk[];
 
@@ -80,9 +82,14 @@ export async function POST(request: Request) {
           chunks,
           preferredPassageId,
           forceDemoFallback: rate.downgradeToDemo,
+          locale,
         });
 
-      const contracted = enforceArgumentativeCitationContract(payload, chunks);
+      const contracted = enforceArgumentativeCitationContract(
+        payload,
+        chunks,
+        locale
+      );
 
       return NextResponse.json({
         mode: llmMode,
@@ -112,9 +119,10 @@ export async function POST(request: Request) {
       chunks,
       preferredPassageId,
       forceDemoFallback: rate.downgradeToDemo,
+      locale,
     });
 
-    const contracted = enforceFeynmanCitationContract(payload, chunks);
+    const contracted = enforceFeynmanCitationContract(payload, chunks, locale);
 
     return NextResponse.json({
       mode: llmMode,

@@ -9,6 +9,7 @@ import {
 } from "ts-fsrs";
 import type {
   FsrsSettings,
+  Locale,
   RecallCard,
   SerializedFsrsCard,
 } from "@/types/learning";
@@ -104,7 +105,8 @@ export function applyEasyDayShift(
 export function previewCardRatings(
   serializedCard: SerializedFsrsCard,
   settings: FsrsSettings,
-  now = new Date()
+  now = new Date(),
+  locale: Locale = "de"
 ): Record<FsrsRatingKey, { nextCard: SerializedFsrsCard; intervalLabel: string }> {
   const retention = clampRetention(settings.desiredRetention);
   const scheduler = fsrs(
@@ -137,7 +139,7 @@ export function previewCardRatings(
     });
     return {
       nextCard,
-      intervalLabel: formatIntervalLabel(now, adjustedDue),
+      intervalLabel: formatIntervalLabel(now, adjustedDue, locale),
     };
   };
 
@@ -162,20 +164,31 @@ export function reviewRecallCard(
   };
 }
 
-export function formatIntervalLabel(now: Date, due: Date): string {
+export function formatIntervalLabel(
+  now: Date,
+  due: Date,
+  locale: Locale = "de"
+): string {
   const diffMs = Math.max(0, due.getTime() - now.getTime());
   const diffMin = Math.round(diffMs / 60000);
   if (diffMin < 60) {
-    return `${Math.max(1, diffMin)} Min.`;
+    return locale === "en"
+      ? `${Math.max(1, diffMin)} min`
+      : `${Math.max(1, diffMin)} Min.`;
   }
   const diffHours = Math.round(diffMin / 60);
   if (diffHours < 24) {
-    return `${diffHours} Std.`;
+    return locale === "en" ? `${diffHours} hr` : `${diffHours} Std.`;
   }
   const diffDays = Math.round(diffHours / 24);
-  if (diffDays === 1) return "1 Tag";
-  if (diffDays < 30) return `${diffDays} Tage`;
+  if (diffDays === 1) return locale === "en" ? "1 day" : "1 Tag";
+  if (diffDays < 30) {
+    return locale === "en" ? `${diffDays} days` : `${diffDays} Tage`;
+  }
   const diffMonths = Math.round(diffDays / 30);
+  if (locale === "en") {
+    return diffMonths === 1 ? "1 mo" : `${diffMonths} mos`;
+  }
   return diffMonths === 1 ? "1 Monat" : `${diffMonths} Monate`;
 }
 

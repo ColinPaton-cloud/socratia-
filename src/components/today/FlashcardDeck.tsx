@@ -14,6 +14,7 @@ import {
   previewCardRatings,
   type FsrsRatingKey,
 } from "@/lib/fsrsScheduler";
+import { pick } from "@/lib/i18n";
 import { SPRING_GESTURE, SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -41,17 +42,42 @@ export function FlashcardDeck({
   isInterleaved,
   interleavedConceptCount,
 }: FlashcardDeckProps) {
-  const { state, rateCard, scrollToPassage } = useLearning();
+  const { locale, state, rateCard, scrollToPassage } = useLearning();
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
   const [reviewedInSession, setReviewedInSession] = useState(0);
+
+  const ratingOptions = useMemo<
+    Array<{ key: FsrsRatingKey; label: string; keyHint: string }>
+  >(
+    () =>
+      locale === "en"
+        ? [
+            { key: "again", label: "Again", keyHint: "1" },
+            { key: "hard", label: "Hard", keyHint: "2" },
+            { key: "good", label: "Good", keyHint: "3" },
+            { key: "easy", label: "Easy", keyHint: "4" },
+          ]
+        : [
+            { key: "again", label: "Nochmal", keyHint: "1" },
+            { key: "hard", label: "Schwer", keyHint: "2" },
+            { key: "good", label: "Gut", keyHint: "3" },
+            { key: "easy", label: "Leicht", keyHint: "4" },
+          ],
+    [locale]
+  );
 
   const currentCard = cards[0];
   const isRevealed = currentCard ? revealedCardId === currentCard.id : false;
 
   const previews = useMemo(() => {
     if (!currentCard) return null;
-    return previewCardRatings(currentCard.fsrs, state.fsrsSettings, new Date());
-  }, [currentCard, state.fsrsSettings]);
+    return previewCardRatings(
+      currentCard.fsrs,
+      state.fsrsSettings,
+      new Date(),
+      locale
+    );
+  }, [currentCard, state.fsrsSettings, locale]);
 
   const handleRate = useCallback(
     (rating: FsrsRatingKey) => {
@@ -111,12 +137,24 @@ export function FlashcardDeck({
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center">
         <CheckCircle2 className="mx-auto h-7 w-7 text-[var(--accent)]" />
         <h3 className="mt-3 font-serif text-xl font-medium text-[var(--text-primary)]">
-          Alle fälligen Karten für jetzt abgerufen
+          {pick(
+            locale,
+            "All due cards retrieved for now",
+            "Alle fälligen Karten für jetzt abgerufen"
+          )}
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
           {reviewedInSession > 0
-            ? `Du hast ${reviewedInSession} Active-Recall-Karten nach dem FSRS-DSR-Modell geplant. Wechsle nun zum Skript oder ins Übungslabor.`
-            : "Aktuell stehen keine fälligen Abrufkarten an. Markiere im Skript neue Schlüsselstellen, um kontextverankerte Karten anzulegen."}
+            ? pick(
+                locale,
+                `You scheduled ${reviewedInSession} active-recall cards via the FSRS-DSR model. Continue in your script workspace or Practice Lab.`,
+                `Du hast ${reviewedInSession} Active-Recall-Karten nach dem FSRS-DSR-Modell geplant. Wechsle nun zum Skript oder ins Übungslabor.`
+              )
+            : pick(
+                locale,
+                "No recall cards are currently due. Highlight key passages in a script to anchor new cards.",
+                "Aktuell stehen keine fälligen Abrufkarten an. Markiere im Skript neue Schlüsselstellen, um kontextverankerte Karten anzulegen."
+              )}
         </p>
       </div>
     );
@@ -128,21 +166,26 @@ export function FlashcardDeck({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
             variant="accent"
-            label={`${cards.length} fällig`}
+            label={pick(locale, `${cards.length} due`, `${cards.length} fällig`)}
           />
           {isInterleaved && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               <Shuffle className="h-3 w-3 text-[var(--accent)]" />
               <span>
-                Interleaving aktiv ({interleavedConceptCount} Konzepte gemischt)
+                {pick(
+                  locale,
+                  `Interleaving active (${interleavedConceptCount} concepts mixed)`,
+                  `Interleaving aktiv (${interleavedConceptCount} Konzepte gemischt)`
+                )}
               </span>
             </span>
           )}
         </div>
 
         <span className="font-mono text-xs text-[var(--text-secondary)]">
-          Stabilität: {currentCard.fsrs.stability.toFixed(1)}d · Wdh.:{" "}
-          {currentCard.fsrs.reps}
+          {pick(locale, "Stability", "Stabilität")}:{" "}
+          {currentCard.fsrs.stability.toFixed(1)}d ·{" "}
+          {pick(locale, "Reps", "Wdh.")}: {currentCard.fsrs.reps}
         </span>
       </div>
 
@@ -166,7 +209,10 @@ export function FlashcardDeck({
                 {currentCard.conceptTitle}
               </span>
               {currentCard.fsrs.reps === 0 && (
-                <StatusBadge variant="neutral" label="Einführung" />
+                <StatusBadge
+                  variant="neutral"
+                  label={pick(locale, "Introduction", "Einführung")}
+                />
               )}
             </div>
 
@@ -185,7 +231,11 @@ export function FlashcardDeck({
           {/* Question */}
           <div className="mt-6">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-              Aktiver Abruf — zuerst im Kopf formulieren
+              {pick(
+                locale,
+                "Active Recall — formulate your answer mentally first",
+                "Aktiver Abruf — zuerst im Kopf formulieren"
+              )}
             </p>
             <div className="editorial-prose mt-3">
               <MathText text={currentCard.front} />
@@ -206,7 +256,7 @@ export function FlashcardDeck({
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <Eye className="h-4 w-4" />
-                <span>Antwort prüfen</span>
+                <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
               </button>
             ) : (
               <motion.div
@@ -217,7 +267,11 @@ export function FlashcardDeck({
               >
                 <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-5">
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                    Musterabruf aus dem Skript
+                    {pick(
+                      locale,
+                      "Script Reference Answer",
+                      "Musterabruf aus dem Skript"
+                    )}
                   </p>
                   <div className="editorial-prose mt-2 text-[17px]">
                     <MathText text={currentCard.back} />
@@ -227,19 +281,24 @@ export function FlashcardDeck({
                 <div>
                   <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <span>
-                      Wie sicher war dein Abruf? (Wischen: ← Nochmal · Gut →)
+                      {pick(
+                        locale,
+                        "How confident was your recall? (Swipe: ← Again · Good →)",
+                        "Wie sicher war dein Abruf? (Wischen: ← Nochmal · Gut →)"
+                      )}
                     </span>
                     <button
                       type="button"
                       onClick={() => setRevealedCardId(null)}
                       className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
                     >
-                      <RotateCcw className="h-3 w-3" /> Verbergen
+                      <RotateCcw className="h-3 w-3" />{" "}
+                      {pick(locale, "Hide", "Verbergen")}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {RATING_OPTIONS.map((opt) => (
+                    {ratingOptions.map((opt) => (
                       <motion.button
                         key={opt.key}
                         type="button"

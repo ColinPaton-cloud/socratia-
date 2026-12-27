@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PassageCitation, ScriptChunk } from "@/types/learning";
+import type { Locale, PassageCitation, ScriptChunk } from "@/types/learning";
 
 /**
  * Strict Citation Contract & Abstention Path (AGENTS.md §1).
@@ -58,6 +58,13 @@ export type ArgumentativeRubricPayload = z.infer<
 export const ABSTENTION_MESSAGE_DE =
   "Diese Information ist in den hochgeladenen Skript-Passagen nicht belegt. Ich antworte ausschließlich auf Basis deines Skripts — prüfe bitte, ob das Thema im aktuellen Abschnitt vorkommt oder lade das zugehörige Kapitel hoch.";
 
+export const ABSTENTION_MESSAGE_EN =
+  "This information is not supported by the uploaded script passages. I answer strictly based on your script — please check whether this topic appears in the current section or upload the relevant chapter.";
+
+export function getAbstentionMessage(locale: Locale = "de"): string {
+  return locale === "en" ? ABSTENTION_MESSAGE_EN : ABSTENTION_MESSAGE_DE;
+}
+
 /**
  * Validates citations against actual ScriptChunks.
  * Strips hallucinated or non-existent passageIds and normalizes labels to the real sectionLabel.
@@ -90,14 +97,18 @@ export function validateCitationsAgainstScript(
  */
 export function enforceTutorCitationContract(
   raw: unknown,
-  chunks: ScriptChunk[]
+  chunks: ScriptChunk[],
+  locale: Locale = "de"
 ): TutorResponsePayload {
+  const abstentionMsg = getAbstentionMessage(locale);
   const parsed = TutorResponseSchema.safeParse(raw);
   if (!parsed.success) {
     return {
-      feedback: ABSTENTION_MESSAGE_DE,
+      feedback: abstentionMsg,
       guidingQuestion:
-        "Auf welchen konkreten Abschnitt im vorliegenden Skript möchtest du deine Frage beziehen?",
+        locale === "en"
+          ? "Which specific section of your script would you like to anchor this question to?"
+          : "Auf welchen konkreten Abschnitt im vorliegenden Skript möchtest du deine Frage beziehen?",
       citations: [],
       abstained: true,
     };
@@ -110,9 +121,11 @@ export function enforceTutorCitationContract(
 
   if (parsed.data.abstained || validCitations.length === 0) {
     return {
-      feedback: ABSTENTION_MESSAGE_DE,
+      feedback: abstentionMsg,
       guidingQuestion:
-        "Welcher Abschnitt deines Skripts bildet die Grundlage für deine Überlegung?",
+        locale === "en"
+          ? "Which passage of your script forms the basis for your reasoning?"
+          : "Welcher Abschnitt deines Skripts bildet die Grundlage für deine Überlegung?",
       citations: [],
       abstained: true,
     };
@@ -130,15 +143,17 @@ export function enforceTutorCitationContract(
  */
 export function enforceFeynmanCitationContract(
   raw: unknown,
-  chunks: ScriptChunk[]
+  chunks: ScriptChunk[],
+  locale: Locale = "de"
 ): FeynmanEvaluationPayload {
+  const abstentionMsg = getAbstentionMessage(locale);
   const parsed = FeynmanEvaluationSchema.safeParse(raw);
   if (!parsed.success) {
     return {
       korrektErfasst: [],
       fehlendeKausalglieder: [],
       konkreteDenkfehler: [],
-      praeziseRueckfrage: ABSTENTION_MESSAGE_DE,
+      praeziseRueckfrage: abstentionMsg,
       citations: [],
       abstained: true,
     };
@@ -154,7 +169,7 @@ export function enforceFeynmanCitationContract(
       korrektErfasst: [],
       fehlendeKausalglieder: [],
       konkreteDenkfehler: [],
-      praeziseRueckfrage: ABSTENTION_MESSAGE_DE,
+      praeziseRueckfrage: abstentionMsg,
       citations: [],
       abstained: true,
     };
@@ -172,23 +187,35 @@ export function enforceFeynmanCitationContract(
  */
 export function enforceArgumentativeCitationContract(
   raw: unknown,
-  chunks: ScriptChunk[]
+  chunks: ScriptChunk[],
+  locale: Locale = "de"
 ): ArgumentativeRubricPayload {
+  const abstentionMsg = getAbstentionMessage(locale);
   const parsed = ArgumentativeRubricSchema.safeParse(raw);
   if (!parsed.success) {
     return {
-      these: { erfuellt: "fehlend", begruendung: ABSTENTION_MESSAGE_DE },
-      beleg: { erfuellt: "fehlend", begruendung: "Kein Skriptbeleg gefunden." },
+      these: { erfuellt: "fehlend", begruendung: abstentionMsg },
+      beleg: {
+        erfuellt: "fehlend",
+        begruendung:
+          locale === "en" ? "No script evidence found." : "Kein Skriptbeleg gefunden.",
+      },
       gegenargument: {
         erfuellt: "fehlend",
-        begruendung: "Kein Skriptbeleg gefunden.",
+        begruendung:
+          locale === "en" ? "No script evidence found." : "Kein Skriptbeleg gefunden.",
       },
       quellenbindung: {
         erfuellt: "fehlend",
-        begruendung: "Keine gültige Passage referenziert.",
+        begruendung:
+          locale === "en"
+            ? "No valid passage referenced."
+            : "Keine gültige Passage referenziert.",
       },
       praeziseRueckfrage:
-        "Auf welche konkrete Textstelle oder Norm im Skript stützt sich deine Argumentation?",
+        locale === "en"
+          ? "Which specific passage or statutory rule in the script supports your argument?"
+          : "Auf welche konkrete Textstelle oder Norm im Skript stützt sich deine Argumentation?",
       citations: [],
       abstained: true,
     };
@@ -201,18 +228,28 @@ export function enforceArgumentativeCitationContract(
 
   if (parsed.data.abstained || validCitations.length === 0) {
     return {
-      these: { erfuellt: "fehlend", begruendung: ABSTENTION_MESSAGE_DE },
-      beleg: { erfuellt: "fehlend", begruendung: "Nicht im Skript belegt." },
+      these: { erfuellt: "fehlend", begruendung: abstentionMsg },
+      beleg: {
+        erfuellt: "fehlend",
+        begruendung:
+          locale === "en" ? "Not supported in script." : "Nicht im Skript belegt.",
+      },
       gegenargument: {
         erfuellt: "fehlend",
-        begruendung: "Nicht im Skript belegt.",
+        begruendung:
+          locale === "en" ? "Not supported in script." : "Nicht im Skript belegt.",
       },
       quellenbindung: {
         erfuellt: "fehlend",
-        begruendung: "Keine gültige Skript-Passage verknüpft.",
+        begruendung:
+          locale === "en"
+            ? "No valid script passage linked."
+            : "Keine gültige Skript-Passage verknüpft.",
       },
       praeziseRueckfrage:
-        "Welche Passage aus dem hochgeladenen Skript möchtest du als Grundlage heranziehen?",
+        locale === "en"
+          ? "Which passage from the uploaded script do you want to base your claim on?"
+          : "Welche Passage aus dem hochgeladenen Skript möchtest du als Grundlage heranziehen?",
       citations: [],
       abstained: true,
     };

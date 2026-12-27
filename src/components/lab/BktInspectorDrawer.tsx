@@ -3,10 +3,12 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Brain, CheckCircle2, Info, Lock } from "lucide-react";
+import { useLearning } from "@/context/LearningContext";
 import {
   getScaffoldingModeLabel,
   selectScaffoldingMode,
 } from "@/lib/bktModel";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { BktConceptState, ScaffoldingMode } from "@/types/learning";
@@ -26,6 +28,7 @@ export function BktInspectorDrawer({
   manualModeOverride,
   onChangeManualOverride,
 }: BktInspectorDrawerProps) {
+  const { locale } = useLearning();
   const selected =
     concepts.find((c) => c.conceptId === selectedConceptId) ?? concepts[0];
 
@@ -41,21 +44,40 @@ export function BktInspectorDrawer({
         <div>
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
             <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>Inspektierbares BKT-Wissensmodell (außerhalb des LLM)</span>
+            <span>
+              {pick(
+                locale,
+                "Inspectable BKT Knowledge Model (outside the LLM)",
+                "Inspektierbares BKT-Wissensmodell (außerhalb des LLM)"
+              )}
+            </span>
           </div>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            P(known) wird ausschließlich durch{" "}
-            <strong className="font-medium text-[var(--text-primary)]">
-              unassistierte Erstversuche
-            </strong>{" "}
-            aktualisiert. Hinweise oder KI-Hilfe lösen niemals ein Update aus.
+            {locale === "en" ? (
+              <>
+                P(known) is updated exclusively by{" "}
+                <strong className="font-medium text-[var(--text-primary)]">
+                  unassisted first attempts
+                </strong>
+                . Hints or AI assistance never trigger a mastery update.
+              </>
+            ) : (
+              <>
+                P(known) wird ausschließlich durch{" "}
+                <strong className="font-medium text-[var(--text-primary)]">
+                  unassistierte Erstversuche
+                </strong>{" "}
+                aktualisiert. Hinweise oder KI-Hilfe lösen niemals ein Update
+                aus.
+              </>
+            )}
           </p>
         </div>
 
         {/* Manual Test Override for Scaffolding Modes */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-            Test-Modus:
+            {pick(locale, "Test Override:", "Test-Modus:")}
           </span>
           {(
             [
@@ -86,7 +108,7 @@ export function BktInspectorDrawer({
         {concepts.map((c) => {
           const pct = Math.round(c.pKnown * 100);
           const autoMode = selectScaffoldingMode(c.pKnown);
-          const modeMeta = getScaffoldingModeLabel(autoMode);
+          const modeMeta = getScaffoldingModeLabel(autoMode, locale);
           const isSelected = c.conceptId === selected?.conceptId;
 
           return (
@@ -122,7 +144,11 @@ export function BktInspectorDrawer({
 
               <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-secondary)]">
                 <span>{modeMeta.badge}</span>
-                <span>{c.mastered ? "Gemeistert" : `P=${c.pKnown.toFixed(2)}`}</span>
+                <span>
+                  {c.mastered
+                    ? pick(locale, "Mastered", "Gemeistert")
+                    : `P=${c.pKnown.toFixed(2)}`}
+                </span>
               </div>
             </button>
           );
@@ -135,7 +161,10 @@ export function BktInspectorDrawer({
           <div className="space-y-1.5 text-xs">
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
               <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>BKT-Parameter · {selected.conceptTitle}</span>
+              <span>
+                {pick(locale, "BKT Parameters", "BKT-Parameter")} ·{" "}
+                {selected.conceptTitle}
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
               <span>P(known): {selected.pKnown.toFixed(3)}</span>
@@ -149,12 +178,20 @@ export function BktInspectorDrawer({
               {selected.mastered ? (
                 <StatusBadge
                   variant="mastered"
-                  label="Gemeistert (No-AI Erstversuch bestätigt)"
+                  label={pick(
+                    locale,
+                    "Mastered (No-AI first attempt verified)",
+                    "Gemeistert (No-AI Erstversuch bestätigt)"
+                  )}
                 />
               ) : (
                 <StatusBadge
                   variant="locked"
-                  label="Mastery erst durch unassistierten No-AI Erstversuch"
+                  label={pick(
+                    locale,
+                    "Mastery requires unassisted No-AI first attempt",
+                    "Mastery erst durch unassistierten No-AI Erstversuch"
+                  )}
                 />
               )}
             </div>
@@ -163,12 +200,21 @@ export function BktInspectorDrawer({
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
               <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>Letzte BKT-Audit-Einträge</span>
+              <span>
+                {pick(
+                  locale,
+                  "Recent BKT Audit Log",
+                  "Letzte BKT-Audit-Einträge"
+                )}
+              </span>
             </div>
             {selected.history.length === 0 ? (
               <p className="text-xs text-[var(--text-secondary)]">
-                Noch keine Beobachtungen protokolliert. Starte einen
-                unassistierten Versuch im Labor oder Prüfungs-Check.
+                {pick(
+                  locale,
+                  "No observations logged yet. Submit an unassisted attempt in the Lab or No-AI Exam Check.",
+                  "Noch keine Beobachtungen protokolliert. Starte einen unassistierten Versuch im Labor oder Prüfungs-Check."
+                )}
               </p>
             ) : (
               <ul className="max-h-24 space-y-1 overflow-y-auto text-[11px]">
@@ -180,10 +226,16 @@ export function BktInspectorDrawer({
                     <span className="truncate text-[var(--text-primary)]">
                       {entry.applied
                         ? `${entry.source}: ${entry.previousPKnown.toFixed(2)} → ${entry.newPKnown.toFixed(2)}`
-                        : `Übersprungen (${entry.skippedReason})`}
+                        : pick(
+                            locale,
+                            `Skipped (${entry.skippedReason})`,
+                            `Übersprungen (${entry.skippedReason})`
+                          )}
                     </span>
                     <span className="shrink-0 text-[var(--text-secondary)]">
-                      {entry.correct ? "korrekt" : "fehlerhaft"}
+                      {entry.correct
+                        ? pick(locale, "correct", "korrekt")
+                        : pick(locale, "incorrect", "fehlerhaft")}
                     </span>
                   </li>
                 ))}

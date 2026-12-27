@@ -1,96 +1,100 @@
-# Socratia — Evidenzbasierte KI-Lernumgebung für Studierende
+# Socratia — Evidence-Based AI Learning Workspace
 
-> **Deterministische Lernwissenschaft steuert die KI — nicht umgekehrt.**
+> **Deterministic learning science governs the AI — never the other way around.**
 
-**Socratia** verwandelt Vorlesungsskripte (PDF, Markdown & LaTeX) in eine ruhige, split-attention-freie Lernumgebung. Anders als generische KI-Chatbots, die Studierenden das Denken abnehmen, erzwingt Socratia alle pädagogischen Schutzmechanismen, Lernmodelle und Quellenbindungen **deterministisch in TypeScript (`src/lib/`) außerhalb des Sprachmodells**.
+**Socratia** turns university lecture scripts (PDF, Markdown & LaTeX) into a calm, split-attention-free active learning environment. Unlike generic AI chatbots that do the thinking for students, Socratia enforces every pedagogical guardrail, citation contract, and cognitive learning model **deterministically in TypeScript (`src/lib/`) outside the LLM**.
+
+Includes a **1-click `EN | DE` language switcher** (English default for international walkthroughs, full German mode for bilingual study — preserving all FSRS & BKT progress seamlessly).
 
 ---
 
-## Kernarchitektur (Bounded-Tutor)
+## Core Architecture (Bounded-Tutor)
 
 ```mermaid
 flowchart TB
   subgraph Client["Client (Next.js App Router · Local-First IndexedDB)"]
-    UI["4 Bereiche: Heute · Kurse & Skripte · Übungslabor · Prüfungs-Check (No-AI)"]
-    FSRS["fsrsScheduler.ts (ts-fsrs DSR + Interleaving)"]
-    BKT["bktModel.ts (P(known) + Scaffolding-Fading)"]
-    VAL["domainValidators.ts (MINT/VWL Zahlen-, Vorzeichen- & Einheitenprüfung)"]
+    UI["4 Areas: Today · Courses & Scripts · Practice Lab · Exam Check (No-AI)"]
+    FSRS["fsrsScheduler.ts (ts-fsrs DSR + Concept Interleaving)"]
+    BKT["bktModel.ts (P(known) + Adaptive Scaffolding Fading)"]
+    VAL["domainValidators.ts (Deterministic STEM/Econ Numeric & Unit Checker)"]
   end
 
-  subgraph Server["Serverseitige Route Handler (Rate-Limited)"]
-    SM["tutorStateMachine.ts (Attempt-Gate + 4-Stufen-Hint-Ladder)"]
-    LEAK["leakFilter.ts (Context-Isolation + Answer-Leak & Anti-Sycophancy Guard)"]
-    CITE["citationContract.ts (Zod-Schema + Abstention-Pfad)"]
-    LLM["Gemini API (@google/genai) + Deterministischer Demo-Fallback"]
+  subgraph Server["Server Route Handlers (IP Rate-Limited)"]
+    SM["tutorStateMachine.ts (Attempt-Gate + 4-Stage Hint Ladder)"]
+    LEAK["leakFilter.ts (Context Isolation + Answer-Leak & Anti-Sycophancy Guard)"]
+    CITE["citationContract.ts (Zod Schema + Forced Abstention Path)"]
+    LLM["Gemini API (@google/genai) + Deterministic Demo Fallback"]
     SM --> LEAK --> LLM --> CITE --> LEAK
   end
 
   UI --> FSRS
   UI --> BKT
   UI --> VAL
-  UI -- "0 KI-Calls aus Prüfungs-Check!" --> SM
+  UI -- "0 AI calls from Exam Check!" --> SM
 ```
 
-### Evidenzbasierte Didaktik-Invarianten
-- **Attempt-before-Help & 4-Stufen-Hint-Ladder (`tutorStateMachine.ts`):** Blockiert direkte Lösungsanfragen auf Stufe 0, schaltet Hinweise maximal schrittweise von Stufe 1 bis 4 frei und koppelt die Lösungsbrücke (Stufe 4) zwingend an eine leicht abgewandelte **Transfer-Kontrollaufgabe**.
-- **Zweistufiger Schutz vor Answer Leakage & Sycophancy (`leakFilter.ts`):** Auf den Stufen 0–2 gelangt `modelSolution` gar nicht erst in den LLM-Prompt-Kontext; ein deterministischer Post-Filter verwirft Ausgaben mit Endergebnis-Leaks und entfernt schmeichelnde Floskeln.
-- **Strikter Quellen-Vertrag (`citationContract.ts`):** Jede LLM-Ausgabe wird gegen strikte `zod`-Schemas und reale Passage-IDs des Skripts validiert. Fehlen belegte Quellen, greift zwingend der **Abstention-Pfad**.
-- **Inspektierbare Lernmodelle außerhalb des LLM:**
-  - **Spaced Repetition (`fsrsScheduler.ts`):** Deterministisches DSR-Scheduling über `ts-fsrs` mit konfigurierbarer *Desired Retention* (70–97 %), *Easy Days* und automatischem **Concept-Interleaving**.
-  - **Bayesian Knowledge Tracing (`bktModel.ts`):** Transparentes `P(known)` pro Konzept — wird **ausschließlich durch unassistierte Erstversuche** aktualisiert und steuert adaptives Scaffolding (*Worked Example → Completion Problem → Transfer*).
-- **Fachspezifische Prüf-Engines (`domainValidators.ts`):** Deterministische Zahlen-, Bruch-, Vorzeichen- und Einheitenprüfung (MINT/VWL) *vor* dem LLM sowie atomare 4-Teile-Rubrik (*These, Beleg, Gegenargument, Quellenbindung*) für Geistes- und Rechtswissenschaften ohne Ghostwriting.
-- **Strikter No-AI Prüfungs-Check:** Zeitversetzte Transferfragen komplett ohne KI, mit verpflichtendem **Confidence Rating (1–5)** zur metakognitiven Kalibrierung. Erst ein unassistierter, korrekter Erstversuch vergibt den Status **„Gemeistert“**.
+### Evidence-Based Pedagogical Invariants
+- **Attempt-before-Help & 4-Stage Hint Ladder (`tutorStateMachine.ts`):** Deterministically blocks direct solution requests at Level 0, unlocks hints by at most +1 level per turn (conceptual nudge → error localization → partial step / analogous mini-example), and couples Level 4 (bottom-out solution bridge) with a mandatory varied **transfer control task**.
+- **Two-Layer Answer-Leakage & Anti-Sycophancy Guard (`leakFilter.ts`):** `modelSolution` is strictly stripped from the LLM prompt context on Levels 0–2; a deterministic post-LLM filter blocks leaked final answers on Levels 0–3 and strips flattering filler phrases across both English and German.
+- **Strict Citation Contract (`citationContract.ts`):** Every Tutor, Feynman, and Law/Humanities evaluation is validated against `zod` schemas and real `passageId`s from the uploaded script. Missing or hallucinated citations force a deterministic **Abstention path**.
+- **Inspectable Cognitive Models Outside the LLM:**
+  - **Spaced Repetition (`fsrsScheduler.ts`):** Deterministic DSR scheduling via `ts-fsrs` with configurable *Desired Retention* (70–97%), *Easy Days*, keyboard shortcuts (`Space`, `1–4`), swipe gestures, and automated **concept interleaving**.
+  - **Bayesian Knowledge Tracing (`bktModel.ts`):** Transparent `P(known)` per concept — updated **exclusively by unassisted first attempts** — driving adaptive scaffolding (*Worked Example → Completion Problem → Free Transfer*).
+- **Domain-Specific Validators (`domainValidators.ts`):** Deterministic number, fraction, sign, scaling, and unit verification (STEM / Economics) *before* the LLM, plus an atomic 4-part rubric (*Thesis, Evidence, Counterargument, Citation Anchor*) for Law / Humanities strictly without ghostwriting.
+- **Zero-AI Exam Check:** Delayed transfer assessment completely isolated from all AI endpoints, featuring mandatory **Confidence Ratings (1–5)** for metacognitive calibration. Mastery is awarded only on an unassisted, accurate first attempt.
 
 ---
 
-## Funktionsübersicht
+## Key Features
 
-1. **Heute (FSRS & Interleaving):** Fällige Active-Recall-Karten mit Tastatur-Shortcuts (`Leertaste`, `1–4`) & Wischgesten, Desired Retention, Easy Days und strukturierte **25-Minuten-Lerneinheit** (5 Min. Warmup · 10 Min. Skript · 7 Min. Tutor · 3 Min. Feynman).
-2. **Kurse & Skripte (2-Spalten-Arbeitsbereich):** Zwei realistische WiWi-Demokurse (*Mikroökonomie I* & *Wirtschaftsrecht*) + Multi-File-Upload (`.pdf`, `.md`, `.txt`, Drag & Drop, Anhängen an bestehende Themen), KaTeX-Formelsatz, umschaltbarer **Struktur-Blick** (Mayers Wissensstrukturen), Highlight-zu-FSRS-Karte per `layoutId`-Animation und einklappbarer Sokratischer Tutor mit klickbaren Quellen-Chips.
-3. **Übungslabor:** Inspektierbares BKT-Modell inkl. manuellem Test-Umschalter, adaptives Scaffolding/Fading sowie **Feynman-Erklärmodus** mit atomarer JSON-Rubrik.
-4. **Prüfungs-Check (No-AI):** 100 % KI-freier Transfer-Check mit Konfidenz-Kalibrierung und Kompetenz-Übersicht.
-5. **„Calm Editorial“-Design:** Warm Paper Light Mode (`#FBF9F3`), Anti-Halation Dark Mode (`#121212` mit erhöhtem Fließtextgewicht & +12 % Zeilenhöhe), Fokusmodus (`F`), Command Palette (`Cmd/Ctrl+K`) und Framer-Motion-Federphysik.
+1. **Today (FSRS & Interleaving):** Due active-recall deck with concept interleaving, `Space` / `1–4` keyboard shortcuts, spring-physics swipe gestures, Desired Retention slider, Easy Days, and a structured **25-Minute Study Session** (5m Warmup · 10m Script · 7m Tutor · 3m Feynman).
+2. **Courses & Scripts (Dual-Pane Workspace):** Two preloaded university courses (*Microeconomics I* & *Competition Law & Antitrust*) in both English and German + multi-file upload (`.pdf`, `.md`, `.txt`, drag & drop, append to existing topics), KaTeX math rendering, toggleable **Structure Views** (Mayer's causal chains & comparison matrices), highlight-to-FSRS-card morphing via `layoutId`, and collapsible Socratic Tutor with clickable citation chips.
+3. **Practice Lab:** Inspectable BKT drawer with manual scaffolding override for testing, Worked Examples with Self-Explanation checkpoints, Completion Problems, Free Transfer tasks, and **Feynman Explanation Mode**.
+4. **Exam Check (No-AI):** 100% AI-free transfer check with metacognitive calibration summary and competency matrix.
+5. **Calm Editorial Craft:** Warm Paper Light Mode (`#FBF9F3`), Anti-Halation Dark Mode (`#121212` with elevated prose weight & +12% line-height), Focus Mode (`F`), Command Palette (`Cmd/Ctrl+K`), `EN | DE` switcher, and Framer Motion spring physics.
 
 ---
 
-## Tech-Stack
+## Tech Stack
 
-- **Framework & Sprache:** Next.js 15 (App Router), React 19, TypeScript (strict)
+- **Framework & Language:** Next.js 15 (App Router), React 19, TypeScript (strict)
 - **UI & Motion:** Tailwind CSS v4, Framer Motion (`SPRING_UI` / `SPRING_GESTURE`), KaTeX, Lucide Icons
-- **Lernalgorithmen & Parsing:** `ts-fsrs`, `zod`, `unpdf`
-- **KI & Sicherheit:** `@google/genai` (serverseitige Route Handler + deterministischer Demo-Fallback), IP-Rate-Limiting, HTTP-Security-Header
-- **Persistenz & Tests:** IndexedDB (mit LocalStorage-Fallback hinter `LearningRepository`), Vitest (**25 Unit-Tests**)
+- **Learning Science & Parsing:** `ts-fsrs`, `zod`, `unpdf`
+- **AI & Public Hardening:** `@google/genai` (server-side Route Handlers + deterministic Demo Fallback), sliding-window IP rate limiting, HTTP security headers
+- **Persistence & Testing:** IndexedDB (with LocalStorage fallback behind `LearningRepository`), Vitest (**29 automated unit tests**)
 
 ---
 
-## Lokal starten
+## Local Development
 
 ```bash
 npm install
 cp .env.local.example .env.local
-# Optional: GEMINI_API_KEY in .env.local eintragen (ohne Key läuft der deterministische Demo-Fallback)
+# Optional: set GEMINI_API_KEY in .env.local (runs deterministically in Demo Mode without a key)
 npm run dev
 ```
 
-### Tests & Build prüfen
+### Verification Commands
 
 ```bash
-npm test          # 25 automatisierte Vitest-Unit-Tests (State-Machine, Leak-Filter, BKT, FSRS, Validators, Rate-Limit)
-npm run typecheck # Strikte TypeScript-Prüfung (tsc --noEmit)
-npm run build     # Produktiver Next.js-Build
+npm test          # 29 automated Vitest unit tests
+npm run typecheck # Strict TypeScript check (tsc --noEmit)
+npm run build     # Production Next.js build
 ```
 
 ---
 
-## Deployment auf Vercel
+## Deploying to Vercel
 
-1. Repository auf GitHub pushen (`.env.local` ist über `.gitignore` ausgeschlossen).
-2. Auf [vercel.com](https://vercel.com) neues Projekt aus dem GitHub-Repo importieren.
-3. Unter **Settings → Environment Variables** optional `GEMINI_API_KEY` und `GEMINI_MODEL=gemini-3.5-flash-lite` hinterlegen.
-4. Deployen — das eingebaute IP-Rate-Limiting (20 Gemini-Anfragen / 10 Min. pro IP, danach sanfter Demo-Fallback) schützt deinen API-Key im öffentlichen Betrieb.
+1. Push this repository to GitHub (`.env.local` is excluded via `.gitignore`).
+2. Import the repository on [vercel.com](https://vercel.com).
+3. Add optional environment variables under **Settings → Environment Variables**:
+   - `GEMINI_API_KEY`
+   - `GEMINI_MODEL=gemini-3.5-flash-lite`
+4. Deploy — built-in IP rate limiting (20 Gemini requests / 10 min per IP, followed by seamless deterministic Demo Fallback) protects your quota on public CV links.
 
 ---
 
-## Lizenz
+## License
 
-MIT — siehe [LICENSE](./LICENSE).
+MIT — see [LICENSE](./LICENSE).

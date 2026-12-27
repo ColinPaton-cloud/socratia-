@@ -11,6 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { ScriptChunkCard } from "./ScriptChunkCard";
 import { ScriptUploadModal } from "./ScriptUploadModal";
@@ -20,7 +21,8 @@ import type { ScriptChunk } from "@/types/learning";
 
 export function CoursesView() {
   const {
-    state,
+    locale,
+    localizedCourses,
     activeCourse,
     setActiveCourseId,
     deleteCourse,
@@ -61,7 +63,7 @@ export function CoursesView() {
       {/* Compact Course Bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          {state.courses.map((course) => {
+          {localizedCourses.map((course) => {
             const active = course.id === activeCourse.id;
             return (
               <div
@@ -80,15 +82,27 @@ export function CoursesView() {
                   <div className="text-xs font-semibold">{course.title}</div>
                   <div className="font-mono text-[10px] text-[var(--text-secondary)]">
                     {course.profile === "quantitative"
-                      ? "Profil: Quantitativ / MINT"
-                      : "Profil: Recht / Argumentativ"}
+                      ? pick(
+                          locale,
+                          "Profile: Quantitative / STEM",
+                          "Profil: Quantitativ / MINT"
+                        )
+                      : pick(
+                          locale,
+                          "Profile: Law / Humanities",
+                          "Profil: Recht / Argumentativ"
+                        )}
                   </div>
                 </button>
                 {!course.isDemo && (
                   <button
                     type="button"
-                    title="Eigenes Thema entfernen"
-                    aria-label={`${course.title} entfernen`}
+                    title={pick(locale, "Remove custom topic", "Eigenes Thema entfernen")}
+                    aria-label={pick(
+                      locale,
+                      `Remove ${course.title}`,
+                      `${course.title} entfernen`
+                    )}
                     onClick={() => deleteCourse(course.id)}
                     className="mr-2 rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
                   >
@@ -110,7 +124,7 @@ export function CoursesView() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
           >
             <FilePlus2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>Dateien hinzufügen</span>
+            <span>{pick(locale, "Add Files", "Dateien hinzufügen")}</span>
           </button>
 
           <button
@@ -122,7 +136,9 @@ export function CoursesView() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
           >
             <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>Neues Thema (.pdf / .md)</span>
+            <span>
+              {pick(locale, "New Topic (.pdf / .md)", "Neues Thema (.pdf / .md)")}
+            </span>
           </button>
 
           <button
@@ -133,12 +149,16 @@ export function CoursesView() {
             {tutorOpen ? (
               <>
                 <PanelRightClose className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Tutor einklappen</span>
+                <span className="hidden sm:inline">
+                  {pick(locale, "Collapse Tutor", "Tutor einklappen")}
+                </span>
               </>
             ) : (
               <>
                 <PanelRightOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span className="hidden sm:inline">Tutor öffnen</span>
+                <span className="hidden sm:inline">
+                  {pick(locale, "Open Tutor", "Tutor öffnen")}
+                </span>
               </>
             )}
           </button>
@@ -169,8 +189,16 @@ export function CoursesView() {
                 variant="accent"
                 label={
                   activeCourse.profile === "quantitative"
-                    ? "Quantitatives Profil (Formel & Einheit)"
-                    : "Rechts-/Geistes-Profil (Argumentations-Rubrik)"
+                    ? pick(
+                        locale,
+                        "Quantitative Profile (Formula & Unit Check)",
+                        "Quantitatives Profil (Formel & Einheit)"
+                      )
+                    : pick(
+                        locale,
+                        "Law / Humanities Profile (Argument Rubric)",
+                        "Rechts-/Geistes-Profil (Argumentations-Rubrik)"
+                      )
                 }
               />
             </div>

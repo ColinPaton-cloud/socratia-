@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarClock,
   FlaskConical,
+  Languages,
   Maximize2,
   Moon,
   Play,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 
 interface PaletteCommand {
@@ -30,6 +32,9 @@ interface PaletteCommand {
 
 export function CommandPalette() {
   const {
+    locale,
+    toggleLocale,
+    localizedCourses,
     commandPaletteOpen,
     setCommandPaletteOpen,
     setActiveTab,
@@ -56,25 +61,42 @@ export function CommandPalette() {
   }, [commandPaletteOpen]);
 
   const commands = useMemo<PaletteCommand[]>(() => {
+    const grpAreas = pick(locale, "Areas", "Bereiche");
+    const grpActions = pick(locale, "Actions", "Aktionen");
+    const grpCourses = pick(locale, "Courses", "Kurse");
+    const grpPassages = pick(locale, "Script Passages", "Skript-Passagen");
+
     const list: PaletteCommand[] = [
       {
         id: "nav-today",
-        group: "Bereiche",
-        label: "Heute — FSRS & Interleaving",
+        group: grpAreas,
+        label: pick(
+          locale,
+          "Today — FSRS & Interleaving",
+          "Heute — FSRS & Interleaving"
+        ),
         icon: <CalendarClock className="h-4 w-4" />,
         run: () => setActiveTab("today"),
       },
       {
         id: "nav-courses",
-        group: "Bereiche",
-        label: "Kurse & Skripte — 2-Spalten-Arbeitsbereich",
+        group: grpAreas,
+        label: pick(
+          locale,
+          "Courses & Scripts — Dual-Pane Workspace",
+          "Kurse & Skripte — 2-Spalten-Arbeitsbereich"
+        ),
         icon: <BookOpen className="h-4 w-4" />,
         run: () => setActiveTab("courses"),
       },
       {
         id: "nav-lab-scaffolding",
-        group: "Bereiche",
-        label: "Übungslabor — Adaptives Scaffolding (BKT)",
+        group: grpAreas,
+        label: pick(
+          locale,
+          "Practice Lab — Adaptive Scaffolding (BKT)",
+          "Übungslabor — Adaptives Scaffolding (BKT)"
+        ),
         icon: <FlaskConical className="h-4 w-4" />,
         run: () => {
           setActiveLabSubMode("scaffolding");
@@ -83,8 +105,12 @@ export function CommandPalette() {
       },
       {
         id: "nav-lab-feynman",
-        group: "Bereiche",
-        label: "Übungslabor — Feynman-Erklärmodus",
+        group: grpAreas,
+        label: pick(
+          locale,
+          "Practice Lab — Feynman Explanation Mode",
+          "Übungslabor — Feynman-Erklärmodus"
+        ),
         icon: <FlaskConical className="h-4 w-4" />,
         run: () => {
           setActiveLabSubMode("feynman");
@@ -93,34 +119,65 @@ export function CommandPalette() {
       },
       {
         id: "nav-exam",
-        group: "Bereiche",
-        label: "Prüfungs-Check (No-AI) — Zeitversetzter Transfer",
+        group: grpAreas,
+        label: pick(
+          locale,
+          "Exam Check (No-AI) — Delayed Transfer",
+          "Prüfungs-Check (No-AI) — Zeitversetzter Transfer"
+        ),
         icon: <ShieldCheck className="h-4 w-4" />,
         run: () => setActiveTab("exam"),
       },
       {
         id: "action-session",
-        group: "Aktionen",
-        label: "25-Minuten-Lerneinheit starten",
-        detail: "5 Min Warmup · 10 Min Skript · 7 Min Tutor · 3 Min Feynman",
+        group: grpActions,
+        label: pick(
+          locale,
+          "Start 25-Minute Study Session",
+          "25-Minuten-Lerneinheit starten"
+        ),
+        detail: pick(
+          locale,
+          "5m Warmup · 10m Script · 7m Tutor · 3m Feynman",
+          "5 Min Warmup · 10 Min Skript · 7 Min Tutor · 3 Min Feynman"
+        ),
         icon: <Play className="h-4 w-4 text-[var(--accent)]" />,
         run: () => startStudySession(),
       },
       {
+        id: "action-locale",
+        group: grpActions,
+        label: pick(
+          locale,
+          "Switch language to German (Deutsch)",
+          "Sprache auf Englisch (English) umstellen"
+        ),
+        icon: <Languages className="h-4 w-4 text-[var(--accent)]" />,
+        run: () => toggleLocale(),
+      },
+      {
         id: "action-focus",
-        group: "Aktionen",
-        label: "Fokusmodus umschalten",
+        group: grpActions,
+        label: pick(locale, "Toggle Focus Mode", "Fokusmodus umschalten"),
         shortcut: "F",
         icon: <Maximize2 className="h-4 w-4" />,
         run: () => toggleFocusMode(),
       },
       {
         id: "action-theme",
-        group: "Aktionen",
+        group: grpActions,
         label:
           state.theme === "light"
-            ? "Auf Dark Mode (Anti-Halation) umschalten"
-            : "Auf Light Mode (Warm Paper) umschalten",
+            ? pick(
+                locale,
+                "Switch to Dark Mode (Anti-Halation)",
+                "Auf Dark Mode (Anti-Halation) umschalten"
+              )
+            : pick(
+                locale,
+                "Switch to Light Mode (Warm Paper)",
+                "Auf Light Mode (Warm Paper) umschalten"
+              ),
         icon:
           state.theme === "light" ? (
             <Moon className="h-4 w-4" />
@@ -131,9 +188,17 @@ export function CommandPalette() {
       },
       {
         id: "action-reset-demo",
-        group: "Aktionen",
-        label: "Demo-Zustand zurücksetzen (FSRS, BKT & Kurse)",
-        detail: "Stellt die frische Ausgangsansicht für Präsentationen her",
+        group: grpActions,
+        label: pick(
+          locale,
+          "Reset Demo State (FSRS, BKT & Courses)",
+          "Demo-Zustand zurücksetzen (FSRS, BKT & Kurse)"
+        ),
+        detail: pick(
+          locale,
+          "Restores the fresh initial demo state for walkthroughs",
+          "Stellt die frische Ausgangsansicht für Präsentationen her"
+        ),
         icon: <RotateCcw className="h-4 w-4" />,
         run: () => {
           void resetDemoData();
@@ -141,10 +206,10 @@ export function CommandPalette() {
       },
     ];
 
-    for (const course of state.courses) {
+    for (const course of localizedCourses) {
       list.push({
         id: `course-${course.id}`,
-        group: "Kurse",
+        group: grpCourses,
         label: course.title,
         detail: course.subtitle,
         icon: <BookOpen className="h-4 w-4" />,
@@ -157,7 +222,7 @@ export function CommandPalette() {
       for (const chunk of course.chunks) {
         list.push({
           id: `chunk-${chunk.id}`,
-          group: "Skript-Passagen",
+          group: grpPassages,
           label: chunk.heading,
           detail: `${course.title} · ${chunk.sectionLabel}`,
           icon: <BookOpen className="h-3.5 w-3.5" />,
@@ -168,7 +233,9 @@ export function CommandPalette() {
 
     return list;
   }, [
-    state.courses,
+    locale,
+    toggleLocale,
+    localizedCourses,
     state.theme,
     setActiveTab,
     setActiveLabSubMode,
@@ -246,7 +313,11 @@ export function CommandPalette() {
                     execute(filtered[selectedIndex]);
                   }
                 }}
-                placeholder="Wechseln zu Bereich, Kurs, Abschnitt oder Aktion…"
+                placeholder={pick(
+                  locale,
+                  "Jump to area, course, passage, or action…",
+                  "Wechseln zu Bereich, Kurs, Abschnitt oder Aktion…"
+                )}
                 className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
               />
               <button
@@ -262,7 +333,11 @@ export function CommandPalette() {
             <div className="max-h-[55vh] overflow-y-auto p-2">
               {filtered.length === 0 ? (
                 <p className="px-3 py-6 text-center text-xs text-[var(--text-secondary)]">
-                  Keine passenden Befehle oder Passagen gefunden.
+                  {pick(
+                    locale,
+                    "No matching commands or passages found.",
+                    "Keine passenden Befehle oder Passagen gefunden."
+                  )}
                 </p>
               ) : (
                 filtered.map((cmd, idx) => {

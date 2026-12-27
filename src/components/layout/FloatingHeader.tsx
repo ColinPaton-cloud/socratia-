@@ -15,30 +15,43 @@ import {
   Sun,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
-import type { NavigationTab } from "@/types/learning";
+import type { Locale, NavigationTab } from "@/types/learning";
 
-const NAV_ITEMS: Array<{
+function getNavItems(locale: Locale): Array<{
   id: NavigationTab;
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: "today", label: "Heute", shortLabel: "Heute", icon: CalendarClock },
-  {
-    id: "courses",
-    label: "Kurse & Skripte",
-    shortLabel: "Skripte",
-    icon: BookOpen,
-  },
-  { id: "lab", label: "Übungslabor", shortLabel: "Labor", icon: FlaskConical },
-  {
-    id: "exam",
-    label: "Prüfungs-Check",
-    shortLabel: "No-AI",
-    icon: ShieldCheck,
-  },
-];
+}> {
+  return [
+    {
+      id: "today",
+      label: pick(locale, "Today", "Heute"),
+      shortLabel: pick(locale, "Today", "Heute"),
+      icon: CalendarClock,
+    },
+    {
+      id: "courses",
+      label: pick(locale, "Courses & Scripts", "Kurse & Skripte"),
+      shortLabel: pick(locale, "Scripts", "Skripte"),
+      icon: BookOpen,
+    },
+    {
+      id: "lab",
+      label: pick(locale, "Practice Lab", "Übungslabor"),
+      shortLabel: pick(locale, "Lab", "Labor"),
+      icon: FlaskConical,
+    },
+    {
+      id: "exam",
+      label: pick(locale, "Exam Check", "Prüfungs-Check"),
+      shortLabel: "No-AI",
+      icon: ShieldCheck,
+    },
+  ];
+}
 
 interface FloatingHeaderProps {
   onOpenArchitecture?: () => void;
@@ -48,6 +61,8 @@ export function FloatingHeader({
   onOpenArchitecture,
 }: FloatingHeaderProps = {}) {
   const {
+    locale,
+    setLocale,
     activeTab,
     setActiveTab,
     focusMode,
@@ -56,6 +71,8 @@ export function FloatingHeader({
     state,
     toggleTheme,
   } = useLearning();
+
+  const navItems = getNavItems(locale);
 
   return (
     <>
@@ -91,10 +108,10 @@ export function FloatingHeader({
 
               {/* 4-Area Navigation with shared layoutId indicator */}
               <nav
-                aria-label="Hauptnavigation"
+                aria-label={pick(locale, "Primary Navigation", "Hauptnavigation")}
                 className="flex items-center gap-0.5 rounded-xl bg-[var(--bg-subtle)] p-1"
               >
-                {NAV_ITEMS.map((item) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
                   return (
@@ -129,18 +146,59 @@ export function FloatingHeader({
                 })}
               </nav>
 
-              {/* Utility Actions: Architecture, Cmd+K, Focus Mode (F), Theme */}
+              {/* Utility Actions: EN|DE Switcher, Architecture, Cmd+K, Focus Mode (F), Theme */}
               <div className="flex items-center gap-1.5">
+                <div
+                  role="group"
+                  aria-label={pick(locale, "Language switcher", "Sprachauswahl")}
+                  className="flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono text-[11px]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLocale("en")}
+                    aria-pressed={locale === "en"}
+                    className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                      locale === "en"
+                        ? "bg-[var(--bg-surface)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocale("de")}
+                    aria-pressed={locale === "de"}
+                    className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                      locale === "de"
+                        ? "bg-[var(--bg-surface)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    DE
+                  </button>
+                </div>
+
                 {onOpenArchitecture && (
                   <button
                     type="button"
                     onClick={onOpenArchitecture}
-                    title="Architektur & 60-Sekunden-Tour"
-                    aria-label="Architektur und Tour öffnen"
+                    title={pick(
+                      locale,
+                      "Architecture & 60-Second Tour",
+                      "Architektur & 60-Sekunden-Tour"
+                    )}
+                    aria-label={pick(
+                      locale,
+                      "Open architecture and tour",
+                      "Architektur und Tour öffnen"
+                    )}
                     className="flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                   >
                     <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span className="hidden xl:inline">Architektur</span>
+                    <span className="hidden xl:inline">
+                      {pick(locale, "Architecture", "Architektur")}
+                    </span>
                   </button>
                 )}
 
@@ -159,7 +217,11 @@ export function FloatingHeader({
                 <button
                   type="button"
                   onClick={toggleFocusMode}
-                  title="Fokusmodus umschalten (Taste F)"
+                  title={pick(
+                    locale,
+                    "Toggle Focus Mode (F key)",
+                    "Fokusmodus umschalten (Taste F)"
+                  )}
                   className="flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
@@ -173,8 +235,16 @@ export function FloatingHeader({
                   onClick={toggleTheme}
                   aria-label={
                     state.theme === "light"
-                      ? "Zu Dark Mode (Anti-Halation) wechseln"
-                      : "Zu Light Mode (Warm Paper) wechseln"
+                      ? pick(
+                          locale,
+                          "Switch to Dark Mode (Anti-Halation)",
+                          "Zu Dark Mode (Anti-Halation) wechseln"
+                        )
+                      : pick(
+                          locale,
+                          "Switch to Light Mode (Warm Paper)",
+                          "Zu Light Mode (Warm Paper) wechseln"
+                        )
                   }
                   title={
                     state.theme === "light"
@@ -212,7 +282,7 @@ export function FloatingHeader({
               className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] backdrop-blur-md transition-colors hover:border-[var(--accent)]"
             >
               <Minimize2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>Fokusmodus beenden</span>
+              <span>{pick(locale, "Exit Focus Mode", "Fokusmodus beenden")}</span>
               <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                 F
               </kbd>

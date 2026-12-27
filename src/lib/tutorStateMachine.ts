@@ -1,4 +1,4 @@
-import type { HintLevel, TutorSessionState } from "@/types/learning";
+import type { HintLevel, Locale, TutorSessionState } from "@/types/learning";
 
 /**
  * Deterministic Bounded-Tutor State Machine (AGENTS.md §1).
@@ -21,7 +21,11 @@ const DIRECT_SOLUTION_REQUEST_PATTERNS: RegExp[] = [
   /ich\s+wei[sß]\s+nicht/i,
   /keinen?\s+plan/i,
   /just\s+give\s+me\s+the\s+(answer|solution)/i,
-  /tell\s+me\s+the\s+answer/i,
+  /give\s+me\s+the\s+(answer|solution)/i,
+  /tell\s+me\s+the\s+(answer|solution)/i,
+  /solve\s+(this|it)\s+for\s+me/i,
+  /i\s+don'?t\s+know/i,
+  /no\s+idea/i,
   /^\?+$/,
 ];
 
@@ -44,6 +48,7 @@ export interface TutorTransitionInput {
   deterministicCorrect?: boolean;
   transferCheckAttempt?: boolean;
   transferCheckCorrect?: boolean;
+  locale?: Locale;
 }
 
 export interface TutorTransitionResult {
@@ -134,6 +139,7 @@ export function advanceTutorState(
     deterministicCorrect = false,
     transferCheckAttempt = false,
     transferCheckCorrect = false,
+    locale = "de",
   } = input;
 
   // Branch A: Mandatory Transfer Control Task after Level 4 Bottom-Out
@@ -176,7 +182,9 @@ export function advanceTutorState(
       targetHintLevel: 4,
       gateBlocked: true,
       gateMessage:
-        "Bearbeite bitte zuerst die leicht abgewandelte Transfer-Kontrollaufgabe mit einem eigenen Ansatz, um das Konzept eigenständig zu sichern.",
+        locale === "en"
+          ? "Please submit your own attempt on the slightly varied transfer control task first to lock in the concept independently."
+          : "Bearbeite bitte zuerst die leicht abgewandelte Transfer-Kontrollaufgabe mit einem eigenen Ansatz, um das Konzept eigenständig zu sichern.",
       shouldCallLlm: false,
       eligibleForBktUpdate: false,
       transitionReason: "ATTEMPT_GATE_BLOCKED",
@@ -191,7 +199,9 @@ export function advanceTutorState(
         targetHintLevel: 0,
         gateBlocked: true,
         gateMessage:
-          "Bevor ich einen Hinweis gebe, brauche ich deinen eigenen ersten Lösungsversuch — etwa deine Formelwahl, einen Zwischenschritt oder eine erste Vermutung.",
+          locale === "en"
+            ? "Before unlocking a hint, please share your own first attempt — such as your formula choice, an intermediate step, or an initial hypothesis."
+            : "Bevor ich einen Hinweis gebe, brauche ich deinen eigenen ersten Lösungsversuch — etwa deine Formelwahl, einen Zwischenschritt oder eine erste Vermutung.",
         shouldCallLlm: false,
         eligibleForBktUpdate: false,
         transitionReason: "ATTEMPT_GATE_BLOCKED",
@@ -295,11 +305,54 @@ export function advanceTutorState(
   };
 }
 
-export function getHintLevelMeta(level: HintLevel): {
+export function getHintLevelMeta(
+  level: HintLevel,
+  locale: Locale = "de"
+): {
   title: string;
   shortLabel: string;
   description: string;
 } {
+  if (locale === "en") {
+    switch (level) {
+      case 0:
+        return {
+          title: "Level 0 · Own Attempt",
+          shortLabel: "Attempt required",
+          description:
+            "Start with your own reasoning step, calculation, or thesis.",
+        };
+      case 1:
+        return {
+          title: "Level 1 of 4 · Conceptual Nudge",
+          shortLabel: "Level 1 of 4",
+          description:
+            "Conceptual impulse anchored directly to the script passage.",
+        };
+      case 2:
+        return {
+          title: "Level 2 of 4 · Error Localization",
+          shortLabel: "Level 2 of 4",
+          description:
+            "Pinpoints the specific gap in your reasoning plus method hint.",
+        };
+      case 3:
+        return {
+          title: "Level 3 of 4 · Partial Step / Analogy",
+          shortLabel: "Level 3 of 4",
+          description:
+            "Concrete next sub-step or analogous mini-example with different numbers.",
+        };
+      case 4:
+        return {
+          title: "Level 4 of 4 · Solution Bridge + Transfer",
+          shortLabel: "Level 4 · Transfer",
+          description:
+            "Full solution bridge paired with a mandatory transfer control task.",
+        };
+    }
+  }
+
   switch (level) {
     case 0:
       return {

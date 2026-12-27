@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -32,7 +33,7 @@ export function ScriptChunkCard({
   isHighlighted,
   onAskTutorAboutChunk,
 }: ScriptChunkCardProps) {
-  const { state, addRecallCard } = useLearning();
+  const { locale, state, addRecallCard } = useLearning();
   const [showStructure, setShowStructure] = useState(false);
   const [showInlineAnswer, setShowInlineAnswer] = useState(false);
 
@@ -60,7 +61,11 @@ export function ScriptChunkCard({
   const openHighlightComposer = (excerpt: string) => {
     setSelectedExcerpt(excerpt);
     setCardFront(
-      `Erkläre im Kontext von „${chunk.conceptTitle}“: Was bedeutet die markierte Passage und welche Folge hat sie?`
+      pick(
+        locale,
+        `Explain in the context of "${chunk.conceptTitle}": What does this highlighted passage mean and what consequence follows?`,
+        `Erkläre im Kontext von „${chunk.conceptTitle}“: Was bedeutet die markierte Passage und welche Folge hat sie?`
+      )
     );
     setCardBack(excerpt);
     setComposerOpen(true);
@@ -119,7 +124,7 @@ export function ScriptChunkCard({
               }`}
             >
               <GitBranch className="h-3.5 w-3.5" />
-              <span>Struktur-Blick</span>
+              <span>{pick(locale, "Structure View", "Struktur-Blick")}</span>
             </button>
           )}
 
@@ -129,7 +134,7 @@ export function ScriptChunkCard({
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
           >
             <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>Im Tutor üben</span>
+            <span>{pick(locale, "Practice in Tutor", "Im Tutor üben")}</span>
           </button>
         </div>
       </header>
@@ -154,10 +159,18 @@ export function ScriptChunkCard({
               type="button"
               onClick={() =>
                 openHighlightComposer(
-                  `Schlüsselkonzept „${term}“ aus ${chunk.sectionLabel}`
+                  pick(
+                    locale,
+                    `Key concept "${term}" from ${chunk.sectionLabel}`,
+                    `Schlüsselkonzept „${term}“ aus ${chunk.sectionLabel}`
+                  )
                 )
               }
-              title="Als kontextverankerte FSRS-Abrufkarte anlegen"
+              title={pick(
+                locale,
+                "Anchor as context-bound FSRS recall card",
+                "Als kontextverankerte FSRS-Abrufkarte anlegen"
+              )}
               className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--highlight-border)] hover:bg-[var(--highlight)] hover:text-[var(--text-primary)]"
             >
               <Highlighter className="h-3 w-3 text-[var(--accent)]" />
@@ -167,7 +180,11 @@ export function ScriptChunkCard({
         </div>
 
         <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-          Text markieren → FSRS-Abrufkarte
+          {pick(
+            locale,
+            "Highlight text → FSRS recall card",
+            "Text markieren → FSRS-Abrufkarte"
+          )}
         </span>
       </div>
 
@@ -185,7 +202,11 @@ export function ScriptChunkCard({
           >
             <div className="min-w-0 flex-1">
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                Markierte Textstelle (kein passives Highlight)
+                {pick(
+                  locale,
+                  "Highlighted passage (no passive highlighting)",
+                  "Markierte Textstelle (kein passives Highlight)"
+                )}
               </p>
               <p className="truncate font-serif text-sm italic text-[var(--text-primary)]">
                 „{selectedExcerpt}“
@@ -197,7 +218,7 @@ export function ScriptChunkCard({
                 onClick={() => setSelectedExcerpt(null)}
                 className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Verwerfen
+                {pick(locale, "Dismiss", "Verwerfen")}
               </button>
               <button
                 type="button"
@@ -205,7 +226,13 @@ export function ScriptChunkCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
               >
                 <BookmarkPlus className="h-3.5 w-3.5" />
-                <span>In Abrufkarte umwandeln</span>
+                <span>
+                  {pick(
+                    locale,
+                    "Turn into Recall Card",
+                    "In Abrufkarte umwandeln"
+                  )}
+                </span>
               </button>
             </div>
           </motion.div>
@@ -225,7 +252,11 @@ export function ScriptChunkCard({
             <div className="flex items-center justify-between">
               <StatusBadge
                 variant="highlight"
-                label={`Kontextverankerte FSRS-Karte · ${chunk.sectionLabel}`}
+                label={pick(
+                  locale,
+                  `Context-Anchored FSRS Card · ${chunk.sectionLabel}`,
+                  `Kontextverankerte FSRS-Karte · ${chunk.sectionLabel}`
+                )}
               />
               <button
                 type="button"
@@ -235,7 +266,7 @@ export function ScriptChunkCard({
                 }}
                 className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Abbrechen
+                {pick(locale, "Cancel", "Abbrechen")}
               </button>
             </div>
 
@@ -247,7 +278,7 @@ export function ScriptChunkCard({
 
             <div>
               <label className="block text-xs font-medium text-[var(--text-primary)]">
-                Abruffrage (Vorderseite)
+                {pick(locale, "Recall prompt (Front)", "Abruffrage (Vorderseite)")}
               </label>
               <input
                 type="text"
@@ -259,7 +290,7 @@ export function ScriptChunkCard({
 
             <div>
               <label className="block text-xs font-medium text-[var(--text-primary)]">
-                Erwartete Antwort (Rückseite)
+                {pick(locale, "Expected answer (Back)", "Erwartete Antwort (Rückseite)")}
               </label>
               <textarea
                 rows={2}
@@ -275,7 +306,13 @@ export function ScriptChunkCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
               >
                 <Check className="h-3.5 w-3.5" />
-                <span>Im FSRS-Deck verankern</span>
+                <span>
+                  {pick(
+                    locale,
+                    "Anchor in FSRS Deck",
+                    "Im FSRS-Deck verankern"
+                  )}
+                </span>
               </button>
             </div>
           </motion.form>
@@ -296,17 +333,27 @@ export function ScriptChunkCard({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
                   <Sparkles className="h-3 w-3 text-[var(--accent)]" />
-                  <span>Verankerte FSRS-Abrufkarte</span>
+                  <span>
+                    {pick(
+                      locale,
+                      "Anchored FSRS Recall Card",
+                      "Verankerte FSRS-Abrufkarte"
+                    )}
+                  </span>
                 </span>
                 <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                  Im Deck „Heute“ eingeplant
+                  {pick(
+                    locale,
+                    'Scheduled in "Today"',
+                    "Im Deck „Heute“ eingeplant"
+                  )}
                 </span>
               </div>
               <p className="mt-1.5 text-sm font-medium text-[var(--text-primary)]">
                 {card.front}
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Antwort: {card.back}
+                {pick(locale, "Answer", "Antwort")}: {card.back}
               </p>
             </motion.div>
           ))}
@@ -325,7 +372,11 @@ export function ScriptChunkCard({
         <div className="mt-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-              Inline-Abrufkarte · Selbsttest im Textfluss
+              {pick(
+                locale,
+                "Inline Recall Card · Self-Test in Flow",
+                "Inline-Abrufkarte · Selbsttest im Textfluss"
+              )}
             </span>
             <button
               type="button"
@@ -335,12 +386,12 @@ export function ScriptChunkCard({
               {showInlineAnswer ? (
                 <>
                   <EyeOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>Verbergen</span>
+                  <span>{pick(locale, "Hide", "Verbergen")}</span>
                 </>
               ) : (
                 <>
                   <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>Antwort prüfen</span>
+                  <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
                 </>
               )}
             </button>

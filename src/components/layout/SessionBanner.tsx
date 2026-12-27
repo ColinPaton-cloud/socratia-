@@ -9,11 +9,14 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { STUDY_SESSION_PHASES, useLearning } from "@/context/LearningContext";
+import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 
 export function SessionBanner() {
   const {
+    locale,
+    studyPhases,
     studySession,
     advanceStudyPhase,
     jumpToStudyPhase,
@@ -33,7 +36,7 @@ export function SessionBanner() {
 
   if (!studySession) return null;
 
-  const currentPhase = STUDY_SESSION_PHASES[studySession.phaseIndex];
+  const currentPhase = studyPhases[studySession.phaseIndex];
   const totalPhaseMs = currentPhase.durationMinutes * 60 * 1000;
   const rawElapsedMs = studySession.paused
     ? studySession.elapsedBeforePauseMs
@@ -61,7 +64,7 @@ export function SessionBanner() {
             </span>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {STUDY_SESSION_PHASES.map((phase, idx) => {
+              {studyPhases.map((phase, idx) => {
                 const isCurrent = idx === studySession.phaseIndex;
                 const isPast = idx < studySession.phaseIndex;
                 return (
@@ -95,7 +98,7 @@ export function SessionBanner() {
             >
               {studySession.paused ? (
                 <>
-                  <Play className="h-3 w-3" /> Weiter
+                  <Play className="h-3 w-3" /> {pick(locale, "Resume", "Weiter")}
                 </>
               ) : (
                 <>
@@ -110,9 +113,9 @@ export function SessionBanner() {
               className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
             >
               <span>
-                {studySession.phaseIndex < STUDY_SESSION_PHASES.length - 1
-                  ? "Nächste Phase"
-                  : "Einheit abschließen"}
+                {studySession.phaseIndex < studyPhases.length - 1
+                  ? pick(locale, "Next Phase", "Nächste Phase")
+                  : pick(locale, "Finish Session", "Einheit abschließen")}
               </span>
               <ChevronRight className="h-3.5 w-3.5" />
             </button>

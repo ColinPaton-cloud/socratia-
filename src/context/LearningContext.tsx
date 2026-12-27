@@ -9,7 +9,12 @@ import React, {
   useState,
 } from "react";
 import { MotionConfig } from "framer-motion";
-import { createSeedLearningState } from "@/data/demoCourses";
+import {
+  createSeedLearningState,
+  getLocalizedCard,
+  getLocalizedConceptTitle,
+  getLocalizedCourse,
+} from "@/data/demoCourses";
 import {
   createInitialBktState,
   updateBktOnAttempt,
@@ -28,46 +33,92 @@ import type {
   Course,
   ExamAttemptRecord,
   FsrsSettings,
+  Locale,
   NavigationTab,
   PersistedLearningState,
   RecallCard,
   StudySessionPhase,
 } from "@/types/learning";
 
-export const STUDY_SESSION_PHASES: StudySessionPhase[] = [
-  {
-    id: "warmup",
-    label: "FSRS-Warmup",
-    durationMinutes: 5,
-    targetTab: "today",
-    description: "Fällige Active-Recall-Karten im Interleaving-Set abrufen.",
-  },
-  {
-    id: "script",
-    label: "Skript durchdringen",
-    durationMinutes: 10,
-    targetTab: "courses",
-    description: "Abschnitte lesen, Struktur-Blick prüfen und Abrufkarten verankern.",
-  },
-  {
-    id: "tutor",
-    label: "Tutor-Übung",
-    durationMinutes: 7,
-    targetTab: "lab",
-    description: "Adaptives Scaffolding oder sokratische Aufgabe durcharbeiten.",
-  },
-  {
-    id: "feynman",
-    label: "Feynman-Abschluss",
-    durationMinutes: 3,
-    targetTab: "lab",
-    description: "Kernkonzept frei in eigenen Worten erklären und Lücken schließen.",
-  },
-];
+export function getStudySessionPhases(locale: Locale): StudySessionPhase[] {
+  if (locale === "en") {
+    return [
+      {
+        id: "warmup",
+        label: "FSRS Warmup",
+        durationMinutes: 5,
+        targetTab: "today",
+        description: "Retrieve due active-recall cards in an interleaved short set.",
+      },
+      {
+        id: "script",
+        label: "Read & Structure",
+        durationMinutes: 10,
+        targetTab: "courses",
+        description: "Work through chunks, toggle structure views, and anchor recall cards.",
+      },
+      {
+        id: "tutor",
+        label: "Tutor Practice",
+        durationMinutes: 7,
+        targetTab: "lab",
+        description: "Work through adaptive scaffolding or a Socratic tutor problem.",
+      },
+      {
+        id: "feynman",
+        label: "Feynman Wrap-Up",
+        durationMinutes: 3,
+        targetTab: "lab",
+        description: "Explain a core concept in your own words to close causal gaps.",
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "warmup",
+      label: "FSRS-Warmup",
+      durationMinutes: 5,
+      targetTab: "today",
+      description: "Fällige Active-Recall-Karten im Interleaving-Set abrufen.",
+    },
+    {
+      id: "script",
+      label: "Skript durchdringen",
+      durationMinutes: 10,
+      targetTab: "courses",
+      description: "Abschnitte lesen, Struktur-Blick prüfen und Abrufkarten verankern.",
+    },
+    {
+      id: "tutor",
+      label: "Tutor-Übung",
+      durationMinutes: 7,
+      targetTab: "lab",
+      description: "Adaptives Scaffolding oder sokratische Aufgabe durcharbeiten.",
+    },
+    {
+      id: "feynman",
+      label: "Feynman-Abschluss",
+      durationMinutes: 3,
+      targetTab: "lab",
+      description: "Kernkonzept frei in eigenen Worten erklären und Lücken schließen.",
+    },
+  ];
+}
+
+export const STUDY_SESSION_PHASES: StudySessionPhase[] =
+  getStudySessionPhases("en");
 
 interface LearningContextValue {
   hydrated: boolean;
   state: PersistedLearningState;
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  toggleLocale: () => void;
+  localizedCourses: Course[];
+  localizedCards: RecallCard[];
+  localizedBktStates: Record<string, BktConceptState>;
+  studyPhases: StudySessionPhase[];
   activeTab: NavigationTab;
   setActiveTab: (tab: NavigationTab) => void;
   focusMode: boolean;
@@ -141,7 +192,10 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       .loadState()
       .then((loaded) => {
         if (!cancelled && loaded && loaded.courses?.length > 0) {
-          setState(loaded);
+          setState({
+            ...loaded,
+            locale: loaded.locale === "de" ? "de" : "en",
+          });
         }
       })
       .finally(() => {
@@ -161,7 +215,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [state, hydrated]);
 
-  // Apply Light / Dark Anti-Halation class on <html>
+  // Apply Light / Dark Anti-Halation class and document language on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (state.theme === "dark") {
@@ -169,7 +223,8 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
-  }, [state.theme]);
+    root.lang = state.locale ?? "en";
+  }, [state.theme, state.locale]);
 
   // Global keyboard shortcuts: F (Focus Mode) & Cmd/Ctrl+K (Command Palette)
   useEffect(() => {
@@ -217,12 +272,52 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [commandPaletteOpen, focusMode]);
 
+  const locale: Locale = state.locale ?? "en";
+
+  const setLocale = useCallback((nextLocale: Locale) => {
+    setState((prev) => ({ ...prev, locale: nextLocale }));
+  }, []);
+
+  const toggleLocale = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      locale: (prev.locale ?? "en") === "en" ? "de" : "en",
+    }));
+  }, []);
+
+  const studyPhases = useMemo(() => getStudySessionPhases(locale), [locale]);
+
+  const localizedCourses = useMemo(
+    () => state.courses.map((c) => getLocalizedCourse(c, locale)),
+    [state.courses, locale]
+  );
+
+  const localizedCards = useMemo(
+    () => state.cards.map((c) => getLocalizedCard(c, locale)),
+    [state.cards, locale]
+  );
+
+  const localizedBktStates = useMemo(() => {
+    const next: Record<string, BktConceptState> = {};
+    for (const [id, bkt] of Object.entries(state.bktStates)) {
+      next[id] = {
+        ...bkt,
+        conceptTitle: getLocalizedConceptTitle(
+          bkt.conceptId,
+          bkt.conceptTitle,
+          locale
+        ),
+      };
+    }
+    return next;
+  }, [state.bktStates, locale]);
+
   const activeCourse = useMemo(() => {
     return (
-      state.courses.find((c) => c.id === state.activeCourseId) ??
-      state.courses[0]
+      localizedCourses.find((c) => c.id === state.activeCourseId) ??
+      localizedCourses[0]
     );
-  }, [state.courses, state.activeCourseId]);
+  }, [localizedCourses, state.activeCourseId]);
 
   const setActiveCourseId = useCallback((courseId: string) => {
     setState((prev) => ({ ...prev, activeCourseId: courseId }));
@@ -539,6 +634,13 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const value: LearningContextValue = {
     hydrated,
     state,
+    locale,
+    setLocale,
+    toggleLocale,
+    localizedCourses,
+    localizedCards,
+    localizedBktStates,
+    studyPhases,
     activeTab,
     setActiveTab,
     focusMode,

@@ -3,6 +3,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ArrowDown, GitBranch, Table2 } from "lucide-react";
+import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import type { StructureView } from "@/types/learning";
 
@@ -10,11 +12,8 @@ interface StructureViewCardProps {
   view: StructureView;
 }
 
-/**
- * Toggleable "Struktur-Blick" following Mayer's knowledge structures
- * (Causal Chain or Comparison Matrix) spatially anchored inside the script flow.
- */
 export function StructureViewCard({ view }: StructureViewCardProps) {
+  const { locale } = useLearning();
   return (
     <motion.div
       initial={{ opacity: 0, y: -6 }}
@@ -31,8 +30,16 @@ export function StructureViewCard({ view }: StructureViewCardProps) {
         )}
         <span>
           {view.kind === "causal_chain"
-            ? "Struktur-Blick · Kausalkette"
-            : "Struktur-Blick · Vergleichsmatrix"}
+            ? pick(
+                locale,
+                "Structure View · Causal Chain",
+                "Struktur-Blick · Kausalkette"
+              )
+            : pick(
+                locale,
+                "Structure View · Comparison Matrix",
+                "Struktur-Blick · Vergleichsmatrix"
+              )}
         </span>
       </div>
 
@@ -75,7 +82,7 @@ export function StructureViewCard({ view }: StructureViewCardProps) {
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70">
                 <th className="px-3.5 py-2.5 font-mono font-medium text-[var(--text-secondary)]">
-                  Kriterium
+                  {pick(locale, "Criterion", "Kriterium")}
                 </th>
                 <th className="px-3.5 py-2.5 font-semibold text-[var(--text-primary)]">
                   {view.leftHeader}

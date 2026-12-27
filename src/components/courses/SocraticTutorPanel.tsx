@@ -11,6 +11,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import {
   createInitialTutorSession,
   getHintLevelMeta,
@@ -36,7 +37,7 @@ export function SocraticTutorPanel({
   activeTask,
   onSelectTask,
 }: SocraticTutorPanelProps) {
-  const { scrollToPassage, recordBktEvidence } = useLearning();
+  const { locale, scrollToPassage, recordBktEvidence } = useLearning();
 
   const [session, setSession] = useState<TutorSessionState>(() =>
     createInitialTutorSession({
@@ -83,14 +84,18 @@ export function SocraticTutorPanel({
       .catch(() => {});
   }, []);
 
-  const hintMeta = getHintLevelMeta(session.hintLevel);
+  const hintMeta = getHintLevelMeta(session.hintLevel, locale);
 
   const sendAttempt = async (requestNextHint = false) => {
     const trimmed = input.trim();
     const messageToSend =
       trimmed ||
       (requestNextHint
-        ? "Ich komme an diesem Schritt nicht weiter und brauche den nächsten Hinweis."
+        ? pick(
+            locale,
+            "I am stuck at this step and need the next hint.",
+            "Ich komme an diesem Schritt nicht weiter und brauche den nächsten Hinweis."
+          )
         : "");
 
     if (!messageToSend || loading) return;
@@ -121,6 +126,7 @@ export function SocraticTutorPanel({
           chunks: course.chunks,
           studentMessage: messageToSend,
           requestNextHint,
+          locale,
         }),
       });
       const data = await res.json();
@@ -186,10 +192,16 @@ export function SocraticTutorPanel({
       <div className="border-b border-[var(--border-hairline)] p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-            Sokratischer Tutor · Bounded
+            {pick(
+              locale,
+              "Socratic Tutor · Bounded",
+              "Sokratischer Tutor · Bounded"
+            )}
           </span>
           <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-            {backendMode === "gemini" ? "Gemini aktiv" : "Demo-Modus · Lokal"}
+            {backendMode === "gemini"
+              ? pick(locale, "Gemini active", "Gemini aktiv")
+              : pick(locale, "Demo Mode · Local", "Demo-Modus · Lokal")}
           </span>
         </div>
 
@@ -202,7 +214,11 @@ export function SocraticTutorPanel({
             <span className="font-mono text-[11px] text-[var(--accent)]">
               {session.hintLevel === 0
                 ? "Attempt-Gate"
-                : `Stufe ${session.hintLevel} von 4`}
+                : pick(
+                    locale,
+                    `Level ${session.hintLevel} of 4`,
+                    `Stufe ${session.hintLevel} von 4`
+                  )}
             </span>
           </div>
 
@@ -272,12 +288,17 @@ export function SocraticTutorPanel({
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-            Aktive Aufgabe ·{" "}
+            {pick(locale, "Active Task", "Aktive Aufgabe")} ·{" "}
             {activeTask.profile === "quantitative"
-              ? "MINT / Quantitativ"
-              : "Argumentativ / Recht"}
+              ? pick(locale, "STEM / Quantitative", "MINT / Quantitativ")
+              : pick(locale, "Argumentative / Law", "Argumentativ / Recht")}
           </span>
-          {session.solved && <StatusBadge variant="mastered" label="Gelöst" />}
+          {session.solved && (
+            <StatusBadge
+              variant="mastered"
+              label={pick(locale, "Solved", "Gelöst")}
+            />
+          )}
         </div>
         <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)]">
           <MathText text={activeTask.prompt} />
@@ -293,7 +314,13 @@ export function SocraticTutorPanel({
           >
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--accent)]">
               <Lock className="h-3.5 w-3.5" />
-              <span>Verpflichtende Transfer-Kontrollaufgabe (Stufe 4)</span>
+              <span>
+                {pick(
+                  locale,
+                  "Mandatory Transfer Control Task (Level 4)",
+                  "Verpflichtende Transfer-Kontrollaufgabe (Stufe 4)"
+                )}
+              </span>
             </div>
             <div className="mt-1 text-xs leading-relaxed text-[var(--text-primary)]">
               <MathText text={activeTask.transferControlTask.prompt} />
@@ -311,13 +338,20 @@ export function SocraticTutorPanel({
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
             <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
               <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>Attempt-before-Help aktiv (Stufe 0)</span>
+              <span>
+                {pick(
+                  locale,
+                  "Attempt-before-Help active (Level 0)",
+                  "Attempt-before-Help aktiv (Stufe 0)"
+                )}
+              </span>
             </div>
             <p className="mt-1.5">
-              Schreibe zuerst deinen eigenen Rechenansatz, ein Zwischenergebnis
-              oder eine begründete These. Direkte Lösungsanfragen werden
-              deterministisch abgewiesen; Hinweise schalten sich schrittweise
-              von Stufe 1 bis 4 frei.
+              {pick(
+                locale,
+                "Submit your own initial calculation, intermediate step, or thesis first. Direct solution requests are blocked deterministically; hints unlock step-by-step from Level 1 to 4.",
+                "Schreibe zuerst deinen eigenen Rechenansatz, ein Zwischenergebnis oder eine begründete These. Direkte Lösungsanfragen werden deterministisch abgewiesen; Hinweise schalten sich schrittweise von Stufe 1 bis 4 frei."
+              )}
             </p>
           </div>
         ) : (
@@ -338,14 +372,23 @@ export function SocraticTutorPanel({
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 font-mono text-[10px] text-[var(--text-secondary)]">
                 <span>
                   {msg.role === "student"
-                    ? "Dein Versuch"
+                    ? pick(locale, "Your Attempt", "Dein Versuch")
                     : msg.abstained
-                      ? "Abstention · Nicht im Skript"
-                      : `Socratia · Stufe ${msg.hintLevel}`}
+                      ? pick(
+                          locale,
+                          "Abstention · Not in Script",
+                          "Abstention · Nicht im Skript"
+                        )
+                      : pick(
+                          locale,
+                          `Socratia · Level ${msg.hintLevel}`,
+                          `Socratia · Stufe ${msg.hintLevel}`
+                        )}
                 </span>
                 {msg.leakFiltered && (
                   <span className="inline-flex items-center gap-1 text-[var(--accent)]">
-                    <ShieldAlert className="h-3 w-3" /> Leak-Filter aktiv
+                    <ShieldAlert className="h-3 w-3" />{" "}
+                    {pick(locale, "Leak guard active", "Leak-Filter aktiv")}
                   </span>
                 )}
               </div>
@@ -353,7 +396,13 @@ export function SocraticTutorPanel({
               {msg.abstained && (
                 <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  <span>Kein Quellenbeleg im geladenen Skript</span>
+                  <span>
+                    {pick(
+                      locale,
+                      "No supporting evidence in uploaded script",
+                      "Kein Quellenbeleg im geladenen Skript"
+                    )}
+                  </span>
                 </div>
               )}
 
@@ -412,10 +461,22 @@ export function SocraticTutorPanel({
           }}
           placeholder={
             session.requiresTransferCheck && !session.transferCheckPassed
-              ? "Deine Lösung zur Transfer-Kontrollaufgabe eingeben…"
+              ? pick(
+                  locale,
+                  "Enter your solution to the transfer control task…",
+                  "Deine Lösung zur Transfer-Kontrollaufgabe eingeben…"
+                )
               : session.hintLevel === 0
-                ? "Dein erster eigener Ansatz (z. B. Formel, Wert mit Einheit oder These)…"
-                : "Korrigierter Schritt oder Rückfrage zum Hinweis…"
+                ? pick(
+                    locale,
+                    "Your initial attempt (e.g. formula, value with unit, or thesis)…",
+                    "Dein erster eigener Ansatz (z. B. Formel, Wert mit Einheit oder These)…"
+                  )
+                : pick(
+                    locale,
+                    "Revised step or follow-up to the hint…",
+                    "Korrigierter Schritt oder Rückfrage zum Hinweis…"
+                  )
           }
           className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
         />
@@ -430,11 +491,19 @@ export function SocraticTutorPanel({
               onClick={() => void sendAttempt(true)}
               className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-50"
             >
-              Stufe {session.hintLevel + 1} anfordern
+              {pick(
+                locale,
+                `Request Level ${session.hintLevel + 1}`,
+                `Stufe ${session.hintLevel + 1} anfordern`
+              )}
             </button>
           ) : (
             <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-              Enter senden · Shift+Enter Umbruch
+              {pick(
+                locale,
+                "Enter to send · Shift+Enter newline",
+                "Enter senden · Shift+Enter Umbruch"
+              )}
             </span>
           )}
 
@@ -444,7 +513,11 @@ export function SocraticTutorPanel({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
-            <span>{loading ? "Prüfe…" : "Ansatz prüfen"}</span>
+            <span>
+              {loading
+                ? pick(locale, "Checking…", "Prüfe…")
+                : pick(locale, "Check Attempt", "Ansatz prüfen")}
+            </span>
           </button>
         </div>
       </form>

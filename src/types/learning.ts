@@ -1,3 +1,5 @@
+export type Locale = "en" | "de";
+
 export type NavigationTab = "today" | "courses" | "lab" | "exam";
 
 export type CourseProfile = "quantitative" | "argumentative";
@@ -326,4 +328,5 @@ export interface PersistedLearningState {
   fsrsSettings: FsrsSettings;
   activeCourseId: string;
   theme: "light" | "dark";
+  locale: Locale;
 }

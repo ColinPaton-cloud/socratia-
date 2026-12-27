@@ -1,4 +1,4 @@
-import type { QuantitativeCheckSpec } from "@/types/learning";
+import type { Locale, QuantitativeCheckSpec } from "@/types/learning";
 
 export interface QuantitativeDiagnostic {
   isCorrect: boolean;
@@ -92,7 +92,8 @@ export function extractNumericCandidates(
  */
 export function validateQuantitativeAttempt(
   studentInput: string,
-  spec: QuantitativeCheckSpec
+  spec: QuantitativeCheckSpec,
+  locale: Locale = "de"
 ): QuantitativeDiagnostic {
   const candidates = extractNumericCandidates(studentInput);
   const normalizedAcceptedUnits = spec.acceptedUnits
@@ -128,7 +129,9 @@ export function validateQuantitativeAttempt(
       missingSteps,
       diagnosticCode: "NO_NUMBER_FOUND",
       summaryDe:
-        "Es wurde kein konkreter Zahlenwert im Lösungsversuch erkannt. Gib deinen berechneten Wert (ggf. mit Vorzeichen und Einheit) an.",
+        locale === "en"
+          ? "No concrete numerical value was detected in your attempt. Include your calculated value (with sign and unit if required)."
+          : "Es wurde kein konkreter Zahlenwert im Lösungsversuch erkannt. Gib deinen berechneten Wert (ggf. mit Vorzeichen und Einheit) an.",
     };
   }
 
@@ -187,7 +190,10 @@ export function validateQuantitativeAttempt(
       matchedSteps,
       missingSteps,
       diagnosticCode: "CORRECT",
-      summaryDe: "Zahlenwert, Vorzeichen und Einheit stimmen mit der deterministischen Prüfung überein.",
+      summaryDe:
+        locale === "en"
+          ? "Numerical value, sign, and unit match the deterministic verification."
+          : "Zahlenwert, Vorzeichen und Einheit stimmen mit der deterministischen Prüfung überein.",
     };
   }
 
@@ -205,8 +211,12 @@ export function validateQuantitativeAttempt(
       diagnosticCode: "UNIT_MISMATCH",
       summaryDe:
         normalizedAcceptedUnits.length === 0
-          ? "Der Betrag ist korrekt, aber die gesuchte Größe ist dimensionslos (ohne Einheit wie € oder %)."
-          : "Der Zahlenwert passt, aber die Einheit fehlt oder passt nicht zur gesuchten ökonomischen Größe.",
+          ? locale === "en"
+            ? "The magnitude is right, but the target quantity is dimensionless (no currency or % unit)."
+            : "Der Betrag ist korrekt, aber die gesuchte Größe ist dimensionslos (ohne Einheit wie € oder %)."
+          : locale === "en"
+            ? "The numerical value matches, but the required unit is missing or does not match the economic quantity."
+            : "Der Zahlenwert passt, aber die Einheit fehlt oder passt nicht zur gesuchten ökonomischen Größe.",
     };
   }
 
@@ -223,7 +233,9 @@ export function validateQuantitativeAttempt(
       missingSteps,
       diagnosticCode: "SIGN_ERROR",
       summaryDe:
-        "Der Betrag ist plausibel, aber das Vorzeichen ist umgekehrt. Prüfe die Wirkungsrichtung zwischen Preis- und Mengenänderung.",
+        locale === "en"
+          ? "The magnitude is plausible, but the sign is flipped. Check the direction between price and quantity changes."
+          : "Der Betrag ist plausibel, aber das Vorzeichen ist umgekehrt. Prüfe die Wirkungsrichtung zwischen Preis- und Mengenänderung.",
     };
   }
 
@@ -240,7 +252,9 @@ export function validateQuantitativeAttempt(
       missingSteps,
       diagnosticCode: "PERCENT_SCALE_ERROR",
       summaryDe:
-        "Faktor-100-Abweichung erkannt: Prüfe, ob du Prozentpunkte und Dezimalanteile konsistent umgerechnet hast.",
+        locale === "en"
+          ? "Factor-of-100 scaling discrepancy detected: verify consistency between percentages and decimals."
+          : "Faktor-100-Abweichung erkannt: Prüfe, ob du Prozentpunkte und Dezimalanteile konsistent umgerechnet hast.",
     };
   }
 
@@ -257,8 +271,12 @@ export function validateQuantitativeAttempt(
     diagnosticCode: "NUMERIC_MISMATCH",
     summaryDe:
       matchedSteps.length > 0
-        ? `Zwischenschritt erkannt (${matchedSteps.join(", ")}), aber das Endergebnis weicht noch ab.`
-        : "Der berechnete Wert weicht noch vom korrekten Ergebnis ab. Prüfe Zähler, Nenner und Ausgangswerte.",
+        ? locale === "en"
+          ? `Intermediate step recognized (${matchedSteps.join(", ")}), but the final value still differs.`
+          : `Zwischenschritt erkannt (${matchedSteps.join(", ")}), aber das Endergebnis weicht noch ab.`
+        : locale === "en"
+          ? "The calculated value still differs from the expected result. Recheck numerator, denominator, and initial values."
+          : "Der berechnete Wert weicht noch vom korrekten Ergebnis ab. Prüfe Zähler, Nenner und Ausgangswerte.",
   };
 }
 

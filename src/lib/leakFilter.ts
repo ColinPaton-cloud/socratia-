@@ -76,6 +76,10 @@ const SYCOPHANCY_PATTERNS: RegExp[] = [
   /^(?:genau\s+richtig\s+gedacht|sehr\s+gut\s+beobachtet|brillant|perfekt\s+erkannt)[!.,:\s-]*/i,
   /^(?:vielen\s+dank\s+f[uü]r\s+deine\s+tolle\s+(?:frage|antwort))[!.,:\s-]*/i,
   /\b(?:tolle\s+frage|super\s+ansatz|da\s+hast\s+du\s+absolut\s+recht|gro[sß]artig\s+gemacht|fantastische\s+arbeit)\b[!.,]*/gi,
+  // English anti-sycophancy patterns
+  /^(?:great|excellent|awesome|fantastic|wonderful|brilliant)\s+(?:question|approach|job|work|point|observation)[!.,:\s-]*/i,
+  /^(?:you(?:'re|\s+are)\s+absolutely\s+right|you\s+hit\s+the\s+nail\s+on\s+the\s+head|spot\s+on)[!.,:\s-]*/i,
+  /\b(?:great\s+question|awesome\s+approach|you(?:'re|\s+are)\s+absolutely\s+right|fantastic\s+job)\b[!.,]*/gi,
 ];
 
 export interface SanitizeResult {

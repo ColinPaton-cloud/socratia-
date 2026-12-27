@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Info, RotateCcw } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { CommandPalette } from "@/components/layout/CommandPalette";
@@ -15,7 +16,7 @@ import { PracticeLabView } from "@/components/lab/PracticeLabView";
 import { ExamCheckView } from "@/components/exam/ExamCheckView";
 
 export default function HomePage() {
-  const { activeTab, focusMode, resetDemoData } = useLearning();
+  const { locale, activeTab, focusMode, resetDemoData } = useLearning();
   const [archOpen, setArchOpen] = useState(false);
 
   return (
@@ -51,8 +52,11 @@ export default function HomePage() {
               </span>
               <span>·</span>
               <span>
-                Evidenzbasierte Lernumgebung · Alle Lernstände bleiben lokal im
-                Browser (IndexedDB)
+                {pick(
+                  locale,
+                  "Evidence-based learning workspace · All progress stored locally in your browser (IndexedDB)",
+                  "Evidenzbasierte Lernumgebung · Alle Lernstände bleiben lokal im Browser (IndexedDB)"
+                )}
               </span>
             </div>
 
@@ -63,7 +67,9 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
               >
                 <Info className="h-3 w-3 text-[var(--accent)]" />
-                <span>Architektur &amp; Tour</span>
+                <span>
+                  {pick(locale, "Architecture & Tour", "Architektur & Tour")}
+                </span>
               </button>
               <button
                 type="button"
@@ -71,7 +77,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>Demo zurücksetzen</span>
+                <span>{pick(locale, "Reset Demo", "Demo zurücksetzen")}</span>
               </button>
             </div>
           </div>

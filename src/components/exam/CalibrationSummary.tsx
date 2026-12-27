@@ -2,6 +2,8 @@
 
 import React from "react";
 import { CheckCircle2, Circle, Compass } from "lucide-react";
+import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { BktConceptState, ExamAttemptRecord } from "@/types/learning";
 
@@ -14,9 +16,9 @@ export function CalibrationSummary({
   concepts,
   attempts,
 }: CalibrationSummaryProps) {
+  const { locale } = useLearning();
   const masteredCount = concepts.filter((c) => c.mastered).length;
 
-  // Metacognitive calibration: map confidence 1..5 -> expected probability 0.2..1.0
   const avgConfidenceProb =
     attempts.length > 0
       ? attempts.reduce((acc, a) => acc + a.confidence * 0.2, 0) /
@@ -28,31 +30,65 @@ export function CalibrationSummary({
       ? attempts.filter((a) => a.isCorrect).length / attempts.length
       : null;
 
-  let calibrationLabel = "Noch keine Prüfungsdaten";
-  let calibrationNote =
-    "Absolviere deinen ersten No-AI Transfer-Check mit Sicherheits-Einschätzung (1–5), um deine metakognitive Kalibrierung zu sehen.";
+  let calibrationLabel = pick(
+    locale,
+    "No exam data yet",
+    "Noch keine Prüfungsdaten"
+  );
+  let calibrationNote = pick(
+    locale,
+    "Complete your first No-AI transfer check with a confidence rating (1–5) to measure your metacognitive calibration.",
+    "Absolviere deinen ersten No-AI Transfer-Check mit Sicherheits-Einschätzung (1–5), um deine metakognitive Kalibrierung zu sehen."
+  );
 
   if (avgConfidenceProb !== null && actualAccuracy !== null) {
     const gap = avgConfidenceProb - actualAccuracy;
+    const confPct = Math.round(avgConfidenceProb * 100);
+    const accPct = Math.round(actualAccuracy * 100);
     if (Math.abs(gap) <= 0.15) {
-      calibrationLabel = "Gut kalibriert";
-      calibrationNote = `Deine geschätzte Sicherheit (${Math.round(avgConfidenceProb * 100)} %) deckt sich gut mit deiner tatsächlichen Trefferquote (${Math.round(actualAccuracy * 100)} %).`;
+      calibrationLabel = pick(locale, "Well Calibrated", "Gut kalibriert");
+      calibrationNote = pick(
+        locale,
+        `Your predicted confidence (${confPct}%) aligns closely with your actual accuracy (${accPct}%).`,
+        `Deine geschätzte Sicherheit (${confPct} %) deckt sich gut mit deiner tatsächlichen Trefferquote (${accPct} %).`
+      );
     } else if (gap > 0.15) {
-      calibrationLabel = "Überschätzung erkannt";
-      calibrationNote = `Geschätzte Sicherheit (${Math.round(avgConfidenceProb * 100)} %) liegt über deiner tatsächlichen Quote (${Math.round(actualAccuracy * 100)} %). Nutze häufiger unassistierten Abruf vor Klausuren.`;
+      calibrationLabel = pick(
+        locale,
+        "Overconfidence Detected",
+        "Überschätzung erkannt"
+      );
+      calibrationNote = pick(
+        locale,
+        `Predicted confidence (${confPct}%) exceeds your actual accuracy (${accPct}%). Use unassisted recall more frequently before exams.`,
+        `Geschätzte Sicherheit (${confPct} %) liegt über deiner tatsächlichen Quote (${accPct} %). Nutze häufiger unassistierten Abruf vor Klausuren.`
+      );
     } else {
-      calibrationLabel = "Unterschätzung erkannt";
-      calibrationNote = `Deine tatsächliche Trefferquote (${Math.round(actualAccuracy * 100)} %) übertrifft dein eigenes Sicherheitsgefühl (${Math.round(avgConfidenceProb * 100)} %).`;
+      calibrationLabel = pick(
+        locale,
+        "Underconfidence Detected",
+        "Unterschätzung erkannt"
+      );
+      calibrationNote = pick(
+        locale,
+        `Your actual accuracy (${accPct}%) exceeds your self-rated confidence (${confPct}%).`,
+        `Deine tatsächliche Trefferquote (${accPct} %) übertrifft dein eigenes Sicherheitsgefühl (${confPct} %).`
+      );
     }
   }
 
   return (
     <section className="grid gap-4 md:grid-cols-12">
-      {/* Calibration Box */}
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 md:col-span-5">
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
           <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Metakognitive Kalibrierung</span>
+          <span>
+            {pick(
+              locale,
+              "Metacognitive Calibration",
+              "Metakognitive Kalibrierung"
+            )}
+          </span>
         </div>
         <h3 className="mt-2 font-serif text-xl font-medium text-[var(--text-primary)]">
           {calibrationLabel}
@@ -62,23 +98,33 @@ export function CalibrationSummary({
         </p>
         {attempts.length > 0 && (
           <div className="mt-4 flex items-center gap-4 border-t border-[var(--border-hairline)] pt-3 font-mono text-xs text-[var(--text-secondary)]">
-            <span>Versuche: {attempts.length}</span>
             <span>
-              Trefferquote: {Math.round((actualAccuracy ?? 0) * 100)} %
+              {pick(locale, "Attempts", "Versuche")}: {attempts.length}
+            </span>
+            <span>
+              {pick(locale, "Accuracy", "Trefferquote")}:{" "}
+              {Math.round((actualAccuracy ?? 0) * 100)}%
             </span>
           </div>
         )}
       </div>
 
-      {/* Calm Competency Overview */}
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 md:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-            Kompetenz-Übersicht (nur unassistierte Erstversuche)
+            {pick(
+              locale,
+              "Competency Overview (unassisted first attempts only)",
+              "Kompetenz-Übersicht (nur unassistierte Erstversuche)"
+            )}
           </span>
           <StatusBadge
             variant={masteredCount > 0 ? "mastered" : "neutral"}
-            label={`${masteredCount} von ${concepts.length} gemeistert`}
+            label={pick(
+              locale,
+              `${masteredCount} of ${concepts.length} mastered`,
+              `${masteredCount} von ${concepts.length} gemeistert`
+            )}
           />
         </div>
 
@@ -108,7 +154,11 @@ export function CalibrationSummary({
                     </span>
                     <StatusBadge
                       variant={c.mastered ? "mastered" : "neutral"}
-                      label={c.mastered ? "Gemeistert" : "Offen"}
+                      label={
+                        c.mastered
+                          ? pick(locale, "Mastered", "Gemeistert")
+                          : pick(locale, "Open", "Offen")
+                      }
                     />
                   </div>
                 </div>

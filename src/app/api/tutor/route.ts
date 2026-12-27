@@ -31,6 +31,7 @@ const TutorRequestSchema = z.object({
   chunks: z.array(z.any()).max(60),
   studentMessage: z.string().max(3000),
   requestNextHint: z.boolean().optional().default(false),
+  locale: z.enum(["en", "de"]).optional().default("de"),
 });
 
 export async function GET() {
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
     const chunks = parsed.data.chunks as ScriptChunk[];
     const studentMessage = parsed.data.studentMessage;
     const requestNextHint = parsed.data.requestNextHint;
+    const locale = parsed.data.locale;
 
     // 1. Deterministic domain check OUTSIDE the LLM before state transition
     let diagnostic: QuantitativeDiagnostic | undefined;
@@ -78,7 +80,8 @@ export async function POST(request: Request) {
       if (task.transferControlTask.quantitativeCheck) {
         diagnostic = validateQuantitativeAttempt(
           studentMessage,
-          task.transferControlTask.quantitativeCheck
+          task.transferControlTask.quantitativeCheck,
+          locale
         );
         transferCheckCorrect = diagnostic.isCorrect;
       } else if (task.transferControlTask.expectedKeywords?.length) {
@@ -94,7 +97,8 @@ export async function POST(request: Request) {
     } else if (task.profile === "quantitative" && task.quantitativeCheck) {
       diagnostic = validateQuantitativeAttempt(
         studentMessage,
-        task.quantitativeCheck
+        task.quantitativeCheck,
+        locale
       );
       deterministicCorrect = diagnostic.isCorrect;
     }
@@ -108,6 +112,7 @@ export async function POST(request: Request) {
       transferCheckAttempt:
         session.requiresTransferCheck && !session.transferCheckPassed,
       transferCheckCorrect,
+      locale,
     });
 
     // 3. Deterministic Level 0 Attempt-Gate block (zero LLM call!)
@@ -122,7 +127,9 @@ export async function POST(request: Request) {
             transition.gateMessage ??
             "Bitte gib zuerst einen eigenen Denkansatz ein.",
           guidingQuestion:
-            "Welcher Begriff oder welche Beziehung aus dem markierten Abschnitt könnte dein erster Schritt sein?",
+            locale === "en"
+              ? "Which term or relationship from the cited passage could be your first step?"
+              : "Welcher Begriff oder welche Beziehung aus dem markierten Abschnitt könnte dein erster Schritt sein?",
           citations: anchorChunk
             ? [
                 {
@@ -150,9 +157,13 @@ export async function POST(request: Request) {
         transitionReason: transition.transitionReason,
         reply: {
           feedback:
-            "Transfer-Kontrollaufgabe korrekt gelöst. Da zuvor die Lösungsbrücke (Stufe 4) genutzt wurde, bleibt P(known) im BKT-Modell unverändert — erst ein unassistierter Erstversuch im Prüfungs-Check erhöht deinen Beherrschungsgrad.",
+            locale === "en"
+              ? "Transfer control task solved accurately. Because the Level 4 solution bridge was used earlier, P(known) in the BKT model remains unchanged — only an unassisted first attempt in the No-AI Exam Check updates mastery."
+              : "Transfer-Kontrollaufgabe korrekt gelöst. Da zuvor die Lösungsbrücke (Stufe 4) genutzt wurde, bleibt P(known) im BKT-Modell unverändert — erst ein unassistierter Erstversuch im Prüfungs-Check erhöht deinen Beherrschungsgrad.",
           guidingQuestion:
-            "Bereit, das Konzept später ohne Hilfe im Prüfungs-Check (No-AI) abzusichern?",
+            locale === "en"
+              ? "Ready to verify this concept independently in the No-AI Exam Check later?"
+              : "Bereit, das Konzept später ohne Hilfe im Prüfungs-Check (No-AI) abzusichern?",
           citations: anchorChunk
             ? [
                 {
@@ -187,10 +198,11 @@ export async function POST(request: Request) {
       solved: transition.nextSession.solved,
       diagnostic,
       forceDemoFallback: rate.downgradeToDemo,
+      locale,
     });
 
     // 7. Enforce strict Citation Contract (empty citations -> Abstention)
-    let contracted = enforceTutorCitationContract(payload, chunks);
+    let contracted = enforceTutorCitationContract(payload, chunks, locale);
 
     // 8. Post-LLM Deterministic Answer-Leak & Anti-Sycophancy Filter
     let sanitized = inspectAndSanitizeTutorOutput({
@@ -216,9 +228,10 @@ export async function POST(request: Request) {
           solved: transition.nextSession.solved,
           diagnostic,
           strictRetryReason: `ANSWER_LEAK (${sanitized.matchedLeakToken ?? "value"})`,
+          locale,
         });
         mode = retry.mode;
-        contracted = enforceTutorCitationContract(retry.payload, chunks);
+        contracted = enforceTutorCitationContract(retry.payload, chunks, locale);
         sanitized = inspectAndSanitizeTutorOutput({
           hintLevel: transition.targetHintLevel,
           task,

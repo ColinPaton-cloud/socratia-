@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 export const alt =
-  "Socratia — Evidenzbasierte Lernumgebung mit Bounded-Tutor, FSRS & BKT";
+  "Socratia — Evidence-Based AI Learning Workspace (Bounded-Tutor, FSRS & BKT)";
 export const size = {
   width: 1200,
   height: 630,
@@ -25,7 +25,6 @@ export default function OpenGraphImage() {
           fontFamily: "Georgia, serif",
         }}
       >
-        {/* Top editorial eyebrow */}
         <div
           style={{
             display: "flex",
@@ -65,21 +64,20 @@ export default function OpenGraphImage() {
               padding: "8px 18px",
             }}
           >
-            EVIDENZBASIERTE LERNUMGEBUNG
+            EVIDENCE-BASED LEARNING WORKSPACE
           </div>
         </div>
 
-        {/* Center headline */}
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "58px",
+              fontSize: "56px",
               lineHeight: 1.12,
               fontWeight: 600,
-              maxWidth: "960px",
+              maxWidth: "980px",
             }}
           >
-            Deterministische Lernwissenschaft steuert die KI — nicht umgekehrt.
+            Deterministic learning science governs the AI — not the other way around.
           </div>
           <div
             style={{
@@ -90,13 +88,11 @@ export default function OpenGraphImage() {
               maxWidth: "880px",
             }}
           >
-            Bounded-Tutor mit 4-Stufen-Hint-Ladder, Answer-Leak-Schutz,
-            FSRS-Interleaving, inspektierbarem BKT-Modell und No-AI
-            Prüfungs-Check.
+            Bounded-Tutor 4-stage hint ladder, answer-leak guard, FSRS
+            interleaving, inspectable BKT model, and zero-AI exam calibration.
           </div>
         </div>
 
-        {/* Bottom 4 pillars */}
         <div
           style={{
             display: "flex",
@@ -110,11 +106,11 @@ export default function OpenGraphImage() {
         >
           <span>Next.js · TypeScript</span>
           <span>·</span>
-          <span>Bounded-Tutor State-Machine</span>
+          <span>Bounded-Tutor State Machine</span>
           <span>·</span>
           <span>ts-fsrs &amp; BKT</span>
           <span>·</span>
-          <span>Gemini API + KaTeX</span>
+          <span>Gemini API + KaTeX · EN | DE</span>
         </div>
       </div>
     ),

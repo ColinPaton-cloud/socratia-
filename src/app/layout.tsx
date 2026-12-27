@@ -13,9 +13,9 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Socratia — Evidenzbasierte Lernumgebung",
+  title: "Socratia — Evidence-Based AI Learning Workspace",
   description:
-    "Ruhige, evidenzbasierte Studierenden-Lernumgebung mit deterministischem Bounded-Tutor (4-Stufen-Hint-Ladder, Answer-Leak- & Halluzinationsschutz), FSRS-Interleaving, BKT-Wissensmodell und No-AI Prüfungs-Check.",
+    "Calm Editorial university study platform powered by deterministic learning science: Bounded-Tutor 4-stage hint ladder, answer-leak & hallucination guards, FSRS interleaving, inspectable BKT, and No-AI exam calibration.",
   keywords: [
     "EdTech",
     "Bounded Tutor",
@@ -27,18 +27,18 @@ export const metadata: Metadata = {
     "TypeScript",
   ],
   openGraph: {
-    title: "Socratia — Evidenzbasierte Lernumgebung",
+    title: "Socratia — Evidence-Based AI Learning Workspace",
     description:
-      "Deterministische Lernwissenschaft steuert die KI: Bounded-Tutor, FSRS-Interleaving, BKT-Scaffolding und No-AI Prüfungs-Check.",
+      "Deterministic learning science governs the AI: Bounded-Tutor, FSRS interleaving, BKT scaffolding, and zero-AI exam check (EN | DE).",
     type: "website",
-    locale: "de_DE",
+    locale: "en_US",
     siteName: "Socratia",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Socratia — Evidenzbasierte Lernumgebung",
+    title: "Socratia — Evidence-Based AI Learning Workspace",
     description:
-      "Bounded-Tutor State-Machine, FSRS-Spaced-Repetition, BKT-Wissensmodell & No-AI Prüfungs-Check.",
+      "Bounded-Tutor state machine, FSRS spaced repetition, inspectable BKT model & No-AI exam calibration.",
   },
 };
 

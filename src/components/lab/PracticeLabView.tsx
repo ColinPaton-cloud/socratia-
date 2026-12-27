@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Brain, FlaskConical, MessageSquareQuote } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import { createInitialBktState, selectScaffoldingMode } from "@/lib/bktModel";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { BktInspectorDrawer } from "./BktInspectorDrawer";
 import { AdaptiveTaskWorkspace } from "./AdaptiveTaskWorkspace";
@@ -13,7 +14,9 @@ import type { ScaffoldingMode } from "@/types/learning";
 
 export function PracticeLabView() {
   const {
-    state,
+    locale,
+    localizedCourses,
+    localizedBktStates,
     activeCourse,
     setActiveCourseId,
     activeLabSubMode,
@@ -37,14 +40,14 @@ export function PracticeLabView() {
   const courseBktStates = useMemo(() => {
     return activeCourse.concepts.map(
       (c) =>
-        state.bktStates[c.id] ??
+        localizedBktStates[c.id] ??
         createInitialBktState({
           conceptId: c.id,
           courseId: activeCourse.id,
           conceptTitle: c.title,
         })
     );
-  }, [activeCourse, state.bktStates]);
+  }, [activeCourse, localizedBktStates]);
 
   const selectedConcept =
     activeCourse.concepts.find((c) => c.id === selectedConceptId) ??
@@ -70,15 +73,21 @@ export function PracticeLabView() {
       <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-            Bereich 3 · Adaptives Scaffolding, Fading &amp; Feynman-Modus
+            {pick(
+              locale,
+              "Area 3 · Adaptive Scaffolding, Fading & Feynman Mode",
+              "Bereich 3 · Adaptives Scaffolding, Fading & Feynman-Modus"
+            )}
           </p>
           <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-            Übungslabor
+            {pick(locale, "Practice Lab", "Übungslabor")}
           </h1>
           <p className="mt-1.5 max-w-[60ch] text-sm text-[var(--text-secondary)]">
-            Das BKT-Wissensmodell passt die Aufgabenunterstützung automatisch
-            an dein Vorwissen an — vom Worked Example bis zur freien
-            Transferaufgabe.
+            {pick(
+              locale,
+              "The inspectable BKT knowledge model adapts task support automatically to your prior mastery — from Worked Examples to free Transfer problems.",
+              "Das BKT-Wissensmodell passt die Aufgabenunterstützung automatisch an dein Vorwissen an — vom Worked Example bis zur freien Transferaufgabe."
+            )}
           </p>
         </div>
 
@@ -89,7 +98,9 @@ export function PracticeLabView() {
         >
           <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>
-            {inspectorOpen ? "BKT-Inspektor ausblenden" : "BKT-Inspektor öffnen"}
+            {inspectorOpen
+              ? pick(locale, "Hide BKT Inspector", "BKT-Inspektor ausblenden")
+              : pick(locale, "Open BKT Inspector", "BKT-Inspektor öffnen")}
           </span>
         </button>
       </section>
@@ -97,7 +108,7 @@ export function PracticeLabView() {
       {/* Course Selector + Lab Mode Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {state.courses.map((course) => (
+          {localizedCourses.map((course) => (
             <button
               key={course.id}
               type="button"
@@ -118,12 +129,16 @@ export function PracticeLabView() {
             [
               {
                 id: "scaffolding",
-                label: "Adaptives Scaffolding",
+                label: pick(
+                  locale,
+                  "Adaptive Scaffolding",
+                  "Adaptives Scaffolding"
+                ),
                 icon: FlaskConical,
               },
               {
                 id: "feynman",
-                label: "Feynman-Erklärmodus",
+                label: pick(locale, "Feynman Mode", "Feynman-Erklärmodus"),
                 icon: MessageSquareQuote,
               },
             ] as const

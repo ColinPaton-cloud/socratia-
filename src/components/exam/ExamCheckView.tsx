@@ -15,6 +15,7 @@ import {
   evaluateKeywordChecklist,
   validateQuantitativeAttempt,
 } from "@/lib/domainValidators";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -36,8 +37,29 @@ const CONFIDENCE_LABELS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> = [
  * ONLY an unassisted, correct first attempt marks a concept as "Gemeistert".
  */
 export function ExamCheckView() {
-  const { state, activeCourse, setActiveCourseId, recordExamAttempt } =
-    useLearning();
+  const {
+    locale,
+    state,
+    localizedCourses,
+    localizedBktStates,
+    activeCourse,
+    setActiveCourseId,
+    recordExamAttempt,
+  } = useLearning();
+
+  const confidenceLabels = useMemo<Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }>>(
+    () =>
+      locale === "en"
+        ? [
+            { value: 1, label: "1 · Guessed" },
+            { value: 2, label: "2 · Unsure" },
+            { value: 3, label: "3 · Moderate" },
+            { value: 4, label: "4 · Confident" },
+            { value: 5, label: "5 · Certain" },
+          ]
+        : CONFIDENCE_LABELS,
+    [locale]
+  );
 
   const [selectedQuestionId, setSelectedQuestionId] = useState<string>(
     activeCourse.examQuestions[0]?.id ?? ""
@@ -69,14 +91,14 @@ export function ExamCheckView() {
     () =>
       activeCourse.concepts.map(
         (c) =>
-          state.bktStates[c.id] ??
+          localizedBktStates[c.id] ??
           createInitialBktState({
             conceptId: c.id,
             courseId: activeCourse.id,
             conceptTitle: c.title,
           })
       ),
-    [activeCourse, state.bktStates]
+    [activeCourse, localizedBktStates]
   );
 
   const courseAttempts = useMemo(
@@ -103,7 +125,8 @@ export function ExamCheckView() {
     if (activeQuestion.quantitativeCheck) {
       const diag = validateQuantitativeAttempt(
         answer,
-        activeQuestion.quantitativeCheck
+        activeQuestion.quantitativeCheck,
+        locale
       );
       isCorrect = diag.isCorrect;
       diagnosticNote = diag.summaryDe;
@@ -114,8 +137,16 @@ export function ExamCheckView() {
       );
       isCorrect = evalRes.passed;
       diagnosticNote = evalRes.passed
-        ? `Alle wesentlichen Kriterien abgedeckt (${evalRes.matchedCriteria.length}/${activeQuestion.rubricChecklist.length}).`
-        : `Fehlende Kriterien: ${evalRes.missingCriteria.join("; ")}.`;
+        ? pick(
+            locale,
+            `All core rubric criteria covered (${evalRes.matchedCriteria.length}/${activeQuestion.rubricChecklist.length}).`,
+            `Alle wesentlichen Kriterien abgedeckt (${evalRes.matchedCriteria.length}/${activeQuestion.rubricChecklist.length}).`
+          )
+        : pick(
+            locale,
+            `Missing criteria: ${evalRes.missingCriteria.join("; ")}.`,
+            `Fehlende Kriterien: ${evalRes.missingCriteria.join("; ")}.`
+          );
     }
 
     recordExamAttempt({
@@ -145,26 +176,38 @@ export function ExamCheckView() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-              Bereich 4 · Zeitversetzter Transfer
+              {pick(
+                locale,
+                "Area 4 · Delayed Transfer",
+                "Bereich 4 · Zeitversetzter Transfer"
+              )}
             </p>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--text-primary)]/25 bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
               <ShieldOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>No-AI · 100 % Eigenleistung</span>
+              <span>
+                {pick(
+                  locale,
+                  "No-AI · 100% Independent",
+                  "No-AI · 100 % Eigenleistung"
+                )}
+              </span>
             </span>
           </div>
           <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-            Prüfungs-Check (No-AI)
+            {pick(locale, "Exam Check (No-AI)", "Prüfungs-Check (No-AI)")}
           </h1>
           <p className="mt-1.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
-            In diesem Bereich sind Tutor, Hinweise und Sprachmodelle
-            vollständig deaktiviert. Erst ein unassistierter, korrekter
-            Erstversuch markiert ein Konzept als „Gemeistert“.
+            {pick(
+              locale,
+              "Tutor, hints, and language models are completely disabled here. Only an unassisted, correct first attempt marks a concept as Mastered.",
+              "In diesem Bereich sind Tutor, Hinweise und Sprachmodelle vollständig deaktiviert. Erst ein unassistierter, korrekter Erstversuch markiert ein Konzept als „Gemeistert“."
+            )}
           </p>
         </div>
 
         {/* Course Switcher */}
         <div className="flex flex-wrap items-center gap-2">
-          {state.courses.map((course) => (
+          {localizedCourses.map((course) => (
             <button
               key={course.id}
               type="button"
@@ -233,13 +276,25 @@ export function ExamCheckView() {
                 {activeQuestion.title}
               </h2>
               <p className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                Konzept: {activeQuestion.conceptTitle} ·{" "}
+                {pick(locale, "Concept", "Konzept")}:{" "}
+                {activeQuestion.conceptTitle} ·{" "}
                 {priorAttemptsForQuestion.length === 0
-                  ? "Erstversuch (zählt für Mastery & BKT)"
-                  : `Bereits ${priorAttemptsForQuestion.length} Versuch(e) — Wiederholung verändert BKT nicht`}
+                  ? pick(
+                      locale,
+                      "First attempt (counts for Mastery & BKT)",
+                      "Erstversuch (zählt für Mastery & BKT)"
+                    )
+                  : pick(
+                      locale,
+                      `${priorAttemptsForQuestion.length} prior attempt(s) — retries do not change BKT`,
+                      `Bereits ${priorAttemptsForQuestion.length} Versuch(e) — Wiederholung verändert BKT nicht`
+                    )}
               </p>
             </div>
-            <StatusBadge variant="locked" label="KI deaktiviert" />
+            <StatusBadge
+              variant="locked"
+              label={pick(locale, "AI disabled", "KI deaktiviert")}
+            />
           </div>
 
           <div className="editorial-prose mt-5">
@@ -252,7 +307,11 @@ export function ExamCheckView() {
                 htmlFor="exam-answer-input"
                 className="block text-xs font-medium text-[var(--text-primary)]"
               >
-                Deine Antwort ohne Hilfsmittel
+                {pick(
+                  locale,
+                  "Your unassisted answer",
+                  "Deine Antwort ohne Hilfsmittel"
+                )}
               </label>
               <textarea
                 id="exam-answer-input"
@@ -261,8 +320,16 @@ export function ExamCheckView() {
                 onChange={(e) => setAnswer(e.target.value)}
                 placeholder={
                   activeQuestion.profile === "quantitative"
-                    ? "Gib dein Ergebnis (inkl. Vorzeichen und ggf. Einheit €) und deinen kurzen Rechenweg ein…"
-                    : "Formuliere deine prüfungsreife Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen…"
+                    ? pick(
+                        locale,
+                        "Enter your numerical answer (with sign and € unit if required) and brief steps…",
+                        "Gib dein Ergebnis (inkl. Vorzeichen und ggf. Einheit €) und deinen kurzen Rechenweg ein…"
+                      )
+                    : pick(
+                        locale,
+                        "Write your exam-ready answer covering the core statutory elements and legal consequences…",
+                        "Formuliere deine prüfungsreife Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen…"
+                      )
                 }
                 className="mt-1.5 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
               />
@@ -272,15 +339,23 @@ export function ExamCheckView() {
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Sicherheits-Einschätzung vor dem Absenden (Pflicht · 1–5)
+                  {pick(
+                    locale,
+                    "Confidence rating before submitting (Required · 1–5)",
+                    "Sicherheits-Einschätzung vor dem Absenden (Pflicht · 1–5)"
+                  )}
                 </span>
                 <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                  Für metakognitive Kalibrierung
+                  {pick(
+                    locale,
+                    "For metacognitive calibration",
+                    "Für metakognitive Kalibrierung"
+                  )}
                 </span>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {CONFIDENCE_LABELS.map((item) => {
+                {confidenceLabels.map((item) => {
                   const selected = confidence === item.value;
                   return (
                     <button
@@ -305,7 +380,11 @@ export function ExamCheckView() {
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
                 <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
                 <span>
-                  Deterministische Auswertung · 0 KI-Anfragen
+                  {pick(
+                    locale,
+                    "Deterministic grading · 0 AI requests",
+                    "Deterministische Auswertung · 0 KI-Anfragen"
+                  )}
                 </span>
               </span>
 
@@ -315,7 +394,9 @@ export function ExamCheckView() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
               >
                 <ShieldCheck className="h-4 w-4" />
-                <span>Antwort verbindlich prüfen</span>
+                <span>
+                  {pick(locale, "Submit Answer", "Antwort verbindlich prüfen")}
+                </span>
               </button>
             </div>
           </form>
@@ -338,9 +419,21 @@ export function ExamCheckView() {
                   <span className="font-serif text-lg font-medium text-[var(--text-primary)]">
                     {lastOutcome.isCorrect
                       ? lastOutcome.isFirstAttempt
-                        ? "Konzept als „Gemeistert“ bestätigt"
-                        : "Korrekt gelöst (Wiederholungsversuch)"
-                      : "Noch nicht vollständig korrekt"}
+                        ? pick(
+                            locale,
+                            'Concept confirmed as "Mastered"',
+                            "Konzept als „Gemeistert“ bestätigt"
+                          )
+                        : pick(
+                            locale,
+                            "Solved accurately (retry)",
+                            "Korrekt gelöst (Wiederholungsversuch)"
+                          )
+                      : pick(
+                          locale,
+                          "Not fully accurate yet",
+                          "Noch nicht vollständig korrekt"
+                        )}
                   </span>
                 </div>
 
@@ -348,8 +441,12 @@ export function ExamCheckView() {
                   variant={lastOutcome.isCorrect ? "mastered" : "warning"}
                   label={
                     lastOutcome.isFirstAttempt
-                      ? "BKT aktualisiert"
-                      : "BKT unverändert (Wdh.)"
+                      ? pick(locale, "BKT updated", "BKT aktualisiert")
+                      : pick(
+                          locale,
+                          "BKT unchanged (retry)",
+                          "BKT unverändert (Wdh.)"
+                        )
                   }
                 />
               </div>
@@ -360,7 +457,7 @@ export function ExamCheckView() {
 
               <div className="mt-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  Referenz-Erläuterung
+                  {pick(locale, "Reference Explanation", "Referenz-Erläuterung")}
                 </p>
                 <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   <MathText text={lastOutcome.referenceExplanation} />

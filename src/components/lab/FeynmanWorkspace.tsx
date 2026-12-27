@@ -11,6 +11,7 @@ import {
   Send,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type {
@@ -28,7 +29,7 @@ export function FeynmanWorkspace({
   course,
   selectedConcept,
 }: FeynmanWorkspaceProps) {
-  const { scrollToPassage } = useLearning();
+  const { locale, scrollToPassage } = useLearning();
   const [explanation, setExplanation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export function FeynmanWorkspace({
           submission: explanation,
           preferredPassageId: selectedConcept.passageId,
           chunks: course.chunks,
+          locale,
         }),
       });
       const data = await res.json();
@@ -70,15 +72,27 @@ export function FeynmanWorkspace({
       <div className="border-b border-[var(--border-hairline)] pb-5">
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
           <MessageSquareQuote className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Feynman-Erklärmodus · Atomare JSON-Rubrik</span>
+          <span>
+            {pick(
+              locale,
+              "Feynman Explanation Mode · Atomic JSON Rubric",
+              "Feynman-Erklärmodus · Atomare JSON-Rubrik"
+            )}
+          </span>
         </div>
         <h2 className="mt-2 font-serif text-2xl font-medium text-[var(--text-primary)]">
-          Erkläre „{selectedConcept.title}“ frei in eigenen Worten
+          {pick(
+            locale,
+            `Explain "${selectedConcept.title}" freely in your own words`,
+            `Erkläre „${selectedConcept.title}“ frei in eigenen Worten`
+          )}
         </h2>
         <p className="mt-1.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
-          Stell dir vor, du erklärst dieses Konzept einer Kommilitonin ohne
-          Skript vor dir. Socratia prüft deine Erklärung strikt gegen die
-          Skript-Passagen — ohne Schmeichelei, mit präziser Rückfrage.
+          {pick(
+            locale,
+            "Imagine teaching this concept to a peer without looking at the script. Socratia audits your explanation strictly against the script passages — zero flattery, followed by a sharp follow-up question.",
+            "Stell dir vor, du erklärst dieses Konzept einer Kommilitonin ohne Skript vor dir. Socratia prüft deine Erklärung strikt gegen die Skript-Passagen — ohne Schmeichelei, mit präziser Rückfrage."
+          )}
         </p>
       </div>
 
@@ -87,7 +101,11 @@ export function FeynmanWorkspace({
           rows={5}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
-          placeholder={`Erkläre Definition, Kausalmechanismus und eine typische Folge von „${selectedConcept.title}“…`}
+          placeholder={pick(
+            locale,
+            `Explain the definition, causal mechanism, and a concrete implication of "${selectedConcept.title}"…`,
+            `Erkläre Definition, Kausalmechanismus und eine typische Folge von „${selectedConcept.title}“…`
+          )}
           className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 font-serif text-base leading-relaxed text-[var(--text-primary)] placeholder:font-sans placeholder:text-sm placeholder:text-[var(--text-secondary)]"
         />
 
@@ -99,7 +117,11 @@ export function FeynmanWorkspace({
 
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-            Quellen-Vertrag aktiv · Unbelegte Themen lösen Abstention aus
+            {pick(
+              locale,
+              "Citation contract active · Unsupported topics trigger abstention",
+              "Quellen-Vertrag aktiv · Unbelegte Themen lösen Abstention aus"
+            )}
           </span>
           <button
             type="submit"
@@ -108,7 +130,9 @@ export function FeynmanWorkspace({
           >
             <Send className="h-3.5 w-3.5" />
             <span>
-              {loading ? "Prüfe gegen Skript…" : "Erklärung prüfen"}
+              {loading
+                ? pick(locale, "Auditing against script…", "Prüfe gegen Skript…")
+                : pick(locale, "Evaluate Explanation", "Erklärung prüfen")}
             </span>
           </button>
         </div>
@@ -126,8 +150,16 @@ export function FeynmanWorkspace({
               variant={result.abstained ? "warning" : "accent"}
               label={
                 result.abstained
-                  ? "Abstention · Nicht im Skript belegt"
-                  : "Strukturierte Rubrik-Auswertung"
+                  ? pick(
+                      locale,
+                      "Abstention · Not supported in script",
+                      "Abstention · Nicht im Skript belegt"
+                    )
+                  : pick(
+                      locale,
+                      "Structured Rubric Evaluation",
+                      "Strukturierte Rubrik-Auswertung"
+                    )
               }
             />
             <span className="font-mono text-[10px] text-[var(--text-secondary)]">
@@ -137,15 +169,22 @@ export function FeynmanWorkspace({
 
           {!result.abstained && (
             <div className="grid gap-3 md:grid-cols-3">
-              {/* Korrekt erfasst */}
               <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
-                  <span>Korrekt erfasst</span>
+                  <span>
+                    {pick(locale, "Accurately Captured", "Korrekt erfasst")}
+                  </span>
                 </div>
                 <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {result.korrektErfasst.length === 0 ? (
-                    <li>Keine eindeutig belegten Punkte erkannt.</li>
+                    <li>
+                      {pick(
+                        locale,
+                        "No clearly verified points detected.",
+                        "Keine eindeutig belegten Punkte erkannt."
+                      )}
+                    </li>
                   ) : (
                     result.korrektErfasst.map((item, i) => (
                       <li key={i}>• {item}</li>
@@ -154,15 +193,26 @@ export function FeynmanWorkspace({
                 </ul>
               </div>
 
-              {/* Fehlende Kausalglieder */}
               <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <CircleDot className="h-4 w-4 text-[var(--accent)]" />
-                  <span>Fehlende Kausalglieder</span>
+                  <span>
+                    {pick(
+                      locale,
+                      "Missing Causal Links",
+                      "Fehlende Kausalglieder"
+                    )}
+                  </span>
                 </div>
                 <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {result.fehlendeKausalglieder.length === 0 ? (
-                    <li>Keine wesentlichen Lücken festgestellt.</li>
+                    <li>
+                      {pick(
+                        locale,
+                        "No major causal gaps identified.",
+                        "Keine wesentlichen Lücken festgestellt."
+                      )}
+                    </li>
                   ) : (
                     result.fehlendeKausalglieder.map((item, i) => (
                       <li key={i}>• {item}</li>
@@ -171,15 +221,22 @@ export function FeynmanWorkspace({
                 </ul>
               </div>
 
-              {/* Konkrete Denkfehler */}
               <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <AlertTriangle className="h-4 w-4 text-[var(--accent)]" />
-                  <span>Konkrete Denkfehler</span>
+                  <span>
+                    {pick(locale, "Specific Misconceptions", "Konkrete Denkfehler")}
+                  </span>
                 </div>
                 <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {result.konkreteDenkfehler.length === 0 ? (
-                    <li>Keine direkten Widersprüche zum Skript erkannt.</li>
+                    <li>
+                      {pick(
+                        locale,
+                        "No direct contradictions to the script found.",
+                        "Keine direkten Widersprüche zum Skript erkannt."
+                      )}
+                    </li>
                   ) : (
                     result.konkreteDenkfehler.map((item, i) => (
                       <li key={i}>• {item}</li>
@@ -190,10 +247,13 @@ export function FeynmanWorkspace({
             </div>
           )}
 
-          {/* Präzise Rückfrage */}
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
             <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-              Präzise sokratische Rückfrage
+              {pick(
+                locale,
+                "Targeted Socratic Follow-Up",
+                "Präzise sokratische Rückfrage"
+              )}
             </p>
             <p className="mt-1.5 font-serif text-base italic text-[var(--text-primary)]">
               {result.praeziseRueckfrage}

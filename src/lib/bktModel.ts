@@ -1,6 +1,7 @@
 import type {
   BktAuditEntry,
   BktConceptState,
+  Locale,
   ScaffoldingMode,
 } from "@/types/learning";
 
@@ -174,11 +175,40 @@ export function selectScaffoldingMode(pKnown: number): ScaffoldingMode {
   return "transfer";
 }
 
-export function getScaffoldingModeLabel(mode: ScaffoldingMode): {
+export function getScaffoldingModeLabel(
+  mode: ScaffoldingMode,
+  locale: Locale = "de"
+): {
   title: string;
   subtitle: string;
   badge: string;
 } {
+  if (locale === "en") {
+    switch (mode) {
+      case "worked_example":
+        return {
+          title: "Worked Example + Self-Explanation",
+          subtitle:
+            "Low prior mastery (P < 40%) · Step-by-step worked example with reflection checkpoints",
+          badge: "Stage A · Example",
+        };
+      case "completion":
+        return {
+          title: "Completion Problem (Fading)",
+          subtitle:
+            "Medium prior mastery (40–74%) · Fill in partially faded intermediate steps",
+          badge: "Stage B · Fading",
+        };
+      case "transfer":
+        return {
+          title: "Free Transfer Task",
+          subtitle:
+            "High prior mastery (P ≥ 75%) · Independent problem-solving without scaffolding",
+          badge: "Stage C · Transfer",
+        };
+    }
+  }
+
   switch (mode) {
     case "worked_example":
       return {
