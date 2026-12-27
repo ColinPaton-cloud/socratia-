@@ -26,6 +26,7 @@ import {
   type FsrsRatingKey,
 } from "@/lib/fsrsScheduler";
 import { mergeParsedContentIntoCourse } from "@/lib/scriptParser";
+import type { StarterRecallCardDraft } from "@/lib/scriptEnricher";
 import { learningRepository } from "@/lib/storage/indexedDbRepository";
 import type {
   ActiveStudySession,
@@ -148,8 +149,12 @@ interface LearningContextValue {
   }) => RecallCard;
   updateFsrsSettings: (patch: Partial<FsrsSettings>) => void;
   // Course actions
-  addCourse: (course: Course) => void;
-  appendToCourse: (targetCourseId: string, incomingCourse: Course) => void;
+  addCourse: (course: Course, starterCards?: StarterRecallCardDraft[]) => void;
+  appendToCourse: (
+    targetCourseId: string,
+    incomingCourse: Course,
+    starterCards?: StarterRecallCardDraft[]
+  ) => void;
   deleteCourse: (courseId: string) => void;
   // BKT & Exam actions
   recordBktEvidence: (conceptId: string, event: BktEvidenceEvent) => void;
@@ -418,29 +423,65 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const addCourse = useCallback((course: Course) => {
-    setState((prev) => {
-      const nextBkt: Record<string, BktConceptState> = { ...prev.bktStates };
-      for (const concept of course.concepts) {
-        if (!nextBkt[concept.id]) {
-          nextBkt[concept.id] = createInitialBktState({
-            conceptId: concept.id,
-            courseId: course.id,
-            conceptTitle: concept.title,
-          });
+  const addCourse = useCallback(
+    (course: Course, starterCards: StarterRecallCardDraft[] = []) => {
+      const now = new Date();
+      const createdCards: RecallCard[] = starterCards.map((draft, idx) => ({
+        id: `card-ai-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+        courseId: course.id,
+        conceptId: draft.conceptId,
+        conceptTitle: draft.conceptTitle,
+        passageId: draft.passageId,
+        sectionLabel: draft.sectionLabel,
+        front: draft.front,
+        back: draft.back,
+        createdAt: now.toISOString(),
+        fsrs: createInitialSerializedFsrsCard(now),
+      }));
+
+      setState((prev) => {
+        const nextBkt: Record<string, BktConceptState> = { ...prev.bktStates };
+        for (const concept of course.concepts) {
+          if (!nextBkt[concept.id]) {
+            nextBkt[concept.id] = createInitialBktState({
+              conceptId: concept.id,
+              courseId: course.id,
+              conceptTitle: concept.title,
+            });
+          }
         }
-      }
-      return {
-        ...prev,
-        courses: [course, ...prev.courses],
-        bktStates: nextBkt,
-        activeCourseId: course.id,
-      };
-    });
-  }, []);
+        return {
+          ...prev,
+          courses: [course, ...prev.courses],
+          cards: [...createdCards, ...prev.cards],
+          bktStates: nextBkt,
+          activeCourseId: course.id,
+        };
+      });
+    },
+    []
+  );
 
   const appendToCourse = useCallback(
-    (targetCourseId: string, incomingCourse: Course) => {
+    (
+      targetCourseId: string,
+      incomingCourse: Course,
+      starterCards: StarterRecallCardDraft[] = []
+    ) => {
+      const now = new Date();
+      const createdCards: RecallCard[] = starterCards.map((draft, idx) => ({
+        id: `card-ai-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+        courseId: targetCourseId,
+        conceptId: draft.conceptId,
+        conceptTitle: draft.conceptTitle,
+        passageId: draft.passageId,
+        sectionLabel: draft.sectionLabel,
+        front: draft.front,
+        back: draft.back,
+        createdAt: now.toISOString(),
+        fsrs: createInitialSerializedFsrsCard(now),
+      }));
+
       setState((prev) => {
         const target = prev.courses.find((c) => c.id === targetCourseId);
         if (!target) return prev;
@@ -462,6 +503,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
           courses: prev.courses.map((c) =>
             c.id === targetCourseId ? merged : c
           ),
+          cards: [...createdCards, ...prev.cards],
           bktStates: nextBkt,
           activeCourseId: targetCourseId,
         };

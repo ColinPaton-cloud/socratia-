@@ -2,7 +2,7 @@
 
 > **Deterministic learning science governs the AI — never the other way around.**
 
-**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Gemini API · **Tests:** 29/29 Vitest passing
+**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Gemini API · **Tests:** 33/33 Vitest passing
 
 **Socratia** turns university lecture scripts (PDF, Markdown & LaTeX) into a calm, split-attention-free active learning environment. Unlike generic AI chatbots that do the thinking for students, Socratia enforces every pedagogical guardrail, citation contract, and cognitive learning model **deterministically in TypeScript (`src/lib/`) outside the LLM**.
 
@@ -49,10 +49,10 @@ flowchart TB
 
 ## Key Features
 
-1. **Today (FSRS & Interleaving):** Due active-recall deck with concept interleaving, `Space` / `1–4` keyboard shortcuts, spring-physics swipe gestures, Desired Retention slider, Easy Days, and a structured **25-Minute Study Session** (5m Warmup · 10m Script · 7m Tutor · 3m Feynman).
-2. **Courses & Scripts (Dual-Pane Workspace):** Two preloaded university courses (*Microeconomics I* & *Competition Law & Antitrust*) in both English and German + multi-file upload (`.pdf`, `.md`, `.txt`, drag & drop, append to existing topics), KaTeX math rendering, toggleable **Structure Views** (Mayer's causal chains & comparison matrices), highlight-to-FSRS-card morphing via `layoutId`, and collapsible Socratic Tutor with clickable citation chips.
-3. **Practice Lab:** Inspectable BKT drawer with manual scaffolding override for testing, Worked Examples with Self-Explanation checkpoints, Completion Problems, Free Transfer tasks, and **Feynman Explanation Mode**.
-4. **Exam Check (No-AI):** 100% AI-free transfer check with metacognitive calibration summary and competency matrix.
+1. **Today (FSRS, Forgetting Curve & Export):** Due active-recall deck with concept interleaving, `Space` / `1–4` shortcuts, spring-physics swipe gestures, live **14-day FSRS Power-Law Forgetting Curve** $R(t) = (1 + t/9S)^{-1}$, Desired Retention slider, Easy Days, 1-click **Anki `.csv` & Markdown Handout export**, and a structured **25-Minute Study Protocol**.
+2. **Courses & Scripts (Dual-Pane Manuscript Workspace):** Two preloaded bilingual courses (*Microeconomics I* & *Competition Law & Antitrust*) + multi-file upload (`.pdf`, `.md`, `.txt`, drag & drop, **Zod-validated AI synthesis** generating starter FSRS cards, tasks & exam questions), KaTeX math plates, **Interactive Dual-Coding SVG Models** (Harberger Deadweight Loss & Amoroso–Robinson sliders), toggleable **Structure Views**, highlight-to-FSRS-card morphing via `layoutId`, and collapsible Socratic Tutor with clickable citation chips.
+3. **Practice Lab:** Inspectable BKT drawer with 40%/75% threshold markers & manual test override, Worked Examples with Self-Explanation checkpoints, Completion Problems, Free Transfer tasks, and **Feynman Explanation Mode**.
+4. **Exam Check (No-AI):** 100% AI-free transfer check with mandatory confidence ratings (1–5), statistical **Brier Score** calibration, competency overview, and a 1-click closed-loop action to anchor misses as FSRS cards & open the script passage.
 5. **Calm Editorial Craft:** Warm Paper Light Mode (`#FBF9F3`), Anti-Halation Dark Mode (`#121212` with elevated prose weight & +12% line-height), Focus Mode (`F`), Command Palette (`Cmd/Ctrl+K`), `EN | DE` switcher, and Framer Motion spring physics.
 
 ---

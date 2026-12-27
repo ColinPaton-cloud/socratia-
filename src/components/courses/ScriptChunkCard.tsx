@@ -18,6 +18,7 @@ import { SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { StructureViewCard } from "@/components/shared/StructureViewCard";
+import { InteractiveModelCard } from "@/components/shared/InteractiveModelCard";
 import type { Course, ScriptChunk } from "@/types/learning";
 
 interface ScriptChunkCardProps {
@@ -369,6 +370,9 @@ export function ScriptChunkCard({
           <StructureViewCard view={chunk.structureView} />
         )}
       </AnimatePresence>
+
+      {/* Dual-Coding Interactive SVG Models (e.g., Harberger Triangle & Amoroso-Robinson) */}
+      <InteractiveModelCard passageId={chunk.id} />
 
       {/* Embedded Inline Recall Card directly in the reading flow */}
       {chunk.inlineRecall && (

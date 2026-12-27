@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowUpRight,
+  BookmarkPlus,
   CheckCircle2,
   Lock,
   ShieldCheck,
@@ -45,7 +47,10 @@ export function ExamCheckView() {
     activeCourse,
     setActiveCourseId,
     recordExamAttempt,
+    addRecallCard,
+    scrollToPassage,
   } = useLearning();
+  const [savedErrorCardId, setSavedErrorCardId] = useState<string | null>(null);
 
   const confidenceLabels = useMemo<Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }>>(
     () =>
@@ -474,6 +479,53 @@ export function ExamCheckView() {
                   <MathText text={lastOutcome.referenceExplanation} />
                 </div>
               </div>
+
+              {/* Closed-Loop Learning Action when Exam Answer Missed */}
+              {!lastOutcome.isCorrect && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-3">
+                  <span className="text-xs text-[var(--text-primary)]">
+                    {pick(
+                      locale,
+                      "Close the gap: anchor this miss as an FSRS recall card and revisit the script passage.",
+                      "Lernschleife schließen: Sichere diese Lücke als FSRS-Karte und kläre sie direkt am Skript."
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (savedErrorCardId !== activeQuestion.id) {
+                        const chunk = activeCourse.chunks.find(
+                          (c) => c.id === activeQuestion.passageId
+                        );
+                        addRecallCard({
+                          courseId: activeCourse.id,
+                          conceptId: activeQuestion.conceptId,
+                          conceptTitle: activeQuestion.conceptTitle,
+                          passageId: activeQuestion.passageId,
+                          sectionLabel: chunk?.sectionLabel ?? "Exam Check",
+                          front: activeQuestion.prompt,
+                          back: activeQuestion.referenceExplanation,
+                        });
+                        setSavedErrorCardId(activeQuestion.id);
+                      }
+                      scrollToPassage(activeQuestion.passageId, activeCourse.id);
+                    }}
+                    className="btn-accent inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-mono text-[11px] font-semibold"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <span>
+                      {savedErrorCardId === activeQuestion.id
+                        ? pick(locale, "Open Script & Tutor", "Skript & Tutor öffnen")
+                        : pick(
+                            locale,
+                            "Save FSRS Card & Review Passage",
+                            "FSRS-Karte sichern & im Skript klären"
+                          )}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </motion.div>
           )}
         </motion.section>

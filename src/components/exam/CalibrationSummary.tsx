@@ -3,6 +3,7 @@
 import React from "react";
 import { CheckCircle2, Circle, Compass } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import { computeBrierScore } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { BktConceptState, ExamAttemptRecord } from "@/types/learning";
@@ -29,6 +30,8 @@ export function CalibrationSummary({
     attempts.length > 0
       ? attempts.filter((a) => a.isCorrect).length / attempts.length
       : null;
+
+  const brierScore = computeBrierScore(attempts);
 
   let calibrationLabel = pick(
     locale,
@@ -97,7 +100,7 @@ export function CalibrationSummary({
           {calibrationNote}
         </p>
         {attempts.length > 0 && (
-          <div className="mt-4 flex items-center gap-4 border-t border-[var(--border-hairline)] pt-3 font-mono text-xs text-[var(--text-secondary)]">
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border-hairline)] pt-3 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
             <span>
               {pick(locale, "Attempts", "Versuche")}: {attempts.length}
             </span>
@@ -105,6 +108,18 @@ export function CalibrationSummary({
               {pick(locale, "Accuracy", "Trefferquote")}:{" "}
               {Math.round((actualAccuracy ?? 0) * 100)}%
             </span>
+            {brierScore !== null && (
+              <span
+                title={pick(
+                  locale,
+                  "Brier Score: 0.00 = perfect metacognitive calibration, 0.25 = random guessing",
+                  "Brier-Score: 0.00 = perfekte metakognitive Kalibrierung, 0.25 = Zufallsniveau"
+                )}
+                className="text-[var(--accent)]"
+              >
+                Brier: {brierScore.toFixed(3)}
+              </span>
+            )}
           </div>
         )}
       </div>

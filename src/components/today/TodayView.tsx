@@ -2,18 +2,25 @@
 
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock, Play, SlidersHorizontal } from "lucide-react";
+import { Clock, Download, Play, SlidersHorizontal } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
+import {
+  buildAnkiCsv,
+  buildCourseMarkdownHandout,
+  triggerTextDownload,
+} from "@/lib/exportCards";
 import { buildInterleavedQueue } from "@/lib/fsrsScheduler";
 import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { FlashcardDeck } from "./FlashcardDeck";
+import { ForgettingCurveCard } from "./ForgettingCurveCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
 export function TodayView() {
   const {
     locale,
     state,
+    activeCourse,
     localizedCards,
     studyPhases,
     updateFsrsSettings,
@@ -22,6 +29,20 @@ export function TodayView() {
     setActiveTab,
   } = useLearning();
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const handleExportAnki = () => {
+    const csv = buildAnkiCsv(localizedCards);
+    triggerTextDownload(csv, "socratia-anki-deck.csv", "text/csv;charset=utf-8");
+  };
+
+  const handleExportHandout = () => {
+    const md = buildCourseMarkdownHandout(activeCourse, localizedCards, locale);
+    triggerTextDownload(
+      md,
+      `${activeCourse.id}-handout.md`,
+      "text/markdown;charset=utf-8"
+    );
+  };
 
   const weekdays = useMemo(
     () =>
@@ -98,17 +119,47 @@ export function TodayView() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSettingsOpen((prev) => !prev)}
-            aria-expanded={settingsOpen}
-            className="inline-flex items-center gap-2.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span className="tabular-nums">
-              FSRS · {retentionPercent}% Retention
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportAnki}
+              title={pick(
+                locale,
+                "Export all FSRS cards as Anki-ready UTF-8 CSV",
+                "Alle FSRS-Karten als Anki-fähige CSV exportieren"
+              )}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>Anki .csv</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportHandout}
+              title={pick(
+                locale,
+                "Export active course & cards as Markdown study handout",
+                "Aktiven Kurs & Karten als Markdown-Handout exportieren"
+              )}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Handout .md</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              aria-expanded={settingsOpen}
+              className="inline-flex items-center gap-2.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span className="tabular-nums">
+                FSRS · {retentionPercent}% Retention
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -301,6 +352,9 @@ export function TodayView() {
           interleavedConceptCount={queue.interleavedConceptCount}
         />
       </section>
+
+      {/* Scientific FSRS 14-Day Power-Law Forgetting Curve */}
+      <ForgettingCurveCard />
     </div>
   );
 }

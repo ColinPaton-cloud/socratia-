@@ -3,12 +3,13 @@ import {
   buildCourseFromRawScript,
   type RawSourceFile,
 } from "@/lib/scriptParser";
+import { enrichUploadedCourseWithGemini } from "@/lib/scriptEnricher";
 import {
   checkRateLimit,
   extractClientIp,
   UPLOAD_RATE_LIMIT,
 } from "@/lib/rateLimit";
-import type { CourseProfile } from "@/types/learning";
+import type { CourseProfile, Locale } from "@/types/learning";
 
 export const maxDuration = 30;
 
@@ -109,6 +110,9 @@ export async function POST(request: Request) {
     const profileRaw = String(formData.get("profile") ?? "quantitative");
     const profile: CourseProfile =
       profileRaw === "argumentative" ? "argumentative" : "quantitative";
+    const localeRaw = String(formData.get("locale") ?? "en");
+    const locale: Locale = localeRaw === "de" ? "de" : "en";
+    const enableAi = String(formData.get("enableAi") ?? "true") !== "false";
 
     const parsedFiles: RawSourceFile[] = [];
     let inferredTitle = titleInput;
@@ -159,18 +163,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const course = buildCourseFromRawScript({
+    const baseCourse = buildCourseFromRawScript({
       title: inferredTitle || "Hochgeladenes Thema",
       subtitle: subtitleInput || undefined,
       profile,
       files: parsedFiles,
     });
 
+    const enriched = await enrichUploadedCourseWithGemini({
+      course: baseCourse,
+      locale,
+      forceSkip: !enableAi || rate.downgradeToDemo,
+    });
+
     return NextResponse.json({
-      course,
+      course: enriched.course,
+      starterCards: enriched.starterCards,
+      aiEnriched: enriched.aiEnriched,
       extractedFiles: parsedFiles.length,
       extractedPages: totalPages,
-      chunkCount: course.chunks.length,
+      chunkCount: enriched.course.chunks.length,
     });
   } catch (err) {
     console.error("[/api/scripts/parse] error:", err);

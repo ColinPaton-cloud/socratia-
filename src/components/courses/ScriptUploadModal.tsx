@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FilePlus2, FileText, FolderPlus, Trash2, Upload, X } from "lucide-react";
+import { FilePlus2, FileText, FolderPlus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
@@ -28,6 +28,7 @@ export function ScriptUploadModal({
   const [profile, setProfile] = useState<CourseProfile>("quantitative");
   const [rawText, setRawText] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [enableAi, setEnableAi] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +123,8 @@ export function ScriptUploadModal({
         formData.append("subtitle", subtitle.trim());
       }
       formData.append("profile", effectiveProfile);
+      formData.append("locale", locale);
+      formData.append("enableAi", String(enableAi));
 
       const res = await fetch("/api/scripts/parse", {
         method: "POST",
@@ -135,9 +138,13 @@ export function ScriptUploadModal({
       }
 
       if (uploadMode === "append" && targetCourse) {
-        appendToCourse(targetCourse.id, data.course as Course);
+        appendToCourse(
+          targetCourse.id,
+          data.course as Course,
+          data.starterCards ?? []
+        );
       } else {
-        addCourse(data.course as Course);
+        addCourse(data.course as Course, data.starterCards ?? []);
       }
 
       resetForm();
@@ -450,6 +457,35 @@ export function ScriptUploadModal({
                   className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
                 />
               </div>
+
+              {/* AI Enrichment Toggle */}
+              <label className="flex cursor-pointer items-start gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3">
+                <input
+                  type="checkbox"
+                  checked={enableAi}
+                  onChange={(e) => setEnableAi(e.target.checked)}
+                  className="mt-0.5 accent-[var(--accent)]"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>
+                      {pick(
+                        locale,
+                        "AI Study Synthesis (Generate starter FSRS cards, tailored tutor tasks & exam questions)",
+                        "KI-Skript-Synthese (erzeugt direkt FSRS-Abrufkarten, passende Tutor-Aufgaben & Prüfungsfragen)"
+                      )}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    {pick(
+                      locale,
+                      "Strictly grounded in uploaded passages via Zod schema; gracefully falls back offline.",
+                      "Strikt an hochgeladene Passage-IDs gebunden (Zod-Schema); offline automatischer Fallback."
+                    )}
+                  </p>
+                </div>
+              </label>
 
               {error && (
                 <p className="rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--text-primary)]">
