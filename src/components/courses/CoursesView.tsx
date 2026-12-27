@@ -1,0 +1,241 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  FilePlus2,
+  FileText,
+  PanelRightClose,
+  PanelRightOpen,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useLearning } from "@/context/LearningContext";
+import { SPRING_UI } from "@/lib/motion";
+import { ScriptChunkCard } from "./ScriptChunkCard";
+import { ScriptUploadModal } from "./ScriptUploadModal";
+import { SocraticTutorPanel } from "./SocraticTutorPanel";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import type { ScriptChunk } from "@/types/learning";
+
+export function CoursesView() {
+  const {
+    state,
+    activeCourse,
+    setActiveCourseId,
+    deleteCourse,
+    highlightedPassageId,
+  } = useLearning();
+
+  const [tutorOpen, setTutorOpen] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadInitialMode, setUploadInitialMode] = useState<"new" | "append">(
+    "new"
+  );
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    activeCourse.tasks[0]?.id ?? ""
+  );
+
+  useEffect(() => {
+    if (!activeCourse.tasks.some((t) => t.id === selectedTaskId)) {
+      setSelectedTaskId(activeCourse.tasks[0]?.id ?? "");
+    }
+  }, [activeCourse, selectedTaskId]);
+
+  const activeTask =
+    activeCourse.tasks.find((t) => t.id === selectedTaskId) ??
+    activeCourse.tasks[0];
+
+  const handleAskTutorAboutChunk = (chunk: ScriptChunk) => {
+    const matchingTask = activeCourse.tasks.find(
+      (t) => t.passageId === chunk.id || t.conceptId === chunk.conceptId
+    );
+    if (matchingTask) {
+      setSelectedTaskId(matchingTask.id);
+    }
+    setTutorOpen(true);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6">
+      {/* Compact Course Bar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {state.courses.map((course) => {
+            const active = course.id === activeCourse.id;
+            return (
+              <div
+                key={course.id}
+                className={`flex items-center gap-1 rounded-xl border transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveCourseId(course.id)}
+                  className="px-3.5 py-2 text-left"
+                >
+                  <div className="text-xs font-semibold">{course.title}</div>
+                  <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                    {course.profile === "quantitative"
+                      ? "Profil: Quantitativ / MINT"
+                      : "Profil: Recht / Argumentativ"}
+                  </div>
+                </button>
+                {!course.isDemo && (
+                  <button
+                    type="button"
+                    title="Eigenes Thema entfernen"
+                    aria-label={`${course.title} entfernen`}
+                    onClick={() => deleteCourse(course.id)}
+                    className="mr-2 rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setUploadInitialMode("append");
+              setUploadOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+          >
+            <FilePlus2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>Dateien hinzufügen</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setUploadInitialMode("new");
+              setUploadOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+          >
+            <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>Neues Thema (.pdf / .md)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTutorOpen((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          >
+            {tutorOpen ? (
+              <>
+                <PanelRightClose className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Tutor einklappen</span>
+              </>
+            ) : (
+              <>
+                <PanelRightOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span className="hidden sm:inline">Tutor öffnen</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Split-Attention-Free 2-Column Workspace (~60% Script / ~40% Collapsible Tutor) */}
+      <div
+        className={`grid gap-6 ${
+          tutorOpen ? "lg:grid-cols-12" : "lg:grid-cols-1"
+        }`}
+      >
+        {/* Left Main Script Column (~60% -> 7/12 cols) */}
+        <section
+          className={
+            tutorOpen
+              ? "space-y-6 lg:col-span-7"
+              : "mx-auto w-full max-w-3xl space-y-6"
+          }
+        >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                variant="neutral"
+                label={activeCourse.semester}
+              />
+              <StatusBadge
+                variant="accent"
+                label={
+                  activeCourse.profile === "quantitative"
+                    ? "Quantitatives Profil (Formel & Einheit)"
+                    : "Rechts-/Geistes-Profil (Argumentations-Rubrik)"
+                }
+              />
+            </div>
+            <h1 className="font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+              {activeCourse.title}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {activeCourse.subtitle}
+            </p>
+            {activeCourse.sourceFiles && activeCourse.sourceFiles.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {activeCourse.sourceFiles.map((fileName) => (
+                  <span
+                    key={fileName}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                  >
+                    <FileText className="h-3 w-3 text-[var(--accent)]" />
+                    <span>{fileName}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-6">
+            {activeCourse.chunks.map((chunk) => (
+              <ScriptChunkCard
+                key={chunk.id}
+                course={activeCourse}
+                chunk={chunk}
+                isHighlighted={highlightedPassageId === chunk.id}
+                onAskTutorAboutChunk={handleAskTutorAboutChunk}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Right Collapsible Socratic Tutor Column (~40% -> 5/12 cols) */}
+        <AnimatePresence initial={false}>
+          {tutorOpen && activeTask && (
+            <motion.div
+              key="tutor-column"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={SPRING_UI}
+              className="lg:col-span-5"
+            >
+              <div className="lg:sticky lg:top-20 lg:h-[calc(100vh-6.5rem)]">
+                <SocraticTutorPanel
+                  course={activeCourse}
+                  activeTask={activeTask}
+                  onSelectTask={setSelectedTaskId}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <ScriptUploadModal
+        open={uploadOpen}
+        initialMode={uploadInitialMode}
+        onClose={() => setUploadOpen(false)}
+      />
+    </div>
+  );
+}

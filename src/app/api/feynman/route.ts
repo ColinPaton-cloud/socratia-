@@ -1,0 +1,138 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  enforceArgumentativeCitationContract,
+  enforceFeynmanCitationContract,
+} from "@/lib/citationContract";
+import { evaluateArgumentativePrecheck } from "@/lib/domainValidators";
+import {
+  generateArgumentativeRubricEvaluation,
+  generateFeynmanEvaluation,
+} from "@/lib/geminiClient";
+import { stripSycophancy } from "@/lib/leakFilter";
+import {
+  checkRateLimit,
+  extractClientIp,
+  LLM_RATE_LIMIT,
+} from "@/lib/rateLimit";
+import type { ScriptChunk } from "@/types/learning";
+
+export const maxDuration = 30;
+
+const FeynmanRequestSchema = z.object({
+  mode: z.enum(["feynman", "argumentative"]),
+  conceptTitle: z.string().min(1).max(200),
+  taskPrompt: z.string().max(2000).optional(),
+  submission: z.string().min(1).max(4000),
+  preferredPassageId: z.string().optional(),
+  chunks: z.array(z.any()).max(60),
+});
+
+export async function POST(request: Request) {
+  try {
+    const ip = extractClientIp(request);
+    const rate = checkRateLimit(`llm:${ip}`, LLM_RATE_LIMIT);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Zu viele Auswertungen in kurzer Zeit. Bitte warte kurz und versuche es erneut.",
+        },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json();
+    const parsed = FeynmanRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Bitte gib eine vollständige Erklärung oder Argumentation ein." },
+        { status: 400 }
+      );
+    }
+
+    const {
+      mode,
+      conceptTitle,
+      taskPrompt,
+      submission,
+      preferredPassageId,
+      chunks: rawChunks,
+    } = parsed.data;
+    const chunks = rawChunks as ScriptChunk[];
+
+    if (mode === "argumentative") {
+      const precheck = evaluateArgumentativePrecheck(
+        submission,
+        taskPrompt ?? conceptTitle
+      );
+      if (!precheck.isSubstantive) {
+        return NextResponse.json(
+          { error: precheck.reason ?? "Zu kurze Argumentation." },
+          { status: 422 }
+        );
+      }
+
+      const { payload, mode: llmMode } =
+        await generateArgumentativeRubricEvaluation({
+          taskPrompt: taskPrompt ?? conceptTitle,
+          submission,
+          chunks,
+          preferredPassageId,
+          forceDemoFallback: rate.downgradeToDemo,
+        });
+
+      const contracted = enforceArgumentativeCitationContract(payload, chunks);
+
+      return NextResponse.json({
+        mode: llmMode,
+        result: {
+          ...contracted,
+          praeziseRueckfrage: stripSycophancy(contracted.praeziseRueckfrage)
+            .cleaned,
+          mode: llmMode,
+        },
+      });
+    }
+
+    // Feynman explanation mode
+    if (submission.trim().length < 20) {
+      return NextResponse.json(
+        {
+          error:
+            "Bitte erkläre das Konzept in mindestens ein bis zwei eigenen Sätzen, damit Denkfehler und fehlende Kausalglieder präzise geprüft werden können.",
+        },
+        { status: 422 }
+      );
+    }
+
+    const { payload, mode: llmMode } = await generateFeynmanEvaluation({
+      conceptTitle,
+      explanation: submission,
+      chunks,
+      preferredPassageId,
+      forceDemoFallback: rate.downgradeToDemo,
+    });
+
+    const contracted = enforceFeynmanCitationContract(payload, chunks);
+
+    return NextResponse.json({
+      mode: llmMode,
+      result: {
+        ...contracted,
+        korrektErfasst: contracted.korrektErfasst.map(
+          (item) => stripSycophancy(item).cleaned
+        ),
+        praeziseRueckfrage: stripSycophancy(contracted.praeziseRueckfrage)
+          .cleaned,
+        mode: llmMode,
+      },
+    });
+  } catch (err) {
+    console.error("[/api/feynman] error:", err);
+    return NextResponse.json(
+      { error: "Auswertung konnte nicht abgeschlossen werden." },
+      { status: 500 }
+    );
+  }
+}

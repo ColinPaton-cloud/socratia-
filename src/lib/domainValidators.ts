@@ -1,0 +1,329 @@
+import type { QuantitativeCheckSpec } from "@/types/learning";
+
+export interface QuantitativeDiagnostic {
+  isCorrect: boolean;
+  parsedValue: number | null;
+  parsedUnit: string | null;
+  numericMatch: boolean;
+  unitMatch: boolean;
+  signError: boolean;
+  percentScaleError: boolean;
+  matchedSteps: string[];
+  missingSteps: string[];
+  diagnosticCode:
+    | "CORRECT"
+    | "NO_NUMBER_FOUND"
+    | "SIGN_ERROR"
+    | "UNIT_MISMATCH"
+    | "PERCENT_SCALE_ERROR"
+    | "NUMERIC_MISMATCH";
+  summaryDe: string;
+}
+
+const UNIT_ALIASES: Record<string, string> = {
+  "%": "%",
+  prozent: "%",
+  pct: "%",
+  "€": "€",
+  eur: "€",
+  euro: "€",
+  ge: "ge",
+  geldeinheiten: "ge",
+  me: "me",
+  mengeneinheiten: "me",
+  "€/me": "€/me",
+  "eur/me": "€/me",
+  "ge/me": "ge/me",
+};
+
+function normalizeUnit(raw: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().toLowerCase().replace(/\.$/, "");
+  return UNIT_ALIASES[cleaned] ?? cleaned;
+}
+
+/**
+ * Extracts all numeric expressions (supports German comma decimals like -2,5,
+ * fractions like -5/2, percentages like 25 %, and units like € or GE).
+ */
+export function extractNumericCandidates(
+  input: string
+): Array<{ value: number; unit: string | null; raw: string }> {
+  const results: Array<{ value: number; unit: string | null; raw: string }> = [];
+
+  // Normalize unicode minus signs
+  const normalized = input.replace(/[−–—]/g, "-");
+
+  // 1. Fractions like -5/2 or -10 / 4
+  const fractionRegex =
+    /(?<![\w])(-?\d+(?:[.,]\d+)?)\s*\/\s*(-?\d+(?:[.,]\d+)?)\s*(%|prozent|€|eur|euro|ge\/me|€\/me|ge|me)?/gi;
+  for (const match of normalized.matchAll(fractionRegex)) {
+    const num = Number(match[1].replace(",", "."));
+    const den = Number(match[2].replace(",", "."));
+    if (!Number.isNaN(num) && !Number.isNaN(den) && den !== 0) {
+      results.push({
+        value: num / den,
+        unit: normalizeUnit(match[3] ?? null),
+        raw: match[0].trim(),
+      });
+    }
+  }
+
+  // 2. Standard signed numbers (with optional unit)
+  const numberRegex =
+    /(?<![\w/])(-?\d+(?:[.,]\d+)?)\s*(%|prozent|€|eur|euro|ge\/me|€\/me|ge|me)?/gi;
+  for (const match of normalized.matchAll(numberRegex)) {
+    const value = Number(match[1].replace(",", "."));
+    if (!Number.isNaN(value)) {
+      results.push({
+        value,
+        unit: normalizeUnit(match[2] ?? null),
+        raw: match[0].trim(),
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Deterministic quantitative validator executed OUTSIDE the LLM (AGENTS.md + MINT-Profil).
+ * Verifies numerical accuracy, sign, percentage scaling, unit, and optional intermediate steps.
+ */
+export function validateQuantitativeAttempt(
+  studentInput: string,
+  spec: QuantitativeCheckSpec
+): QuantitativeDiagnostic {
+  const candidates = extractNumericCandidates(studentInput);
+  const normalizedAcceptedUnits = spec.acceptedUnits
+    .map((u) => normalizeUnit(u))
+    .filter((u): u is string => Boolean(u));
+
+  // Evaluate optional intermediate steps first
+  const matchedSteps: string[] = [];
+  const missingSteps: string[] = [];
+  if (spec.intermediateSteps && spec.intermediateSteps.length > 0) {
+    for (const step of spec.intermediateSteps) {
+      const hit = candidates.some(
+        (c) => Math.abs(c.value - step.expectedValue) <= step.tolerance
+      );
+      if (hit) {
+        matchedSteps.push(step.label);
+      } else {
+        missingSteps.push(step.label);
+      }
+    }
+  }
+
+  if (candidates.length === 0) {
+    return {
+      isCorrect: false,
+      parsedValue: null,
+      parsedUnit: null,
+      numericMatch: false,
+      unitMatch: !spec.unitRequired,
+      signError: false,
+      percentScaleError: false,
+      matchedSteps,
+      missingSteps,
+      diagnosticCode: "NO_NUMBER_FOUND",
+      summaryDe:
+        "Es wurde kein konkreter Zahlenwert im Lösungsversuch erkannt. Gib deinen berechneten Wert (ggf. mit Vorzeichen und Einheit) an.",
+    };
+  }
+
+  // Prefer the final candidate (usually the conclusion) or an exact numeric match
+  const exactMatch = candidates.find(
+    (c) => Math.abs(c.value - spec.expectedValue) <= spec.tolerance
+  );
+  const chosen = exactMatch ?? candidates[candidates.length - 1];
+
+  const numericMatch =
+    Math.abs(chosen.value - spec.expectedValue) <= spec.tolerance;
+
+  // Check sign error (correct magnitude, wrong sign)
+  const signError =
+    !numericMatch &&
+    spec.signMatters &&
+    spec.expectedValue !== 0 &&
+    candidates.some(
+      (c) => Math.abs(c.value + spec.expectedValue) <= spec.tolerance
+    );
+
+  // Check 100x percent scale error (e.g., 0.25 instead of 25% or vice versa)
+  const percentScaleError =
+    !numericMatch &&
+    !signError &&
+    spec.expectedValue !== 0 &&
+    candidates.some(
+      (c) =>
+        Math.abs(c.value * 100 - spec.expectedValue) <= spec.tolerance ||
+        Math.abs(c.value / 100 - spec.expectedValue) <= spec.tolerance
+    );
+
+  // Check unit
+  let unitMatch = true;
+  if (spec.unitRequired) {
+    unitMatch =
+      chosen.unit !== null && normalizedAcceptedUnits.includes(chosen.unit);
+  } else if (
+    normalizedAcceptedUnits.length === 0 &&
+    chosen.unit !== null &&
+    chosen.unit !== ""
+  ) {
+    // Dimensionless quantity (e.g., elasticity) given with a currency/unit
+    unitMatch = false;
+  }
+
+  if (numericMatch && unitMatch) {
+    return {
+      isCorrect: true,
+      parsedValue: chosen.value,
+      parsedUnit: chosen.unit,
+      numericMatch: true,
+      unitMatch: true,
+      signError: false,
+      percentScaleError: false,
+      matchedSteps,
+      missingSteps,
+      diagnosticCode: "CORRECT",
+      summaryDe: "Zahlenwert, Vorzeichen und Einheit stimmen mit der deterministischen Prüfung überein.",
+    };
+  }
+
+  if (numericMatch && !unitMatch) {
+    return {
+      isCorrect: false,
+      parsedValue: chosen.value,
+      parsedUnit: chosen.unit,
+      numericMatch: true,
+      unitMatch: false,
+      signError: false,
+      percentScaleError: false,
+      matchedSteps,
+      missingSteps,
+      diagnosticCode: "UNIT_MISMATCH",
+      summaryDe:
+        normalizedAcceptedUnits.length === 0
+          ? "Der Betrag ist korrekt, aber die gesuchte Größe ist dimensionslos (ohne Einheit wie € oder %)."
+          : "Der Zahlenwert passt, aber die Einheit fehlt oder passt nicht zur gesuchten ökonomischen Größe.",
+    };
+  }
+
+  if (signError) {
+    return {
+      isCorrect: false,
+      parsedValue: chosen.value,
+      parsedUnit: chosen.unit,
+      numericMatch: false,
+      unitMatch,
+      signError: true,
+      percentScaleError: false,
+      matchedSteps,
+      missingSteps,
+      diagnosticCode: "SIGN_ERROR",
+      summaryDe:
+        "Der Betrag ist plausibel, aber das Vorzeichen ist umgekehrt. Prüfe die Wirkungsrichtung zwischen Preis- und Mengenänderung.",
+    };
+  }
+
+  if (percentScaleError) {
+    return {
+      isCorrect: false,
+      parsedValue: chosen.value,
+      parsedUnit: chosen.unit,
+      numericMatch: false,
+      unitMatch,
+      signError: false,
+      percentScaleError: true,
+      matchedSteps,
+      missingSteps,
+      diagnosticCode: "PERCENT_SCALE_ERROR",
+      summaryDe:
+        "Faktor-100-Abweichung erkannt: Prüfe, ob du Prozentpunkte und Dezimalanteile konsistent umgerechnet hast.",
+    };
+  }
+
+  return {
+    isCorrect: false,
+    parsedValue: chosen.value,
+    parsedUnit: chosen.unit,
+    numericMatch: false,
+    unitMatch,
+    signError: false,
+    percentScaleError: false,
+    matchedSteps,
+    missingSteps,
+    diagnosticCode: "NUMERIC_MISMATCH",
+    summaryDe:
+      matchedSteps.length > 0
+        ? `Zwischenschritt erkannt (${matchedSteps.join(", ")}), aber das Endergebnis weicht noch ab.`
+        : "Der berechnete Wert weicht noch vom korrekten Ergebnis ab. Prüfe Zähler, Nenner und Ausgangswerte.",
+  };
+}
+
+/**
+ * Deterministic keyword rubric check for conceptual / argumentative No-AI Exam questions
+ * and self-explanation checkpoints.
+ */
+export function evaluateKeywordChecklist(
+  studentInput: string,
+  checklist: { id: string; criterion: string; expectedKeywords: string[] }[]
+): {
+  passed: boolean;
+  scoreRatio: number;
+  matchedCriteria: string[];
+  missingCriteria: string[];
+} {
+  const normalized = studentInput.toLowerCase();
+  const matchedCriteria: string[] = [];
+  const missingCriteria: string[] = [];
+
+  for (const item of checklist) {
+    const hit = item.expectedKeywords.some((kw) =>
+      normalized.includes(kw.toLowerCase())
+    );
+    if (hit) {
+      matchedCriteria.push(item.criterion);
+    } else {
+      missingCriteria.push(item.criterion);
+    }
+  }
+
+  const scoreRatio =
+    checklist.length === 0 ? 1 : matchedCriteria.length / checklist.length;
+  // Require at least 75% of rubric criteria for mastery credit
+  const passed = scoreRatio >= 0.75;
+
+  return {
+    passed,
+    scoreRatio,
+    matchedCriteria,
+    missingCriteria,
+  };
+}
+
+/**
+ * Pre-check for argumentative (Geistes-/Rechtswissenschaften) submissions before LLM rubric evaluation.
+ */
+export function evaluateArgumentativePrecheck(
+  studentInput: string,
+  taskPrompt: string
+): { isSubstantive: boolean; reason?: string } {
+  const trimmed = studentInput.trim();
+  if (trimmed.length < 30 || trimmed.split(/\s+/).length < 6) {
+    return {
+      isSubstantive: false,
+      reason:
+        "Bitte formuliere eine kurze eigene Argumentation (mindestens These und ersten Begründungsansatz), bevor eine Rückmeldung erfolgt.",
+    };
+  }
+  if (trimmed.toLowerCase() === taskPrompt.trim().toLowerCase()) {
+    return {
+      isSubstantive: false,
+      reason:
+        "Die Eingabe entspricht der Aufgabenstellung. Formuliere bitte deine eigene juristische oder ökonomische Einschätzung.",
+    };
+  }
+  return { isSubstantive: true };
+}

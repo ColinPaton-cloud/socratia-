@@ -1,0 +1,375 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Lock,
+  ShieldCheck,
+  ShieldOff,
+} from "lucide-react";
+import { useLearning } from "@/context/LearningContext";
+import { createInitialBktState } from "@/lib/bktModel";
+import {
+  evaluateKeywordChecklist,
+  validateQuantitativeAttempt,
+} from "@/lib/domainValidators";
+import { SPRING_UI } from "@/lib/motion";
+import { MathText } from "@/components/shared/MathText";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { CalibrationSummary } from "./CalibrationSummary";
+import type { ExamQuestion } from "@/types/learning";
+
+const CONFIDENCE_LABELS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> = [
+  { value: 1, label: "1 · Geraten" },
+  { value: 2, label: "2 · Unsicher" },
+  { value: 3, label: "3 · Mittel" },
+  { value: 4, label: "4 · Sicher" },
+  { value: 5, label: "5 · Sehr sicher" },
+];
+
+/**
+ * Area 4: Prüfungs-Check (No-AI).
+ * Strictly isolated from ALL AI/LLM endpoints — deterministic grading only.
+ * Requires Confidence Rating (1-5) before submission for metacognitive calibration.
+ * ONLY an unassisted, correct first attempt marks a concept as "Gemeistert".
+ */
+export function ExamCheckView() {
+  const { state, activeCourse, setActiveCourseId, recordExamAttempt } =
+    useLearning();
+
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string>(
+    activeCourse.examQuestions[0]?.id ?? ""
+  );
+  const [answer, setAnswer] = useState("");
+  const [confidence, setConfidence] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
+  const [lastOutcome, setLastOutcome] = useState<{
+    questionId: string;
+    isCorrect: boolean;
+    isFirstAttempt: boolean;
+    diagnosticNote: string;
+    referenceExplanation: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeCourse.examQuestions.some((q) => q.id === selectedQuestionId)) {
+      setSelectedQuestionId(activeCourse.examQuestions[0]?.id ?? "");
+      setAnswer("");
+      setConfidence(null);
+      setLastOutcome(null);
+    }
+  }, [activeCourse, selectedQuestionId]);
+
+  const activeQuestion: ExamQuestion | undefined =
+    activeCourse.examQuestions.find((q) => q.id === selectedQuestionId) ??
+    activeCourse.examQuestions[0];
+
+  const courseBktStates = useMemo(
+    () =>
+      activeCourse.concepts.map(
+        (c) =>
+          state.bktStates[c.id] ??
+          createInitialBktState({
+            conceptId: c.id,
+            courseId: activeCourse.id,
+            conceptTitle: c.title,
+          })
+      ),
+    [activeCourse, state.bktStates]
+  );
+
+  const courseAttempts = useMemo(
+    () => state.examAttempts.filter((a) => a.courseId === activeCourse.id),
+    [state.examAttempts, activeCourse.id]
+  );
+
+  const priorAttemptsForQuestion = useMemo(
+    () =>
+      activeQuestion
+        ? state.examAttempts.filter((a) => a.questionId === activeQuestion.id)
+        : [],
+    [state.examAttempts, activeQuestion]
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeQuestion || !answer.trim() || confidence === null) return;
+
+    const isFirstAttempt = priorAttemptsForQuestion.length === 0;
+    let isCorrect = false;
+    let diagnosticNote = "";
+
+    if (activeQuestion.quantitativeCheck) {
+      const diag = validateQuantitativeAttempt(
+        answer,
+        activeQuestion.quantitativeCheck
+      );
+      isCorrect = diag.isCorrect;
+      diagnosticNote = diag.summaryDe;
+    } else if (activeQuestion.rubricChecklist?.length) {
+      const evalRes = evaluateKeywordChecklist(
+        answer,
+        activeQuestion.rubricChecklist
+      );
+      isCorrect = evalRes.passed;
+      diagnosticNote = evalRes.passed
+        ? `Alle wesentlichen Kriterien abgedeckt (${evalRes.matchedCriteria.length}/${activeQuestion.rubricChecklist.length}).`
+        : `Fehlende Kriterien: ${evalRes.missingCriteria.join("; ")}.`;
+    }
+
+    recordExamAttempt({
+      questionId: activeQuestion.id,
+      courseId: activeCourse.id,
+      conceptId: activeQuestion.conceptId,
+      answerText: answer.trim(),
+      confidence,
+      isCorrect,
+      isFirstAttempt,
+      diagnosticNote,
+    });
+
+    setLastOutcome({
+      questionId: activeQuestion.id,
+      isCorrect,
+      isFirstAttempt,
+      diagnosticNote,
+      referenceExplanation: activeQuestion.referenceExplanation,
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+      {/* Header with explicit No-AI Signet */}
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+              Bereich 4 · Zeitversetzter Transfer
+            </p>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--text-primary)]/25 bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
+              <ShieldOff className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>No-AI · 100 % Eigenleistung</span>
+            </span>
+          </div>
+          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+            Prüfungs-Check (No-AI)
+          </h1>
+          <p className="mt-1.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
+            In diesem Bereich sind Tutor, Hinweise und Sprachmodelle
+            vollständig deaktiviert. Erst ein unassistierter, korrekter
+            Erstversuch markiert ein Konzept als „Gemeistert“.
+          </p>
+        </div>
+
+        {/* Course Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          {state.courses.map((course) => (
+            <button
+              key={course.id}
+              type="button"
+              onClick={() => setActiveCourseId(course.id)}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                course.id === activeCourse.id
+                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {course.title}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Calibration & Competency Overview */}
+      <CalibrationSummary
+        concepts={courseBktStates}
+        attempts={courseAttempts}
+      />
+
+      {/* Question Selector */}
+      <div className="flex flex-wrap gap-2">
+        {activeCourse.examQuestions.map((q, idx) => {
+          const conceptBkt = state.bktStates[q.conceptId];
+          const selected = q.id === activeQuestion?.id;
+          return (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => {
+                setSelectedQuestionId(q.id);
+                setAnswer("");
+                setConfidence(null);
+                setLastOutcome(null);
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
+                selected
+                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span className="font-mono text-[10px]">0{idx + 1}</span>
+              <span>{q.conceptTitle}</span>
+              {conceptBkt?.mastered && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active No-AI Exam Card */}
+      {activeQuestion && (
+        <motion.section
+          key={activeQuestion.id}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={SPRING_UI}
+          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
+            <div>
+              <h2 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                {activeQuestion.title}
+              </h2>
+              <p className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                Konzept: {activeQuestion.conceptTitle} ·{" "}
+                {priorAttemptsForQuestion.length === 0
+                  ? "Erstversuch (zählt für Mastery & BKT)"
+                  : `Bereits ${priorAttemptsForQuestion.length} Versuch(e) — Wiederholung verändert BKT nicht`}
+              </p>
+            </div>
+            <StatusBadge variant="locked" label="KI deaktiviert" />
+          </div>
+
+          <div className="editorial-prose mt-5">
+            <MathText text={activeQuestion.prompt} />
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div>
+              <label
+                htmlFor="exam-answer-input"
+                className="block text-xs font-medium text-[var(--text-primary)]"
+              >
+                Deine Antwort ohne Hilfsmittel
+              </label>
+              <textarea
+                id="exam-answer-input"
+                rows={4}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder={
+                  activeQuestion.profile === "quantitative"
+                    ? "Gib dein Ergebnis (inkl. Vorzeichen und ggf. Einheit €) und deinen kurzen Rechenweg ein…"
+                    : "Formuliere deine prüfungsreife Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen…"
+                }
+                className="mt-1.5 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+              />
+            </div>
+
+            {/* Mandatory Metacognitive Confidence Rating (1-5) before submitting */}
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  Sicherheits-Einschätzung vor dem Absenden (Pflicht · 1–5)
+                </span>
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                  Für metakognitive Kalibrierung
+                </span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {CONFIDENCE_LABELS.map((item) => {
+                  const selected = confidence === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setConfidence(item.value)}
+                      aria-pressed={selected}
+                      className={`rounded-xl border px-3 py-2 text-center font-mono text-xs transition-colors ${
+                        selected
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>
+                  Deterministische Auswertung · 0 KI-Anfragen
+                </span>
+              </span>
+
+              <button
+                type="submit"
+                disabled={!answer.trim() || confidence === null}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Antwort verbindlich prüfen</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Deterministic Grading Result */}
+          {lastOutcome && lastOutcome.questionId === activeQuestion.id && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={SPRING_UI}
+              className="mt-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {lastOutcome.isCorrect ? (
+                    <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />
+                  ) : (
+                    <AlertTriangle className="h-5 w-5 text-[var(--accent)]" />
+                  )}
+                  <span className="font-serif text-lg font-medium text-[var(--text-primary)]">
+                    {lastOutcome.isCorrect
+                      ? lastOutcome.isFirstAttempt
+                        ? "Konzept als „Gemeistert“ bestätigt"
+                        : "Korrekt gelöst (Wiederholungsversuch)"
+                      : "Noch nicht vollständig korrekt"}
+                  </span>
+                </div>
+
+                <StatusBadge
+                  variant={lastOutcome.isCorrect ? "mastered" : "warning"}
+                  label={
+                    lastOutcome.isFirstAttempt
+                      ? "BKT aktualisiert"
+                      : "BKT unverändert (Wdh.)"
+                  }
+                />
+              </div>
+
+              <p className="mt-2.5 text-sm text-[var(--text-primary)]">
+                {lastOutcome.diagnosticNote}
+              </p>
+
+              <div className="mt-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  Referenz-Erläuterung
+                </p>
+                <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <MathText text={lastOutcome.referenceExplanation} />
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </motion.section>
+      )}
+    </div>
+  );
+}

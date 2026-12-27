@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  /* Light Mode: Warm Paper (AGENTS.md §2) */
+  --bg-canvas: #FBF9F3;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F4F1E8;
+  --border-hairline: #E8E5DC;
+  --text-primary: #1A1A1A;
+  --text-secondary: #5F5E5C;
+  --accent: #C8553D;
+  --accent-hover: #B04731;
+  --accent-soft: #F9EAE6;
+  --highlight: #F6E7B0;
+  --highlight-border: #DFC878;
+  --prose-weight: 400;
+  --prose-leading: 1.6;
+}
+
+.dark {
+  /* Dark Mode: Anti-Halation (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
+  --bg-canvas: #121212;
+  --bg-surface: #1A1A1C;
+  --bg-subtle: #222225;
+  --border-hairline: #2C2C30;
+  --text-primary: #E0E0E0;
+  --text-secondary: #9F9E99;
+  --accent: #DF7A64;
+  --accent-hover: #EA8F7B;
+  --accent-soft: #2E201D;
+  --highlight: #3D351E;
+  --highlight-border: #63552E;
+  /* Dark Mode readability adjustment: 400 -> 500 weight, +12% line-height */
+  --prose-weight: 500;
+  --prose-leading: 1.79;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* Editorial lecture prose strictly constrained to 55ch–68ch, 18px base, 1.6 / 1.79 leading */
+.editorial-prose {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: var(--prose-leading);
+  font-weight: var(--prose-weight);
+  max-width: 64ch;
+  color: var(--text-primary);
+}
+
+.editorial-prose p + p {
+  margin-top: 1em;
+}
+
+.editorial-prose strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.editorial-highlight {
+  background-color: var(--highlight);
+  border-radius: 3px;
+  padding: 0.05em 0.2em;
+}
+
+/* KaTeX Calm Editorial alignment */
+.katex-display {
+  margin: 1.15em 0 !important;
+  padding: 0.85rem 1.1rem;
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.katex {
+  font-size: 1.02em;
+  color: var(--text-primary);
+}
+
+/* Custom subtle text selection using the single organic pale-yellow highlighter */
+::selection {
+  background-color: var(--highlight);
+  color: var(--text-primary);
+}
+
+/* Focus ring strictly in single accent color */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 999px;
+}

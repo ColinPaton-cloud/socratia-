@@ -1,0 +1,588 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { MotionConfig } from "framer-motion";
+import { createSeedLearningState } from "@/data/demoCourses";
+import {
+  createInitialBktState,
+  updateBktOnAttempt,
+  type BktEvidenceEvent,
+} from "@/lib/bktModel";
+import {
+  createInitialSerializedFsrsCard,
+  reviewRecallCard,
+  type FsrsRatingKey,
+} from "@/lib/fsrsScheduler";
+import { mergeParsedContentIntoCourse } from "@/lib/scriptParser";
+import { learningRepository } from "@/lib/storage/indexedDbRepository";
+import type {
+  ActiveStudySession,
+  BktConceptState,
+  Course,
+  ExamAttemptRecord,
+  FsrsSettings,
+  NavigationTab,
+  PersistedLearningState,
+  RecallCard,
+  StudySessionPhase,
+} from "@/types/learning";
+
+export const STUDY_SESSION_PHASES: StudySessionPhase[] = [
+  {
+    id: "warmup",
+    label: "FSRS-Warmup",
+    durationMinutes: 5,
+    targetTab: "today",
+    description: "Fällige Active-Recall-Karten im Interleaving-Set abrufen.",
+  },
+  {
+    id: "script",
+    label: "Skript durchdringen",
+    durationMinutes: 10,
+    targetTab: "courses",
+    description: "Abschnitte lesen, Struktur-Blick prüfen und Abrufkarten verankern.",
+  },
+  {
+    id: "tutor",
+    label: "Tutor-Übung",
+    durationMinutes: 7,
+    targetTab: "lab",
+    description: "Adaptives Scaffolding oder sokratische Aufgabe durcharbeiten.",
+  },
+  {
+    id: "feynman",
+    label: "Feynman-Abschluss",
+    durationMinutes: 3,
+    targetTab: "lab",
+    description: "Kernkonzept frei in eigenen Worten erklären und Lücken schließen.",
+  },
+];
+
+interface LearningContextValue {
+  hydrated: boolean;
+  state: PersistedLearningState;
+  activeTab: NavigationTab;
+  setActiveTab: (tab: NavigationTab) => void;
+  focusMode: boolean;
+  toggleFocusMode: () => void;
+  setFocusMode: (val: boolean) => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
+  activeCourse: Course;
+  setActiveCourseId: (courseId: string) => void;
+  highlightedPassageId: string | null;
+  scrollToPassage: (passageId: string, courseId?: string) => void;
+  activeLabSubMode: "scaffolding" | "feynman";
+  setActiveLabSubMode: (mode: "scaffolding" | "feynman") => void;
+  toggleTheme: () => void;
+  // FSRS actions
+  rateCard: (cardId: string, rating: FsrsRatingKey) => void;
+  addRecallCard: (input: {
+    courseId: string;
+    conceptId: string;
+    conceptTitle: string;
+    passageId: string;
+    sectionLabel: string;
+    sourceQuote?: string;
+    front: string;
+    back: string;
+    createdFromHighlight?: boolean;
+  }) => RecallCard;
+  updateFsrsSettings: (patch: Partial<FsrsSettings>) => void;
+  // Course actions
+  addCourse: (course: Course) => void;
+  appendToCourse: (targetCourseId: string, incomingCourse: Course) => void;
+  deleteCourse: (courseId: string) => void;
+  // BKT & Exam actions
+  recordBktEvidence: (conceptId: string, event: BktEvidenceEvent) => void;
+  recordExamAttempt: (attempt: Omit<ExamAttemptRecord, "id" | "timestamp">) => void;
+  // 25-min structured study session
+  studySession: ActiveStudySession | null;
+  startStudySession: () => void;
+  advanceStudyPhase: () => void;
+  jumpToStudyPhase: (index: number) => void;
+  togglePauseStudySession: () => void;
+  endStudySession: () => void;
+  // Utility
+  resetDemoData: () => Promise<void>;
+}
+
+const LearningContext = createContext<LearningContextValue | null>(null);
+
+export function LearningProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<PersistedLearningState>(() =>
+    createSeedLearningState()
+  );
+  const [hydrated, setHydrated] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavigationTab>("today");
+  const [focusMode, setFocusMode] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [highlightedPassageId, setHighlightedPassageId] = useState<
+    string | null
+  >(null);
+  const [activeLabSubMode, setActiveLabSubMode] = useState<
+    "scaffolding" | "feynman"
+  >("scaffolding");
+  const [studySession, setStudySession] = useState<ActiveStudySession | null>(
+    null
+  );
+
+  // Hydrate once from IndexedDB / LocalStorage on mount
+  useEffect(() => {
+    let cancelled = false;
+    learningRepository
+      .loadState()
+      .then((loaded) => {
+        if (!cancelled && loaded && loaded.courses?.length > 0) {
+          setState(loaded);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHydrated(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist asynchronously after hydration (non-blocking for <200ms UI responsiveness)
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      void learningRepository.saveState(state);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [state, hydrated]);
+
+  // Apply Light / Dark Anti-Halation class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (state.theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  }, [state.theme]);
+
+  // Global keyboard shortcuts: F (Focus Mode) & Cmd/Ctrl+K (Command Palette)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl+K toggles Command Palette anywhere
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (commandPaletteOpen) {
+          setCommandPaletteOpen(false);
+          return;
+        }
+        if (focusMode) {
+          setFocusMode(false);
+          return;
+        }
+      }
+
+      // Skip single-key 'F' when typing inside an input/textarea/contentEditable
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (
+        !isTyping &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === "f"
+      ) {
+        e.preventDefault();
+        setFocusMode((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [commandPaletteOpen, focusMode]);
+
+  const activeCourse = useMemo(() => {
+    return (
+      state.courses.find((c) => c.id === state.activeCourseId) ??
+      state.courses[0]
+    );
+  }, [state.courses, state.activeCourseId]);
+
+  const setActiveCourseId = useCallback((courseId: string) => {
+    setState((prev) => ({ ...prev, activeCourseId: courseId }));
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      theme: prev.theme === "light" ? "dark" : "light",
+    }));
+  }, []);
+
+  const toggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => !prev);
+  }, []);
+
+  const scrollToPassage = useCallback(
+    (passageId: string, courseId?: string) => {
+      if (courseId) {
+        setState((prev) => ({ ...prev, activeCourseId: courseId }));
+      }
+      setActiveTab("courses");
+      setHighlightedPassageId(passageId);
+
+      window.setTimeout(() => {
+        const el = document.getElementById(`passage-${passageId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 60);
+
+      window.setTimeout(() => {
+        setHighlightedPassageId((curr) => (curr === passageId ? null : curr));
+      }, 3600);
+    },
+    []
+  );
+
+  const rateCard = useCallback((cardId: string, rating: FsrsRatingKey) => {
+    setState((prev) => ({
+      ...prev,
+      cards: prev.cards.map((card) =>
+        card.id === cardId
+          ? reviewRecallCard(card, rating, prev.fsrsSettings, new Date())
+          : card
+      ),
+    }));
+  }, []);
+
+  const addRecallCard = useCallback(
+    (input: {
+      courseId: string;
+      conceptId: string;
+      conceptTitle: string;
+      passageId: string;
+      sectionLabel: string;
+      sourceQuote?: string;
+      front: string;
+      back: string;
+      createdFromHighlight?: boolean;
+    }) => {
+      const now = new Date();
+      const newCard: RecallCard = {
+        id: `card-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        courseId: input.courseId,
+        conceptId: input.conceptId,
+        conceptTitle: input.conceptTitle,
+        passageId: input.passageId,
+        sectionLabel: input.sectionLabel,
+        sourceQuote: input.sourceQuote,
+        front: input.front,
+        back: input.back,
+        createdFromHighlight: input.createdFromHighlight,
+        createdAt: now.toISOString(),
+        fsrs: createInitialSerializedFsrsCard(now),
+      };
+
+      setState((prev) => ({
+        ...prev,
+        cards: [newCard, ...prev.cards],
+      }));
+
+      return newCard;
+    },
+    []
+  );
+
+  const updateFsrsSettings = useCallback((patch: Partial<FsrsSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      fsrsSettings: {
+        ...prev.fsrsSettings,
+        ...patch,
+      },
+    }));
+  }, []);
+
+  const addCourse = useCallback((course: Course) => {
+    setState((prev) => {
+      const nextBkt: Record<string, BktConceptState> = { ...prev.bktStates };
+      for (const concept of course.concepts) {
+        if (!nextBkt[concept.id]) {
+          nextBkt[concept.id] = createInitialBktState({
+            conceptId: concept.id,
+            courseId: course.id,
+            conceptTitle: concept.title,
+          });
+        }
+      }
+      return {
+        ...prev,
+        courses: [course, ...prev.courses],
+        bktStates: nextBkt,
+        activeCourseId: course.id,
+      };
+    });
+  }, []);
+
+  const appendToCourse = useCallback(
+    (targetCourseId: string, incomingCourse: Course) => {
+      setState((prev) => {
+        const target = prev.courses.find((c) => c.id === targetCourseId);
+        if (!target) return prev;
+
+        const merged = mergeParsedContentIntoCourse(target, incomingCourse);
+        const nextBkt: Record<string, BktConceptState> = { ...prev.bktStates };
+        for (const concept of merged.concepts) {
+          if (!nextBkt[concept.id]) {
+            nextBkt[concept.id] = createInitialBktState({
+              conceptId: concept.id,
+              courseId: merged.id,
+              conceptTitle: concept.title,
+            });
+          }
+        }
+
+        return {
+          ...prev,
+          courses: prev.courses.map((c) =>
+            c.id === targetCourseId ? merged : c
+          ),
+          bktStates: nextBkt,
+          activeCourseId: targetCourseId,
+        };
+      });
+    },
+    []
+  );
+
+  const deleteCourse = useCallback((courseId: string) => {
+    setState((prev) => {
+      const target = prev.courses.find((c) => c.id === courseId);
+      if (!target || target.isDemo || prev.courses.length <= 1) return prev;
+      const remaining = prev.courses.filter((c) => c.id !== courseId);
+      const nextBkt = { ...prev.bktStates };
+      for (const concept of target.concepts) {
+        delete nextBkt[concept.id];
+      }
+      return {
+        ...prev,
+        courses: remaining,
+        cards: prev.cards.filter((card) => card.courseId !== courseId),
+        examAttempts: prev.examAttempts.filter((a) => a.courseId !== courseId),
+        bktStates: nextBkt,
+        activeCourseId:
+          prev.activeCourseId === courseId
+            ? remaining[0].id
+            : prev.activeCourseId,
+      };
+    });
+  }, []);
+
+  const recordBktEvidence = useCallback(
+    (conceptId: string, event: BktEvidenceEvent) => {
+      setState((prev) => {
+        const existing = prev.bktStates[conceptId];
+        if (!existing) return prev;
+        const updated = updateBktOnAttempt(existing, event);
+        return {
+          ...prev,
+          bktStates: {
+            ...prev.bktStates,
+            [conceptId]: updated,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const recordExamAttempt = useCallback(
+    (attempt: Omit<ExamAttemptRecord, "id" | "timestamp">) => {
+      const timestamp = new Date().toISOString();
+      const record: ExamAttemptRecord = {
+        ...attempt,
+        id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp,
+      };
+
+      setState((prev) => {
+        const existingBkt = prev.bktStates[attempt.conceptId];
+        const nextBktStates = { ...prev.bktStates };
+
+        if (existingBkt) {
+          nextBktStates[attempt.conceptId] = updateBktOnAttempt(existingBkt, {
+            correct: attempt.isCorrect,
+            isFirstAttempt: attempt.isFirstAttempt,
+            usedHints: false,
+            aiAssisted: false, // Exam Check is strictly No-AI
+            source: "exam_no_ai",
+            timestamp,
+          });
+        }
+
+        return {
+          ...prev,
+          examAttempts: [record, ...prev.examAttempts],
+          bktStates: nextBktStates,
+        };
+      });
+    },
+    []
+  );
+
+  const startStudySession = useCallback(() => {
+    const now = Date.now();
+    setStudySession({
+      active: true,
+      startedAt: now,
+      phaseIndex: 0,
+      phaseStartedAt: now,
+      paused: false,
+      elapsedBeforePauseMs: 0,
+    });
+    setActiveTab(STUDY_SESSION_PHASES[0].targetTab);
+  }, []);
+
+  const jumpToStudyPhase = useCallback((index: number) => {
+    const safeIdx = Math.max(
+      0,
+      Math.min(STUDY_SESSION_PHASES.length - 1, index)
+    );
+    const phase = STUDY_SESSION_PHASES[safeIdx];
+    const now = Date.now();
+    setStudySession((prev) =>
+      prev
+        ? {
+            ...prev,
+            phaseIndex: safeIdx,
+            phaseStartedAt: now,
+            elapsedBeforePauseMs: 0,
+            paused: false,
+          }
+        : null
+    );
+    setActiveTab(phase.targetTab);
+    if (phase.id === "feynman") {
+      setActiveLabSubMode("feynman");
+    } else if (phase.id === "tutor") {
+      setActiveLabSubMode("scaffolding");
+    }
+  }, []);
+
+  const advanceStudyPhase = useCallback(() => {
+    setStudySession((prev) => {
+      if (!prev) return null;
+      const nextIdx = prev.phaseIndex + 1;
+      if (nextIdx >= STUDY_SESSION_PHASES.length) {
+        return null;
+      }
+      const nextPhase = STUDY_SESSION_PHASES[nextIdx];
+      setActiveTab(nextPhase.targetTab);
+      if (nextPhase.id === "feynman") setActiveLabSubMode("feynman");
+      if (nextPhase.id === "tutor") setActiveLabSubMode("scaffolding");
+      return {
+        ...prev,
+        phaseIndex: nextIdx,
+        phaseStartedAt: Date.now(),
+        elapsedBeforePauseMs: 0,
+        paused: false,
+      };
+    });
+  }, []);
+
+  const togglePauseStudySession = useCallback(() => {
+    setStudySession((prev) => {
+      if (!prev) return null;
+      if (!prev.paused) {
+        return {
+          ...prev,
+          paused: true,
+          elapsedBeforePauseMs:
+            prev.elapsedBeforePauseMs + (Date.now() - prev.phaseStartedAt),
+        };
+      }
+      return {
+        ...prev,
+        paused: false,
+        phaseStartedAt: Date.now(),
+      };
+    });
+  }, []);
+
+  const endStudySession = useCallback(() => {
+    setStudySession(null);
+  }, []);
+
+  const resetDemoData = useCallback(async () => {
+    await learningRepository.resetState();
+    setState(createSeedLearningState());
+    setStudySession(null);
+  }, []);
+
+  const value: LearningContextValue = {
+    hydrated,
+    state,
+    activeTab,
+    setActiveTab,
+    focusMode,
+    toggleFocusMode,
+    setFocusMode,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
+    activeCourse,
+    setActiveCourseId,
+    highlightedPassageId,
+    scrollToPassage,
+    activeLabSubMode,
+    setActiveLabSubMode,
+    toggleTheme,
+    rateCard,
+    addRecallCard,
+    updateFsrsSettings,
+    addCourse,
+    appendToCourse,
+    deleteCourse,
+    recordBktEvidence,
+    recordExamAttempt,
+    studySession,
+    startStudySession,
+    advanceStudyPhase,
+    jumpToStudyPhase,
+    togglePauseStudySession,
+    endStudySession,
+    resetDemoData,
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <LearningContext.Provider value={value}>
+        {children}
+      </LearningContext.Provider>
+    </MotionConfig>
+  );
+}
+
+export function useLearning() {
+  const ctx = useContext(LearningContext);
+  if (!ctx) {
+    throw new Error("useLearning must be used inside LearningProvider");
+  }
+  return ctx;
+}
