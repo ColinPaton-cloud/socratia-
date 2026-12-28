@@ -25,6 +25,7 @@ import {
   type IntakeMessage,
   type StudyIntakePlan,
 } from "@/lib/studyIntake";
+import type { Course } from "@/types/learning";
 
 interface StudyIntakeHeroProps {
   onRequestScriptUpload?: () => void;
@@ -38,6 +39,7 @@ export function StudyIntakeHero({
   const {
     locale,
     localizedCourses,
+    addCourse,
     loadDemoCourses,
     startCustomStudySession,
     scrollToPassage,
@@ -55,6 +57,7 @@ export function StudyIntakeHero({
   const [replyInput, setReplyInput] = useState("");
   const [plan, setPlan] = useState<StudyIntakePlan | null>(null);
   const [loading, setLoading] = useState(false);
+  const [generatingGuide, setGeneratingGuide] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [providerLabel, setProviderLabel] = useState<string | null>(null);
   const [dateStamp, setDateStamp] = useState<string>("");
@@ -235,6 +238,60 @@ export function StudyIntakeHero({
       startTab: plan.recommendedStartTab,
       labSubMode: plan.recommendedLabSubMode ?? undefined,
     });
+  };
+
+  const handleGenerateStarterGuideAndStart = async () => {
+    if (!plan || !activeTopic || generatingGuide) return;
+    setGeneratingGuide(true);
+    setError(null);
+    try {
+      const contextSummary = messages
+        .filter((m) => m.role === "user")
+        .map((m) => m.content)
+        .join(" | ");
+
+      const res = await fetch("/api/scripts/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: activeTopic,
+          contextSummary,
+          locale,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.course) {
+        setError(
+          data.error ??
+            pick(
+              locale,
+              "Could not create starter guide. You can still import your own script.",
+              "Starter-Leitfaden konnte nicht erstellt werden. Du kannst jederzeit dein eigenes Skript hochladen."
+            )
+        );
+        return;
+      }
+
+      const createdCourse = data.course as Course;
+      addCourse(createdCourse, data.starterCards ?? []);
+      startCustomStudySession({
+        phases: plan.phases,
+        courseId: createdCourse.id,
+        passageId: createdCourse.chunks[0]?.id,
+        startTab: "courses",
+        labSubMode: plan.recommendedLabSubMode ?? undefined,
+      });
+    } catch {
+      setError(
+        pick(
+          locale,
+          "Network error while creating starter guide.",
+          "Netzwerkfehler beim Erstellen des Starter-Leitfadens."
+        )
+      );
+    } finally {
+      setGeneratingGuide(false);
+    }
   };
 
   const questionsAsked = messages.filter((m) => m.role === "assistant").length;
@@ -720,25 +777,59 @@ export function StudyIntakeHero({
                 )}
               </div>
 
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => {
-                  handleLaunchPlan();
-                  if (plan.recommendedLabSubMode) {
-                    setActiveLabSubMode(plan.recommendedLabSubMode);
-                  }
-                  if (!plan.matchedPassageId) {
-                    setActiveTab(plan.recommendedStartTab);
-                  }
-                }}
-                className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>
-                  {pick(locale, "Start My Session", "Lerneinheit starten")}
-                </span>
-              </motion.button>
+              {plan.needsScriptUpload && !plan.matchedCourseId ? (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  disabled={generatingGuide}
+                  onClick={() => void handleGenerateStarterGuideAndStart()}
+                  className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold disabled:opacity-60"
+                >
+                  {generatingGuide ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>
+                        {pick(
+                          locale,
+                          "Creating Starter Guide…",
+                          "Erstelle Starter-Skript …"
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>
+                        {pick(
+                          locale,
+                          "Generate Starter Guide & Start",
+                          "KI-Starter-Skript erstellen & starten"
+                        )}
+                      </span>
+                    </>
+                  )}
+                </motion.button>
+              ) : (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    handleLaunchPlan();
+                    if (plan.recommendedLabSubMode) {
+                      setActiveLabSubMode(plan.recommendedLabSubMode);
+                    }
+                    if (!plan.matchedPassageId) {
+                      setActiveTab(plan.recommendedStartTab);
+                    }
+                  }}
+                  className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>
+                    {pick(locale, "Start My Session", "Lerneinheit starten")}
+                  </span>
+                </motion.button>
+              )}
             </div>
           </motion.div>
         )}
