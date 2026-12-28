@@ -23,8 +23,14 @@ interface ArchitectureModalProps {
 }
 
 export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
-  const { locale, setActiveTab, setActiveLabSubMode, setActiveCourseId } =
-    useLearning();
+  const {
+    locale,
+    localizedCourses,
+    loadDemoCourses,
+    setActiveTab,
+    setActiveLabSubMode,
+    setActiveCourseId,
+  } = useLearning();
   const [providerLabel, setProviderLabel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,7 +45,10 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
       .catch(() => {});
   }, [open]);
 
-  const jumpTo = (action: () => void) => {
+  const jumpTo = (action: () => void, needsDemo = false) => {
+    if (needsDemo && localizedCourses.length === 0) {
+      loadDemoCourses();
+    }
     action();
     onClose();
   };
@@ -244,7 +253,7 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                     jumpTo(() => {
                       setActiveCourseId("mikro-1");
                       setActiveTab("courses");
-                    })
+                    }, true)
                   }
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)]"
                 >
@@ -277,7 +286,7 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                       setActiveCourseId("mikro-1");
                       setActiveLabSubMode("feynman");
                       setActiveTab("lab");
-                    })
+                    }, true)
                   }
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)]"
                 >
@@ -309,7 +318,7 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                     jumpTo(() => {
                       setActiveCourseId("mikro-1");
                       setActiveTab("exam");
-                    })
+                    }, true)
                   }
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)]"
                 >

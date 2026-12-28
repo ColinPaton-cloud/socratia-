@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Info, RotateCcw } from "lucide-react";
+import { BookOpen, Info, RotateCcw } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
@@ -16,7 +16,14 @@ import { PracticeLabView } from "@/components/lab/PracticeLabView";
 import { ExamCheckView } from "@/components/exam/ExamCheckView";
 
 export default function HomePage() {
-  const { locale, activeTab, focusMode, resetDemoData } = useLearning();
+  const {
+    locale,
+    localizedCourses,
+    activeTab,
+    focusMode,
+    loadDemoCourses,
+    clearWorkspace,
+  } = useLearning();
   const [archOpen, setArchOpen] = useState(false);
 
   return (
@@ -71,14 +78,33 @@ export default function HomePage() {
                   {pick(locale, "Architecture & Tour", "Architektur & Tour")}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => void resetDemoData()}
-                className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>{pick(locale, "Reset Demo", "Demo zurücksetzen")}</span>
-              </button>
+              {localizedCourses.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={loadDemoCourses}
+                  className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+                >
+                  <BookOpen className="h-3 w-3 text-[var(--accent)]" />
+                  <span>
+                    {pick(
+                      locale,
+                      "Load Example Courses",
+                      "Beispielkurse laden"
+                    )}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void clearWorkspace()}
+                  className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>
+                    {pick(locale, "Clear Workspace", "Arbeitsbereich leeren")}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </footer>

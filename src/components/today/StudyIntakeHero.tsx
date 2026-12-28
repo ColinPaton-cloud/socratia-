@@ -273,8 +273,8 @@ export function StudyIntakeHero({
                 onChange={(e) => setTopicInput(e.target.value)}
                 placeholder={pick(
                   locale,
-                  "e.g. Tax incidence & Harberger triangle, Competition law, Linear Algebra…",
-                  "z. B. Steuerinzidenz & Harberger-Dreieck, Kartellverbot, Lineare Algebra …"
+                  "e.g. Cellular respiration, Linear Algebra, Contract law, Python recursion…",
+                  "z. B. Zellatmung, Lineare Algebra, Vertragsrecht, Python-Rekursion …"
                 )}
                 aria-label={pick(
                   locale,

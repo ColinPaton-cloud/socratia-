@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { MotionConfig } from "framer-motion";
 import {
+  createEmptyLearningState,
   createSeedLearningState,
   getLocalizedCard,
   getLocalizedConceptTitle,
@@ -127,7 +128,7 @@ interface LearningContextValue {
   setFocusMode: (val: boolean) => void;
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: (open: boolean) => void;
-  activeCourse: Course;
+  activeCourse: Course | null;
   setActiveCourseId: (courseId: string) => void;
   highlightedPassageId: string | null;
   scrollToPassage: (passageId: string, courseId?: string) => void;
@@ -174,6 +175,8 @@ interface LearningContextValue {
   togglePauseStudySession: () => void;
   endStudySession: () => void;
   // Utility
+  loadDemoCourses: () => void;
+  clearWorkspace: () => Promise<void>;
   resetDemoData: () => Promise<void>;
 }
 
@@ -181,7 +184,7 @@ const LearningContext = createContext<LearningContextValue | null>(null);
 
 export function LearningProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedLearningState>(() =>
-    createSeedLearningState()
+    createEmptyLearningState()
   );
   const [hydrated, setHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<NavigationTab>("today");
@@ -206,14 +209,29 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     learningRepository
       .loadState()
       .then((loaded) => {
-        if (!cancelled && loaded && loaded.courses?.length > 0) {
-          const needsV2ThemeUpgrade = (loaded.version ?? 1) < 2;
-          setState({
-            ...loaded,
-            version: 2,
-            theme: needsV2ThemeUpgrade ? "dark" : loaded.theme,
-            locale: loaded.locale === "de" ? "de" : "en",
-          });
+        if (!cancelled && loaded) {
+          const isLegacyUntouchedDemo =
+            (loaded.version ?? 1) < 3 &&
+            (loaded.courses?.length ?? 0) > 0 &&
+            loaded.courses.every((c) => c.isDemo) &&
+            (loaded.examAttempts?.length ?? 0) === 0;
+
+          if (isLegacyUntouchedDemo) {
+            const clean = createEmptyLearningState();
+            setState({
+              ...clean,
+              theme: loaded.theme ?? "dark",
+              locale: loaded.locale === "de" ? "de" : "en",
+            });
+          } else {
+            const needsV2ThemeUpgrade = (loaded.version ?? 1) < 2;
+            setState({
+              ...loaded,
+              version: 3,
+              theme: needsV2ThemeUpgrade ? "dark" : loaded.theme,
+              locale: loaded.locale === "de" ? "de" : "en",
+            });
+          }
         }
       })
       .finally(() => {
@@ -333,10 +351,11 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, [state.bktStates, locale]);
 
-  const activeCourse = useMemo(() => {
+  const activeCourse = useMemo<Course | null>(() => {
     return (
       localizedCourses.find((c) => c.id === state.activeCourseId) ??
-      localizedCourses[0]
+      localizedCourses[0] ??
+      null
     );
   }, [localizedCourses, state.activeCourseId]);
 
@@ -528,7 +547,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const deleteCourse = useCallback((courseId: string) => {
     setState((prev) => {
       const target = prev.courses.find((c) => c.id === courseId);
-      if (!target || target.isDemo || prev.courses.length <= 1) return prev;
+      if (!target) return prev;
       const remaining = prev.courses.filter((c) => c.id !== courseId);
       const nextBkt = { ...prev.bktStates };
       for (const concept of target.concepts) {
@@ -542,7 +561,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         bktStates: nextBkt,
         activeCourseId:
           prev.activeCourseId === courseId
-            ? remaining[0].id
+            ? (remaining[0]?.id ?? "")
             : prev.activeCourseId,
       };
     });
@@ -722,11 +741,36 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     setCustomStudyPhases(null);
   }, []);
 
-  const resetDemoData = useCallback(async () => {
-    await learningRepository.resetState();
-    setState(createSeedLearningState());
-    setStudySession(null);
+  const loadDemoCourses = useCallback(() => {
+    const seed = createSeedLearningState();
+    setState((prev) => {
+      const existingIds = new Set(prev.courses.map((c) => c.id));
+      const newCourses = seed.courses.filter((c) => !existingIds.has(c.id));
+      const existingCardIds = new Set(prev.cards.map((c) => c.id));
+      const newCards = seed.cards.filter((c) => !existingCardIds.has(c.id));
+      return {
+        ...prev,
+        version: 3,
+        courses: [...prev.courses, ...newCourses],
+        cards: [...prev.cards, ...newCards],
+        bktStates: { ...seed.bktStates, ...prev.bktStates },
+        activeCourseId: prev.activeCourseId || seed.activeCourseId,
+      };
+    });
   }, []);
+
+  const clearWorkspace = useCallback(async () => {
+    await learningRepository.resetState();
+    setState((prev) => ({
+      ...createEmptyLearningState(),
+      theme: prev.theme,
+      locale: prev.locale,
+    }));
+    setStudySession(null);
+    setCustomStudyPhases(null);
+  }, []);
+
+  const resetDemoData = clearWorkspace;
 
   const value: LearningContextValue = {
     hydrated,
@@ -767,6 +811,8 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     jumpToStudyPhase,
     togglePauseStudySession,
     endStudySession,
+    loadDemoCourses,
+    clearWorkspace,
     resetDemoData,
   };
 

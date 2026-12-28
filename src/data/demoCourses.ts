@@ -843,6 +843,23 @@ Bei sogenannten **Kernbeschränkungen** (Hardcore-Kartelle wie Preis-, Quoten- o
  * Builds the initial seeded application state (Courses, FSRS cards with due review cards
  * across multiple concepts so Interleaving works out of the box, and varied BKT states).
  */
+export function createEmptyLearningState(): PersistedLearningState {
+  return {
+    version: 3,
+    courses: [],
+    cards: [],
+    bktStates: {},
+    examAttempts: [],
+    fsrsSettings: {
+      desiredRetention: 0.9,
+      easyDays: [0], // Sunday default Easy Day
+    },
+    activeCourseId: "",
+    theme: "dark",
+    locale: "en",
+  };
+}
+
 export function createSeedLearningState(): PersistedLearningState {
   const now = new Date();
   const pastOneHour = new Date(now.getTime() - 60 * 60 * 1000);

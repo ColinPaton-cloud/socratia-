@@ -21,8 +21,12 @@ export function ScriptUploadModal({
 }: ScriptUploadModalProps) {
   const { locale, localizedCourses, activeCourse, addCourse, appendToCourse } =
     useLearning();
-  const [uploadMode, setUploadMode] = useState<"new" | "append">(initialMode);
-  const [targetCourseId, setTargetCourseId] = useState<string>(activeCourse.id);
+  const [uploadMode, setUploadMode] = useState<"new" | "append">(
+    localizedCourses.length === 0 ? "new" : initialMode
+  );
+  const [targetCourseId, setTargetCourseId] = useState<string>(
+    activeCourse?.id ?? ""
+  );
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [profile, setProfile] = useState<CourseProfile>("quantitative");
@@ -36,11 +40,11 @@ export function ScriptUploadModal({
 
   useEffect(() => {
     if (open) {
-      setUploadMode(initialMode);
-      setTargetCourseId(activeCourse.id);
+      setUploadMode(localizedCourses.length === 0 ? "new" : initialMode);
+      setTargetCourseId(activeCourse?.id ?? "");
       setError(null);
     }
-  }, [open, initialMode, activeCourse.id]);
+  }, [open, initialMode, activeCourse?.id, localizedCourses.length]);
 
   const resetForm = () => {
     setTitle("");
@@ -227,8 +231,9 @@ export function ScriptUploadModal({
               </button>
               <button
                 type="button"
+                disabled={localizedCourses.length === 0}
                 onClick={() => setUploadMode("append")}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   uploadMode === "append"
                     ? "border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookOpen,
   FileText,
   PanelRightClose,
   PanelRightOpen,
@@ -24,6 +25,7 @@ export function CoursesView() {
     activeCourse,
     setActiveCourseId,
     deleteCourse,
+    loadDemoCourses,
     highlightedPassageId,
   } = useLearning();
 
@@ -33,10 +35,14 @@ export function CoursesView() {
     "new"
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string>(
-    activeCourse.tasks[0]?.id ?? ""
+    activeCourse?.tasks[0]?.id ?? ""
   );
 
   useEffect(() => {
+    if (!activeCourse) {
+      setSelectedTaskId("");
+      return;
+    }
     if (!activeCourse.tasks.some((t) => t.id === selectedTaskId)) {
       setSelectedTaskId(activeCourse.tasks[0]?.id ?? "");
     }
@@ -51,7 +57,60 @@ export function CoursesView() {
       }
     }, 90);
     return () => window.clearTimeout(timer);
-  }, [highlightedPassageId, activeCourse.id]);
+  }, [highlightedPassageId, activeCourse?.id]);
+
+  if (!activeCourse) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <section className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center sm:p-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+            {pick(locale, "02 · Courses & Scripts", "02 · Kurse & Skripte")}
+          </p>
+          <h1 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
+            {pick(locale, "No scripts imported yet", "Noch keine Skripte importiert")}
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-[48ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+            {pick(
+              locale,
+              "Upload your own lecture PDFs, Markdown, or notes to read side-by-side with the Socratic Tutor, inline recall cards, and structure views.",
+              "Lade deine eigenen Vorlesungs-PDFs, Markdown-Skripte oder Notizen hoch — mit Sokratischem Tutor, Inline-Abrufkarten und Struktur-Blick direkt daneben."
+            )}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setUploadInitialMode("new");
+                setUploadOpen(true);
+              }}
+              className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>
+                {pick(locale, "Import Your First Script", "Erstes Skript importieren")}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={loadDemoCourses}
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>
+                {pick(locale, "Load Example Courses", "Beispielkurse laden")}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <ScriptUploadModal
+          open={uploadOpen}
+          initialMode="new"
+          onClose={() => setUploadOpen(false)}
+        />
+      </div>
+    );
+  }
 
   const activeTask =
     activeCourse.tasks.find((t) => t.id === selectedTaskId) ??
@@ -105,21 +164,19 @@ export function CoursesView() {
                         )}
                   </div>
                 </button>
-                {!course.isDemo && (
-                  <button
-                    type="button"
-                    title={pick(locale, "Remove custom topic", "Eigenes Thema entfernen")}
-                    aria-label={pick(
-                      locale,
-                      `Remove ${course.title}`,
-                      `${course.title} entfernen`
-                    )}
-                    onClick={() => deleteCourse(course.id)}
-                    className="mr-2 rounded-[4px] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  title={pick(locale, "Remove course", "Kurs entfernen")}
+                  aria-label={pick(
+                    locale,
+                    `Remove ${course.title}`,
+                    `${course.title} entfernen`
+                  )}
+                  onClick={() => deleteCourse(course.id)}
+                  className="mr-2 rounded-[4px] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             );
           })}
