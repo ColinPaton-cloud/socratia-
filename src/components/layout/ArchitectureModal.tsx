@@ -195,16 +195,16 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                   <span>
                     {pick(
                       locale,
-                      "Inspectable BKT & No-AI Exam",
-                      "Inspektierbares BKT & No-AI Check"
+                      "Inspectable BKT, Reversible Fading & No-AI Exam",
+                      "Inspektierbares BKT, Reversibles Fading & No-AI"
                     )}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {pick(
                     locale,
-                    "P(known) drives adaptive scaffolding (Worked Example → Completion → Transfer) and updates exclusively on unassisted first attempts.",
-                    "P(known) steuert adaptives Scaffolding (Worked Example → Completion → Transfer) und aktualisiert sich ausschließlich durch unassistierte Erstversuche."
+                    "P(known) drives adaptive scaffolding (Worked Example → Completion → Transfer), steps back on foundational errors, and verifies all 5 Socratic stress tests (44/44 Vitest).",
+                    "P(known) steuert adaptives Scaffolding, schaltet bei Grundlagenfehlern reversibel zurück und besteht den 5-Punkte-Sokratik-Stresstest (44/44 Vitest)."
                   )}
                 </p>
               </div>

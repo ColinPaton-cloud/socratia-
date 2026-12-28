@@ -2,7 +2,7 @@
 
 > **Deterministic learning science governs the AI — never the other way around.**
 
-**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Provider-Agnostic LLM (Gemini / Ollama / OpenAI-Compatible) · **Tests:** 36/36 Vitest passing
+**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Provider-Agnostic LLM (Gemini / Ollama / OpenAI-Compatible) · **Tests:** 44/44 Vitest passing (incl. 5-Point Socratic Stress Test)
 
 **Socratia** turns university lecture scripts (PDF, Markdown & LaTeX) into a calm, split-attention-free active learning environment. Unlike generic AI chatbots that do the thinking for students, Socratia enforces every pedagogical guardrail, citation contract, and cognitive learning model **deterministically in TypeScript (`src/lib/`) outside the LLM**.
 
@@ -63,7 +63,7 @@ flowchart TB
 - **UI & Motion:** Tailwind CSS v4, Framer Motion (`SPRING_UI` / `SPRING_GESTURE`), KaTeX, Lucide Icons
 - **Learning Science & Parsing:** `ts-fsrs`, `zod`, `unpdf`
 - **AI & Public Hardening:** Provider-agnostic adapter (`src/lib/llmProvider.ts`: `@google/genai`, local **Ollama**, or any **OpenAI-compatible / custom LoRA** endpoint + deterministic Demo Fallback), sliding-window IP rate limiting, HTTP security headers
-- **Persistence & Testing:** IndexedDB (with LocalStorage fallback behind `LearningRepository`), Vitest (**36 automated unit tests**)
+- **Persistence & Testing:** IndexedDB (with LocalStorage fallback behind `LearningRepository`), Vitest (**44 automated unit & 5-point Socratic stress tests**)
 
 ---
 
@@ -99,7 +99,7 @@ Socratia runs with **zero vendor lock-in** — configure one option in `.env.loc
 ### Verification Commands
 
 ```bash
-npm test          # 36 automated Vitest unit tests
+npm test          # 44 automated Vitest unit & 5-point Socratic stress tests
 npm run typecheck # Strict TypeScript check (tsc --noEmit)
 npm run build     # Production Next.js build
 ```

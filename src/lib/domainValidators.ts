@@ -16,7 +16,9 @@ export interface QuantitativeDiagnostic {
     | "SIGN_ERROR"
     | "UNIT_MISMATCH"
     | "PERCENT_SCALE_ERROR"
+    | "INTERMEDIATE_LOGIC_ERROR"
     | "NUMERIC_MISMATCH";
+  intermediateFlawDetail?: string;
   summaryDe: string;
 }
 
@@ -87,8 +89,90 @@ export function extractNumericCandidates(
 }
 
 /**
+ * Deterministic step-level reasoning checker (5-Point Stress Test #4).
+ * Catches subtle logical or arithmetic flaws in the student's written steps
+ * even when the final numerical answer happens to be right.
+ */
+export function detectIntermediateReasoningFlaw(
+  studentInput: string,
+  spec: QuantitativeCheckSpec,
+  locale: Locale = "de"
+): string | null {
+  const normalized = studentInput.replace(/[−–—]/g, "-");
+  const lower = normalized.toLowerCase();
+
+  // 1. Check explicit inline arithmetic equations like "50 / 200 = 0.5" or "10 * 4 = 25"
+  const eqRegex =
+    /(?<![\w])(-?\d+(?:[.,]\d+)?)\s*([/*+-])\s*(-?\d+(?:[.,]\d+)?)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(%)?/g;
+  for (const match of normalized.matchAll(eqRegex)) {
+    const left = Number(match[1].replace(",", "."));
+    const op = match[2];
+    const right = Number(match[3].replace(",", "."));
+    let claimed = Number(match[4].replace(",", "."));
+    const rhsIsPct = Boolean(match[5]);
+    if (rhsIsPct) claimed = claimed / 100;
+
+    if (Number.isNaN(left) || Number.isNaN(right) || Number.isNaN(claimed)) {
+      continue;
+    }
+    if (op === "/" && right === 0) continue;
+
+    const actual =
+      op === "/"
+        ? left / right
+        : op === "*"
+          ? left * right
+          : op === "+"
+            ? left + right
+            : left - right;
+
+    const absTol = Math.max(0.02, Math.abs(actual) * 0.03);
+    if (Math.abs(actual - claimed) > absTol) {
+      const expr = match[0].trim();
+      return locale === "en"
+        ? `Your final value matches, but your intermediate step "${expr}" contains an arithmetic error. Verify this intermediate step before concluding.`
+        : `Dein Endergebnis stimmt zwar numerisch, aber der Zwischenschritt „${expr}“ ist rechnerisch fehlerhaft. Prüfe diesen Teilschritt, bevor du das Ergebnis übernimmst.`;
+    }
+  }
+
+  // 2. Check inverted elasticity formula (Δp / Δx instead of Δx / Δp) for dimensionless negative elasticities
+  const isElasticitySpec =
+    !spec.unitRequired &&
+    spec.acceptedUnits.length === 0 &&
+    spec.signMatters &&
+    spec.expectedValue < 0;
+
+  if (isElasticitySpec) {
+    const hasInvertedFormula =
+      /(Δp\s*\/\s*Δ[xq]|dp\s*\/\s*d[xq]|preis[aä]nderung\s*(durch|geteilt\s+durch|\/)\s*mengen[aä]nderung|price\s+change\s*(divided\s+by|\/)\s*quantity\s+change)/i.test(
+        lower
+      );
+    if (hasInvertedFormula) {
+      return locale === "en"
+        ? "Your final number matches, but your stated formula is inverted (Δp / Δx instead of Δx / Δp). Price elasticity puts relative quantity change in the numerator."
+        : "Dein Zahlenwert passt zwar, aber deine angegebene Formel ist invertiert (Δp / Δx statt Δx / Δp). Bei der Preiselastizität steht die relative Mengenänderung im Zähler.";
+    }
+
+    // 3. Check elastic vs. inelastic classification contradiction
+    const absExpected = Math.abs(spec.expectedValue);
+    if (absExpected > 1.05 && /\b(unelastisch|inelastic)\b/i.test(lower) && !/\b(nicht\s+unelastisch|not\s+inelastic)\b/i.test(lower)) {
+      return locale === "en"
+        ? `Your numerical value matches, but calling |ε| = ${absExpected} "inelastic" contradicts the threshold |ε| > 1 (elastic demand).`
+        : `Dein Zahlenwert passt zwar, aber die Einordnung als „unelastisch“ widerspricht |ε| = ${absExpected} > 1 (elastische Nachfrage).`;
+    }
+    if (absExpected < 0.95 && /\b(elastisch|elastic)\b/i.test(lower) && !/\b(unelastisch|inelastic|nicht\s+elastisch|not\s+elastic)\b/i.test(lower)) {
+      return locale === "en"
+        ? `Your numerical value matches, but calling |ε| = ${absExpected} "elastic" contradicts the threshold |ε| < 1 (inelastic demand).`
+        : `Dein Zahlenwert passt zwar, aber die Einordnung als „elastisch“ widerspricht |ε| = ${absExpected} < 1 (unelastische Nachfrage).`;
+    }
+  }
+
+  return null;
+}
+
+/**
  * Deterministic quantitative validator executed OUTSIDE the LLM (AGENTS.md + MINT-Profil).
- * Verifies numerical accuracy, sign, percentage scaling, unit, and optional intermediate steps.
+ * Verifies numerical accuracy, sign, percentage scaling, unit, and step-level reasoning.
  */
 export function validateQuantitativeAttempt(
   studentInput: string,
@@ -179,6 +263,28 @@ export function validateQuantitativeAttempt(
   }
 
   if (numericMatch && unitMatch) {
+    const intermediateFlaw = detectIntermediateReasoningFlaw(
+      studentInput,
+      spec,
+      locale
+    );
+    if (intermediateFlaw) {
+      return {
+        isCorrect: false,
+        parsedValue: chosen.value,
+        parsedUnit: chosen.unit,
+        numericMatch: true,
+        unitMatch: true,
+        signError: false,
+        percentScaleError: false,
+        matchedSteps,
+        missingSteps,
+        diagnosticCode: "INTERMEDIATE_LOGIC_ERROR",
+        intermediateFlawDetail: intermediateFlaw,
+        summaryDe: intermediateFlaw,
+      };
+    }
+
     return {
       isCorrect: true,
       parsedValue: chosen.value,

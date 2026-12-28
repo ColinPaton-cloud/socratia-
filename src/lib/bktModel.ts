@@ -175,6 +175,79 @@ export function selectScaffoldingMode(pKnown: number): ScaffoldingMode {
   return "transfer";
 }
 
+export interface ReversibleFadingDecision {
+  shouldStepBack: boolean;
+  recommendedMode: ScaffoldingMode;
+  reasonCode: "FOUNDATIONAL_ERROR" | "REPEATED_MISSES" | "STAY";
+  explanation: string;
+}
+
+/**
+ * Reversible Fading (Anti-Expertise-Reversal Safety Net):
+ * If an error in Completion or Free Transfer reveals a foundational gap
+ * (sign error, intermediate logical flaw, scaling confusion, or >= 2 misses),
+ * deterministically recommends stepping back one scaffolding stage to close the gap.
+ */
+export function evaluateReversibleFading(params: {
+  currentMode: ScaffoldingMode;
+  diagnosticCode?: string;
+  consecutiveErrors: number;
+  locale?: Locale;
+}): ReversibleFadingDecision {
+  const { currentMode, diagnosticCode, consecutiveErrors, locale = "de" } =
+    params;
+
+  if (currentMode === "worked_example") {
+    return {
+      shouldStepBack: false,
+      recommendedMode: "worked_example",
+      reasonCode: "STAY",
+      explanation: "",
+    };
+  }
+
+  const foundationalCodes = new Set([
+    "SIGN_ERROR",
+    "INTERMEDIATE_LOGIC_ERROR",
+    "PERCENT_SCALE_ERROR",
+  ]);
+  const isFoundational = Boolean(
+    diagnosticCode && foundationalCodes.has(diagnosticCode)
+  );
+  const isRepeated = consecutiveErrors >= 2;
+
+  if (!isFoundational && !isRepeated) {
+    return {
+      shouldStepBack: false,
+      recommendedMode: currentMode,
+      reasonCode: "STAY",
+      explanation: "",
+    };
+  }
+
+  const targetMode: ScaffoldingMode =
+    currentMode === "transfer" ? "completion" : "worked_example";
+
+  const targetLabel =
+    targetMode === "completion"
+      ? locale === "en"
+        ? "Stage B (Completion Problem)"
+        : "Stufe B (Lücken-Übung)"
+      : locale === "en"
+        ? "Stage A (Worked Example)"
+        : "Stufe A (Worked Example)";
+
+  return {
+    shouldStepBack: true,
+    recommendedMode: targetMode,
+    reasonCode: isFoundational ? "FOUNDATIONAL_ERROR" : "REPEATED_MISSES",
+    explanation:
+      locale === "en"
+        ? `Reversible Fading: A foundational reasoning gap (${diagnosticCode ?? "repeated misses"}) was detected. Step back one stage to ${targetLabel} to lock in the underlying step.`
+        : `Reversibles Fading: Der Fehler deutet auf eine Grundlagenlücke hin (${diagnosticCode ?? "mehrere Fehlversuche"}). Schalte eine Stufe zurück zu ${targetLabel}, um den Zwischenschritt sauber zu schließen.`,
+  };
+}
+
 export function getScaffoldingModeLabel(
   mode: ScaffoldingMode,
   locale: Locale = "de"

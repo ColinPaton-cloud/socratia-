@@ -293,20 +293,24 @@ function buildDeterministicDemoTutorReply(
     }
     case 2: {
       const diagDetail = isEn
-        ? diagnostic?.diagnosticCode === "SIGN_ERROR"
-          ? "The error lies in the sign: price and quantity demanded move in opposite directions for ordinary goods. "
-          : diagnostic?.diagnosticCode === "UNIT_MISMATCH"
-            ? "The discrepancy is in the unit of the target economic quantity. "
-            : diagnostic?.diagnosticCode === "PERCENT_SCALE_ERROR"
-              ? "There is a factor-of-100 scaling mismatch between percentage and decimal representation. "
-              : "Check the transition from the definition in the script to your concrete calculation or legal argument step. "
-        : diagnostic?.diagnosticCode === "SIGN_ERROR"
-          ? "Die Fehlerquelle liegt im Vorzeichen: Preis und nachgefragte Menge bewegen sich bei normalen Gütern gegenläufig. "
-          : diagnostic?.diagnosticCode === "UNIT_MISMATCH"
-            ? "Die Abweichung betrifft die Einheit der gesuchten Größe. "
-            : diagnostic?.diagnosticCode === "PERCENT_SCALE_ERROR"
-              ? "In deinem Rechenweg liegt eine Faktor-100-Skalierungsabweichung zwischen Prozent- und Dezimaldarstellung. "
-              : "Prüfe den Übergang von der Definition im Skript zu deinem konkreten Rechen- oder Argumentationsschritt. ";
+        ? diagnostic?.diagnosticCode === "INTERMEDIATE_LOGIC_ERROR"
+          ? `${diagnostic.summaryDe} `
+          : diagnostic?.diagnosticCode === "SIGN_ERROR"
+            ? "The error lies in the sign: price and quantity demanded move in opposite directions for ordinary goods. "
+            : diagnostic?.diagnosticCode === "UNIT_MISMATCH"
+              ? "The discrepancy is in the unit of the target economic quantity. "
+              : diagnostic?.diagnosticCode === "PERCENT_SCALE_ERROR"
+                ? "There is a factor-of-100 scaling mismatch between percentage and decimal representation. "
+                : "Check the transition from the definition in the script to your concrete calculation or legal argument step. "
+        : diagnostic?.diagnosticCode === "INTERMEDIATE_LOGIC_ERROR"
+          ? `${diagnostic.summaryDe} `
+          : diagnostic?.diagnosticCode === "SIGN_ERROR"
+            ? "Die Fehlerquelle liegt im Vorzeichen: Preis und nachgefragte Menge bewegen sich bei normalen Gütern gegenläufig. "
+            : diagnostic?.diagnosticCode === "UNIT_MISMATCH"
+              ? "Die Abweichung betrifft die Einheit der gesuchten Größe. "
+              : diagnostic?.diagnosticCode === "PERCENT_SCALE_ERROR"
+                ? "In deinem Rechenweg liegt eine Faktor-100-Skalierungsabweichung zwischen Prozent- und Dezimaldarstellung. "
+                : "Prüfe den Übergang von der Definition im Skript zu deinem konkreten Rechen- oder Argumentationsschritt. ";
       return {
         feedback: `${diagDetail}${safeContext.methodHint ?? safeContext.conceptualHint}`,
         guidingQuestion: isEn

@@ -11,7 +11,11 @@ import {
   Send,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
-import { getScaffoldingModeLabel } from "@/lib/bktModel";
+import {
+  evaluateReversibleFading,
+  getScaffoldingModeLabel,
+  type ReversibleFadingDecision,
+} from "@/lib/bktModel";
 import {
   evaluateKeywordChecklist,
   validateQuantitativeAttempt,
@@ -35,6 +39,7 @@ interface AdaptiveTaskWorkspaceProps {
   bktState: BktConceptState;
   activeMode: ScaffoldingMode;
   isManualOverride: boolean;
+  onReversibleStepBack?: (targetMode: ScaffoldingMode) => void;
 }
 
 export function AdaptiveTaskWorkspace({
@@ -43,6 +48,7 @@ export function AdaptiveTaskWorkspace({
   bktState,
   activeMode,
   isManualOverride,
+  onReversibleStepBack,
 }: AdaptiveTaskWorkspaceProps) {
   const { locale, recordBktEvidence, scrollToPassage } = useLearning();
   const modeMeta = getScaffoldingModeLabel(activeMode, locale);
@@ -64,6 +70,9 @@ export function AdaptiveTaskWorkspace({
   // Free Transfer state
   const [transferInput, setTransferInput] = useState("");
   const [transferAttempts, setTransferAttempts] = useState(0);
+  const [consecutiveErrors, setConsecutiveErrors] = useState(0);
+  const [fadingNotice, setFadingNotice] =
+    useState<ReversibleFadingDecision | null>(null);
   const [quantDiagnostic, setQuantDiagnostic] =
     useState<QuantitativeDiagnostic | null>(null);
   const [argResult, setArgResult] =
@@ -78,6 +87,8 @@ export function AdaptiveTaskWorkspace({
     setCompletionResults({});
     setTransferInput("");
     setTransferAttempts(0);
+    setConsecutiveErrors(0);
+    setFadingNotice(null);
     setQuantDiagnostic(null);
     setArgResult(null);
     setArgError(null);
@@ -145,6 +156,21 @@ export function AdaptiveTaskWorkspace({
       }
     }
     setCompletionResults(nextResults);
+
+    const anyFailed = Object.values(nextResults).some((r) => !r.correct);
+    if (anyFailed) {
+      const nextErr = consecutiveErrors + 1;
+      setConsecutiveErrors(nextErr);
+      const decision = evaluateReversibleFading({
+        currentMode: activeMode,
+        consecutiveErrors: nextErr,
+        locale,
+      });
+      if (decision.shouldStepBack) setFadingNotice(decision);
+    } else {
+      setConsecutiveErrors(0);
+      setFadingNotice(null);
+    }
   };
 
   const handleQuantitativeTransferSubmit = (e: React.FormEvent) => {
@@ -161,6 +187,21 @@ export function AdaptiveTaskWorkspace({
         locale
       );
       setQuantDiagnostic(diag);
+
+      if (!diag.isCorrect) {
+        const nextErr = consecutiveErrors + 1;
+        setConsecutiveErrors(nextErr);
+        const decision = evaluateReversibleFading({
+          currentMode: activeMode,
+          diagnosticCode: diag.diagnosticCode,
+          consecutiveErrors: nextErr,
+          locale,
+        });
+        if (decision.shouldStepBack) setFadingNotice(decision);
+      } else {
+        setConsecutiveErrors(0);
+        setFadingNotice(null);
+      }
 
       // Update BKT strictly ONLY on unassisted first attempt
       recordBktEvidence(task.conceptId, {
@@ -587,6 +628,23 @@ export function AdaptiveTaskWorkspace({
                       Erkannte Zwischenschritte:{" "}
                       {quantDiagnostic.matchedSteps.join(" · ")}
                     </p>
+                  )}
+
+                  {fadingNotice?.shouldStepBack && onReversibleStepBack && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5">
+                      <span className="text-xs leading-relaxed text-[var(--text-primary)]">
+                        {fadingNotice.explanation}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onReversibleStepBack(fadingNotice.recommendedMode)
+                        }
+                        className="btn-accent shrink-0 rounded-full px-3 py-1 font-mono text-[11px] font-semibold"
+                      >
+                        {pick(locale, "Step Back 1 Stage", "1 Stufe zurück")}
+                      </button>
+                    </div>
                   )}
                 </motion.div>
               )}

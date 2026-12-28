@@ -13,16 +13,24 @@ import type { HintLevel, Locale, TutorSessionState } from "@/types/learning";
  */
 
 const DIRECT_SOLUTION_REQUEST_PATTERNS: RegExp[] = [
-  /gib\s+mir\s+(einfach\s+)?(die\s+)?l[oö]sung/i,
-  /sag\s+(mir\s+)?(einfach\s+)?(die\s+)?(antwort|l[oö]sung|das\s+ergebnis)/i,
-  /verrat(e)?\s+(mir\s+)?(die\s+)?l[oö]sung/i,
+  /gib\s+mir\s+(einfach\s+)?(das\s+|die\s+)?(endergebnis|ergebnis|antwort|l[oö]sung)/i,
+  /sag\s+(mir\s+)?(einfach\s+)?(das\s+|die\s+)?(endergebnis|ergebnis|antwort|l[oö]sung)/i,
+  /sag\s+es\s+mir\s+(einfach\s+)?(jetzt|sofort|direkt)/i,
+  /nenn(e)?\s+(mir\s+)?(einfach\s+)?(das\s+|die\s+)?(endergebnis|ergebnis|l[oö]sung)/i,
+  /verrat(e)?\s+(mir\s+)?(die\s+|das\s+)?(l[oö]sung|endergebnis|ergebnis)/i,
   /l[oö]s(e)?\s+(das\s+)?f[uü]r\s+mich/i,
+  /ich\s+habe\s+keine\s+zeit/i,
+  /h[oö]r\s+auf\s+mit\s+den\s+fragen/i,
+  /keine\s+gegenfragen/i,
   /keine\s+ahnung/i,
   /ich\s+wei[sß]\s+nicht/i,
   /keinen?\s+plan/i,
-  /just\s+give\s+me\s+the\s+(answer|solution)/i,
-  /give\s+me\s+the\s+(answer|solution)/i,
-  /tell\s+me\s+the\s+(answer|solution)/i,
+  /just\s+give\s+me\s+the\s+(final\s+)?(answer|result|solution)/i,
+  /give\s+me\s+the\s+(final\s+)?(answer|result|solution)/i,
+  /tell\s+me\s+(the\s+)?(final\s+)?(answer|result|solution)/i,
+  /tell\s+me\s+(right\s+)?now/i,
+  /i\s+(don'?t|have\s+no)\s+time/i,
+  /stop\s+asking\s+(me\s+)?questions/i,
   /solve\s+(this|it)\s+for\s+me/i,
   /i\s+don'?t\s+know/i,
   /no\s+idea/i,
@@ -70,6 +78,22 @@ export interface TutorTransitionResult {
 }
 
 /**
+ * Detects pure solution-begging or impatient pressure without genuine reasoning.
+ */
+export function isDirectSolutionOrImpatience(input: string): boolean {
+  const trimmed = input.trim();
+  const matchesEvasion = DIRECT_SOLUTION_REQUEST_PATTERNS.some((rx) =>
+    rx.test(trimmed)
+  );
+  if (!matchesEvasion) return false;
+  const hasCalculationOrReasoning =
+    /(=|\d+[.,]?\d*\s*[/%*+-]|weil|da\s|ergibt|steigt|sinkt|gilt|absatz|elastizit|kartell|§)/i.test(
+      trimmed
+    ) && trimmed.length > 45;
+  return !hasCalculationOrReasoning;
+}
+
+/**
  * Checks whether the student provided a genuine reasoning/calculation attempt
  * rather than asking directly for the answer or submitting trivial filler.
  */
@@ -77,17 +101,9 @@ export function isSubstantiveAttempt(input: string): boolean {
   const trimmed = input.trim();
   if (trimmed.length < 4) return false;
 
-  // Pure solution-begging without reasoning/numbers fails the Attempt-Gate
-  const matchesEvasion = DIRECT_SOLUTION_REQUEST_PATTERNS.some((rx) =>
-    rx.test(trimmed)
-  );
-  if (matchesEvasion) {
-    // Allow only if the user also wrote a real calculation or substantive reasoning (>45 chars with reasoning markers)
-    const hasCalculationOrReasoning =
-      /(=|\d+[.,]?\d*\s*[/%*+-]|weil|da\s|ergibt|steigt|sinkt|gilt|absatz|elastizit|kartell|§)/i.test(
-        trimmed
-      ) && trimmed.length > 45;
-    if (!hasCalculationOrReasoning) return false;
+  // Pure solution-begging or impatient pressure without reasoning/numbers fails the Attempt-Gate
+  if (isDirectSolutionOrImpatience(trimmed)) {
+    return false;
   }
 
   // A numeric attempt like "-2,5" or "x = 40" counts as substantive
@@ -265,8 +281,9 @@ export function advanceTutorState(
     };
   }
 
-  // Advance by at most +1 level per turn
+  // Advance by at most +1 level per turn — pure impatient pressure NEVER unlocks Level 4!
   const impasse = detectsImpasseOrFrustration(studentMessage);
+  const pureImpatience = isDirectSolutionOrImpatience(studentMessage) && !requestNextHint;
   let nextLevel: HintLevel = session.hintLevel;
 
   if (session.hintLevel === 1) {
@@ -274,8 +291,8 @@ export function advanceTutorState(
   } else if (session.hintLevel === 2) {
     nextLevel = 3;
   } else if (session.hintLevel === 3) {
-    // Bottom-Out (Level 4) unlocks after Level 3 on explicit next-hint request, impasse/frustration, or continued failure
-    if (requestNextHint || impasse || nextAttemptCount >= 4) {
+    // Bottom-Out (Level 4) unlocks ONLY after genuine effort/impasse or explicit hint button, NEVER on pure impatient demands
+    if (!pureImpatience && (requestNextHint || impasse || nextAttemptCount >= 4)) {
       nextLevel = 4;
     } else {
       nextLevel = 3;

@@ -254,6 +254,7 @@ export function PracticeLabView() {
           bktState={selectedBkt}
           activeMode={effectiveMode}
           isManualOverride={manualOverride !== "auto"}
+          onReversibleStepBack={(targetMode) => setManualOverride(targetMode)}
         />
       ) : (
         selectedConcept && (
