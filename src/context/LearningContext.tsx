@@ -159,9 +159,16 @@ interface LearningContextValue {
   // BKT & Exam actions
   recordBktEvidence: (conceptId: string, event: BktEvidenceEvent) => void;
   recordExamAttempt: (attempt: Omit<ExamAttemptRecord, "id" | "timestamp">) => void;
-  // 25-min structured study session
+  // 25-min or tailored custom study session
   studySession: ActiveStudySession | null;
   startStudySession: () => void;
+  startCustomStudySession: (config: {
+    phases: StudySessionPhase[];
+    courseId?: string;
+    passageId?: string;
+    startTab?: NavigationTab;
+    labSubMode?: "scaffolding" | "feynman";
+  }) => void;
   advanceStudyPhase: () => void;
   jumpToStudyPhase: (index: number) => void;
   togglePauseStudySession: () => void;
@@ -189,6 +196,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const [studySession, setStudySession] = useState<ActiveStudySession | null>(
     null
   );
+  const [customStudyPhases, setCustomStudyPhases] = useState<
+    StudySessionPhase[] | null
+  >(null);
 
   // Hydrate once from IndexedDB / LocalStorage on mount
   useEffect(() => {
@@ -293,7 +303,10 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const studyPhases = useMemo(() => getStudySessionPhases(locale), [locale]);
+  const studyPhases = useMemo(
+    () => customStudyPhases ?? getStudySessionPhases(locale),
+    [customStudyPhases, locale]
+  );
 
   const localizedCourses = useMemo(
     () => state.courses.map((c) => getLocalizedCourse(c, locale)),
@@ -589,6 +602,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
 
   const startStudySession = useCallback(() => {
     const now = Date.now();
+    setCustomStudyPhases(null);
     setStudySession({
       active: true,
       startedAt: now,
@@ -600,40 +614,77 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     setActiveTab(STUDY_SESSION_PHASES[0].targetTab);
   }, []);
 
-  const jumpToStudyPhase = useCallback((index: number) => {
-    const safeIdx = Math.max(
-      0,
-      Math.min(STUDY_SESSION_PHASES.length - 1, index)
-    );
-    const phase = STUDY_SESSION_PHASES[safeIdx];
-    const now = Date.now();
-    setStudySession((prev) =>
-      prev
-        ? {
-            ...prev,
-            phaseIndex: safeIdx,
-            phaseStartedAt: now,
-            elapsedBeforePauseMs: 0,
-            paused: false,
-          }
-        : null
-    );
-    setActiveTab(phase.targetTab);
-    if (phase.id === "feynman") {
-      setActiveLabSubMode("feynman");
-    } else if (phase.id === "tutor") {
-      setActiveLabSubMode("scaffolding");
-    }
-  }, []);
+  const startCustomStudySession = useCallback(
+    (config: {
+      phases: StudySessionPhase[];
+      courseId?: string;
+      passageId?: string;
+      startTab?: NavigationTab;
+      labSubMode?: "scaffolding" | "feynman";
+    }) => {
+      const now = Date.now();
+      const safePhases =
+        config.phases.length > 0 ? config.phases : getStudySessionPhases(locale);
+      setCustomStudyPhases(safePhases);
+      setStudySession({
+        active: true,
+        startedAt: now,
+        phaseIndex: 0,
+        phaseStartedAt: now,
+        paused: false,
+        elapsedBeforePauseMs: 0,
+      });
+
+      if (config.courseId) {
+        setState((prev) => ({ ...prev, activeCourseId: config.courseId! }));
+      }
+      if (config.labSubMode) {
+        setActiveLabSubMode(config.labSubMode);
+      }
+      if (config.passageId && (config.startTab ?? "courses") === "courses") {
+        scrollToPassage(config.passageId, config.courseId);
+      } else {
+        setActiveTab(config.startTab ?? safePhases[0].targetTab);
+      }
+    },
+    [locale, scrollToPassage]
+  );
+
+  const jumpToStudyPhase = useCallback(
+    (index: number) => {
+      const safeIdx = Math.max(0, Math.min(studyPhases.length - 1, index));
+      const phase = studyPhases[safeIdx];
+      const now = Date.now();
+      setStudySession((prev) =>
+        prev
+          ? {
+              ...prev,
+              phaseIndex: safeIdx,
+              phaseStartedAt: now,
+              elapsedBeforePauseMs: 0,
+              paused: false,
+            }
+          : null
+      );
+      setActiveTab(phase.targetTab);
+      if (phase.id === "feynman") {
+        setActiveLabSubMode("feynman");
+      } else if (phase.id === "tutor") {
+        setActiveLabSubMode("scaffolding");
+      }
+    },
+    [studyPhases]
+  );
 
   const advanceStudyPhase = useCallback(() => {
     setStudySession((prev) => {
       if (!prev) return null;
       const nextIdx = prev.phaseIndex + 1;
-      if (nextIdx >= STUDY_SESSION_PHASES.length) {
+      if (nextIdx >= studyPhases.length) {
+        setCustomStudyPhases(null);
         return null;
       }
-      const nextPhase = STUDY_SESSION_PHASES[nextIdx];
+      const nextPhase = studyPhases[nextIdx];
       setActiveTab(nextPhase.targetTab);
       if (nextPhase.id === "feynman") setActiveLabSubMode("feynman");
       if (nextPhase.id === "tutor") setActiveLabSubMode("scaffolding");
@@ -645,7 +696,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         paused: false,
       };
     });
-  }, []);
+  }, [studyPhases]);
 
   const togglePauseStudySession = useCallback(() => {
     setStudySession((prev) => {
@@ -668,6 +719,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
 
   const endStudySession = useCallback(() => {
     setStudySession(null);
+    setCustomStudyPhases(null);
   }, []);
 
   const resetDemoData = useCallback(async () => {
@@ -710,6 +762,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     recordExamAttempt,
     studySession,
     startStudySession,
+    startCustomStudySession,
     advanceStudyPhase,
     jumpToStudyPhase,
     togglePauseStudySession,

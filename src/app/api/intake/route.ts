@@ -1,0 +1,159 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  generateStructuredJson,
+  isLlmConfigured,
+  resolveLlmConfig,
+  type LlmProviderMode,
+} from "@/lib/llmProvider";
+import {
+  checkRateLimit,
+  extractClientIp,
+  LLM_RATE_LIMIT,
+} from "@/lib/rateLimit";
+import {
+  buildDeterministicIntakeStep,
+  enforceIntakeContract,
+  MAX_INTAKE_QUESTIONS,
+  type IntakeCourseCatalogItem,
+  type IntakeMessage,
+} from "@/lib/studyIntake";
+
+export const maxDuration = 30;
+
+const IntakeRequestSchema = z.object({
+  topic: z.string().min(2).max(240),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().min(1).max(1500),
+      })
+    )
+    .max(12),
+  catalog: z.array(z.any()).max(20).optional().default([]),
+  locale: z.enum(["en", "de"]).optional().default("de"),
+  forcePlan: z.boolean().optional().default(false),
+});
+
+export async function POST(request: Request) {
+  try {
+    const ip = extractClientIp(request);
+    const rate = checkRateLimit(`llm:${ip}`, LLM_RATE_LIMIT);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Zu viele Anfragen in kurzer Zeit. Bitte warte kurz und versuche es erneut.",
+        },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json();
+    const parsed = IntakeRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Bitte gib zuerst ein Thema an, das du heute lernen möchtest." },
+        { status: 400 }
+      );
+    }
+
+    const { topic, messages, locale, forcePlan } = parsed.data;
+    const catalog = parsed.data.catalog as IntakeCourseCatalogItem[];
+    const userTurns = messages.filter((m) => m.role === "user").length;
+    const mustFinalize = forcePlan || userTurns > MAX_INTAKE_QUESTIONS;
+
+    if (rate.downgradeToDemo || !isLlmConfigured()) {
+      const response = buildDeterministicIntakeStep({
+        topic,
+        messages: messages as IntakeMessage[],
+        catalog,
+        locale,
+        forcePlan: mustFinalize,
+      });
+      return NextResponse.json({
+        ...response,
+        mode: "demo-fallback" as LlmProviderMode,
+        displayLabel: "Demo Fallback",
+      });
+    }
+
+    const cfg = resolveLlmConfig();
+    const isEn = locale === "en";
+
+    const systemInstruction = isEn
+      ? [
+          "You are Socratia's calm, evidence-based study session architect. Respond strictly in ENGLISH.",
+          "GOAL: Gather only the essential context from the student (1 concise question per turn, max 3 questions total) to design the optimal study session: (1) concrete goal & available time, (2) current prior knowledge / specific hurdle, (3) whether they have a script or want hands-on practice/exam check.",
+          "STRICT RULES:",
+          "- ANTI-SYCOPHANCY: Zero flattery ('Great topic!', 'Awesome!', 'Sounds great!'). Calm, concise, structured.",
+          "- If you need more context AND mustFinalize is false: set ready=false, ask ONE crisp question, give a 1-line rationale, and provide 2–3 short quickReplies.",
+          "- Once you have enough context OR mustFinalize is true: set ready=true and return a complete `plan` tailored to the student's time, level, and loaded courses.",
+          "- Only reference real course/passage IDs from `loadedCourses` in `matchedCourseId` / `matchedPassageId`, otherwise set them to null and `needsScriptUpload: true`.",
+          '- Output ONLY valid JSON matching: { "ready": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
+        ].join("\n")
+      : [
+          "Du bist Socratias ruhiger, evidenzbasierter Lernplanungs-Assistent. Antworte auf DEUTSCH.",
+          "ZIEL: Frage gezielt und knapp den wichtigsten Kontext vom Studierenden ab (genau 1 präzise Frage pro Schritt, insgesamt max. 3 Rückfragen), um die optimale Lerneinheit zu planen: (1) konkretes Ziel & verfügbare Zeit, (2) aktuelles Vorwissen / konkrete Hürde, (3) vorhandenes Skript vs. direkter Fokus auf Übung/Prüfungs-Check.",
+          "STRIKTE REGELN:",
+          "- ANTI-SYCOPHANCY: Keine Schmeicheleien ('Tolles Thema!', 'Super Wahl!', 'Großartig!'). Ruhig, sachlich, klar.",
+          "- Wenn noch wichtiger Kontext fehlt UND mustFinalize=false: setze ready=false, stelle genau EINE kurze Frage, gib eine knappe Begründung (`rationale`) und 2–3 kurze `quickReplies` als Klick-Vorschläge.",
+          "- Sobald genug Kontext vorliegt ODER mustFinalize=true: setze ready=true und erstelle einen vollständigen `plan` passend zu Zeit, Vorwissen und vorhandenen Kursen.",
+          "- Referenziere in `matchedCourseId` / `matchedPassageId` NUR echte IDs aus `loadedCourses`, sonst null und `needsScriptUpload: true`.",
+          '- Antworte AUSSCHLIESSLICH als valides JSON im exakten Schema: { "ready": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
+        ].join("\n");
+
+    const promptPayload = {
+      topic,
+      mustFinalize,
+      questionsAskedSoFar: messages.filter((m) => m.role === "assistant").length,
+      maxQuestions: MAX_INTAKE_QUESTIONS,
+      conversation: messages,
+      loadedCourses: catalog,
+    };
+
+    try {
+      const result = await generateStructuredJson({
+        systemInstruction,
+        prompt: `CONTEXT (JSON):\n${JSON.stringify(promptPayload)}`,
+        temperature: 0.25,
+      });
+
+      const contracted = enforceIntakeContract({
+        raw: result.parsed,
+        topic,
+        messages: messages as IntakeMessage[],
+        catalog,
+        locale,
+        forcePlan: mustFinalize,
+      });
+
+      return NextResponse.json({
+        ...contracted,
+        mode: result.provider,
+        displayLabel: cfg.displayLabel,
+      });
+    } catch (err) {
+      console.warn("[/api/intake] LLM fallback triggered:", err);
+      const fallback = buildDeterministicIntakeStep({
+        topic,
+        messages: messages as IntakeMessage[],
+        catalog,
+        locale,
+        forcePlan: mustFinalize,
+      });
+      return NextResponse.json({
+        ...fallback,
+        mode: "demo-fallback" as LlmProviderMode,
+        displayLabel: "Demo Fallback",
+      });
+    }
+  } catch (err) {
+    console.error("[/api/intake] error:", err);
+    return NextResponse.json(
+      { error: "Interner Fehler bei der Lernplanung." },
+      { status: 500 }
+    );
+  }
+}
