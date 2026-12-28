@@ -347,7 +347,10 @@ async function callOpenAiCompatibleJson(
       return content;
     } catch (err) {
       lastErr = err;
-      if (attempt === 2) throw err;
+      const isTimeout =
+        (err as { name?: string })?.name === "TimeoutError" ||
+        (err as { name?: string })?.name === "AbortError";
+      if (isTimeout || attempt === 2) throw err;
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
@@ -372,7 +375,7 @@ export async function generateStructuredJson(params: {
   }
 
   const temperature = params.temperature ?? 0.25;
-  const timeoutMs = params.timeoutMs ?? 25_000;
+  const timeoutMs = params.timeoutMs ?? (config.isLocal ? 60_000 : 25_000);
 
   let rawText: string;
   if (config.provider === "gemini") {
