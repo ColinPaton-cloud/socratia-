@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Download, Play, SlidersHorizontal } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
@@ -68,9 +68,20 @@ export function TodayView() {
     [locale]
   );
 
+  const [nowDate, setNowDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNowDate(new Date());
+  }, []);
+
   const queue = useMemo(
-    () => buildInterleavedQueue(localizedCards, state.fsrsSettings, new Date()),
-    [localizedCards, state.fsrsSettings]
+    () =>
+      buildInterleavedQueue(
+        localizedCards,
+        state.fsrsSettings,
+        nowDate ?? new Date("2099-01-05T12:00:00.000Z")
+      ),
+    [localizedCards, state.fsrsSettings, nowDate]
   );
 
   const toggleEasyDay = (day: number) => {

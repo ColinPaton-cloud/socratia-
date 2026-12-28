@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import {
@@ -19,9 +19,15 @@ export function ForgettingCurveCard() {
   const { locale, localizedCards, state, scrollToPassage } = useLearning();
   const desiredRetention = state.fsrsSettings.desiredRetention;
 
+  const [nowDate, setNowDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNowDate(new Date());
+  }, []);
+
   const profiles = useMemo(
-    () => buildConceptRetentionProfiles(localizedCards, desiredRetention, new Date()),
-    [localizedCards, desiredRetention]
+    () => buildConceptRetentionProfiles(localizedCards, desiredRetention, nowDate),
+    [localizedCards, desiredRetention, nowDate]
   );
 
   const [selectedId, setSelectedId] = useState<string | null>(null);

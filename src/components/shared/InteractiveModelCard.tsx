@@ -46,13 +46,13 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
     [tax, elasticityMag]
   );
 
-  // SVG coordinate space: 0..420 x 0..240
+  // SVG coordinate space: 0..420 x 0..246
   const padL = 44;
   const padR = 24;
-  const padT = 18;
+  const padT = 26;
   const padB = 34;
   const W = 420;
-  const H = 240;
+  const H = 246;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -61,28 +61,28 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
 
   // Supply curve endpoints clipped to plot bounds
   const sX1 = 10;
-  const sP1 = Math.max(2, m.pStar + m.supplySlope * (sX1 - m.xStar));
+  const sP1 = Math.max(4, m.pStar + m.supplySlope * (sX1 - m.xStar));
   const sX2 = 175;
-  const sP2 = Math.min(96, m.pStar + m.supplySlope * (sX2 - m.xStar));
+  const sP2 = Math.min(92, m.pStar + m.supplySlope * (sX2 - m.xStar));
 
-  // Demand curve endpoints clipped cleanly to [2..96] price range
-  const dPMin = 4;
-  const dPMax = 96;
+  // Demand curve endpoints clipped cleanly to [6..92] price range
+  const dPMin = 6;
+  const dPMax = 92;
   const dXAtMax = Math.max(
-    6,
-    Math.min(174, m.xStar - (dPMax - m.pStar) / m.demandSlope)
+    8,
+    Math.min(172, m.xStar - (dPMax - m.pStar) / m.demandSlope)
   );
   const dPAtX1 = Math.min(
-    96,
-    Math.max(4, m.pStar - m.demandSlope * (dXAtMax - m.xStar))
+    92,
+    Math.max(6, m.pStar - m.demandSlope * (dXAtMax - m.xStar))
   );
   const dXAtMin = Math.max(
-    6,
-    Math.min(174, m.xStar - (dPMin - m.pStar) / m.demandSlope)
+    8,
+    Math.min(172, m.xStar - (dPMin - m.pStar) / m.demandSlope)
   );
   const dPAtX2 = Math.min(
-    96,
-    Math.max(4, m.pStar - m.demandSlope * (dXAtMin - m.xStar))
+    92,
+    Math.max(6, m.pStar - m.demandSlope * (dXAtMin - m.xStar))
   );
 
   const xStarPx = mapX(m.xStar);
@@ -287,11 +287,12 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             strokeWidth="2.2"
           />
           <text
-            x={mapX(dXAtMin) + 4}
-            y={mapY(dPAtX2) - 4}
+            x={Math.min(W - padR - 2, mapX(dXAtMin) + 4)}
+            y={Math.min(padT + plotH - 8, mapY(dPAtX2) - 8)}
             fill="var(--text-primary)"
             fontSize="11"
             fontFamily="var(--font-mono)"
+            textAnchor="end"
           >
             D(|ε|={elasticityMag.toFixed(1)})
           </text>
@@ -384,8 +385,8 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             {pick(locale, "Quantity x", "Menge x")}
           </text>
           <text
-            x={padL + 6}
-            y={padT + 8}
+            x={padL - 2}
+            y={padT - 9}
             fill="var(--text-muted)"
             fontSize="10"
             fontFamily="var(--font-mono)"

@@ -44,6 +44,17 @@ export function CoursesView() {
     }
   }, [activeCourse, selectedTaskId]);
 
+  useEffect(() => {
+    if (!highlightedPassageId) return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`passage-${highlightedPassageId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [highlightedPassageId, activeCourse.id]);
+
   const activeTask =
     activeCourse.tasks.find((t) => t.id === selectedTaskId) ??
     activeCourse.tasks[0];

@@ -170,7 +170,11 @@ export function ScriptUploadModal({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Vorlesungsskripte importieren"
+            aria-label={pick(
+              locale,
+              "Import lecture scripts",
+              "Vorlesungsskripte importieren"
+            )}
             initial={{ opacity: 0, scale: 0.98, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 8 }}
@@ -198,7 +202,7 @@ export function ScriptUploadModal({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Dialog schließen"
+                aria-label={pick(locale, "Close dialog", "Dialog schließen")}
                 className="rounded-lg p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" />

@@ -47,7 +47,7 @@ export interface ConceptRetentionProfile {
 export function buildConceptRetentionProfiles(
   cards: RecallCard[],
   desiredRetention: number,
-  now = new Date()
+  now: Date | null = new Date()
 ): ConceptRetentionProfile[] {
   const grouped = new Map<string, RecallCard[]>();
   for (const card of cards) {
@@ -64,6 +64,7 @@ export function buildConceptRetentionProfiles(
       stabilities.reduce((a, b) => a + b, 0) / stabilities.length;
 
     const currentRs = list.map((c) => {
+      if (!now) return 1;
       const refTime = c.fsrs.last_review
         ? new Date(c.fsrs.last_review).getTime()
         : new Date(c.createdAt).getTime();
@@ -83,15 +84,16 @@ export function buildConceptRetentionProfiles(
       avgStability,
       desiredRetention
     );
-    const avgElapsed =
-      list.reduce((sum, c) => {
-        const refTime = c.fsrs.last_review
-          ? new Date(c.fsrs.last_review).getTime()
-          : new Date(c.createdAt).getTime();
-        return (
-          sum + Math.max(0, (now.getTime() - refTime) / (1000 * 60 * 60 * 24))
-        );
-      }, 0) / list.length;
+    const avgElapsed = !now
+      ? 0
+      : list.reduce((sum, c) => {
+          const refTime = c.fsrs.last_review
+            ? new Date(c.fsrs.last_review).getTime()
+            : new Date(c.createdAt).getTime();
+          return (
+            sum + Math.max(0, (now.getTime() - refTime) / (1000 * 60 * 60 * 24))
+          );
+        }, 0) / list.length;
 
     profiles.push({
       conceptId,
@@ -106,9 +108,12 @@ export function buildConceptRetentionProfiles(
     });
   }
 
-  // Sort most fragile (lowest current retrievability) first
+  // Sort most fragile (lowest current retrievability, then lowest stability) first
   return profiles.sort(
-    (a, b) => a.currentRetrievability - b.currentRetrievability
+    (a, b) =>
+      a.currentRetrievability - b.currentRetrievability ||
+      a.avgStabilityDays - b.avgStabilityDays ||
+      a.conceptId.localeCompare(b.conceptId)
   );
 }
 
