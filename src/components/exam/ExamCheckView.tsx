@@ -140,30 +140,30 @@ export function ExamCheckView() {
 
   if (!activeCourse) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-        <section className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center sm:p-10">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-            {pick(locale, "04 · Exam Check (No-AI)", "04 · Prüfungs-Check (No-AI)")}
+      <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-xl flex-col justify-center px-4 py-10 sm:px-6">
+        <section className="atelier-sheet rounded-2xl p-8 text-center sm:p-10">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
+            {pick(locale, "Exam Check · 100% No-AI", "Prüfungs-Check · 100 % No-AI")}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
+          <h1 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
             {pick(
               locale,
               "No exam checks ready yet",
               "Noch keine Prüfungsfragen geladen"
             )}
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[48ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mx-auto mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
             {pick(
               locale,
               "Import your lecture script to generate unassisted transfer questions with confidence calibration and Brier-score tracking.",
               "Importiere dein Vorlesungsskript, um KI-freie Transferfragen mit Sicherheits-Kalibrierung und Brier-Score zu erstellen."
             )}
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold"
+              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{pick(locale, "Import Script", "Skript importieren")}</span>
@@ -171,7 +171,7 @@ export function ExamCheckView() {
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>

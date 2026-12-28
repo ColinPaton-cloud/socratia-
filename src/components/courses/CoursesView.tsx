@@ -61,29 +61,29 @@ export function CoursesView() {
 
   if (!activeCourse) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-        <section className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center sm:p-10">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-            {pick(locale, "02 · Courses & Scripts", "02 · Kurse & Skripte")}
+      <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-xl flex-col justify-center px-4 py-10 sm:px-6">
+        <section className="atelier-sheet rounded-2xl p-8 text-center sm:p-10">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
+            {pick(locale, "Scripts & Socratic Tutor", "Skripte & Sokratischer Tutor")}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
-            {pick(locale, "No scripts imported yet", "Noch keine Skripte importiert")}
+          <h1 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+            {pick(locale, "Your reading desk is empty", "Dein Lesetisch ist noch leer")}
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[48ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mx-auto mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
             {pick(
               locale,
-              "Upload your own lecture PDFs, Markdown, or notes to read side-by-side with the Socratic Tutor, inline recall cards, and structure views.",
-              "Lade deine eigenen Vorlesungs-PDFs, Markdown-Skripte oder Notizen hoch — mit Sokratischem Tutor, Inline-Abrufkarten und Struktur-Blick direkt daneben."
+              "Import lecture PDFs, Markdown, or notes to read side-by-side with the Socratic Tutor, inline recall cards, and structure views.",
+              "Importiere Vorlesungs-PDFs, Markdown oder Notizen — zum ruhigen Durcharbeiten mit Sokratischem Tutor, Abrufkarten und Struktur-Blick."
             )}
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => {
                 setUploadInitialMode("new");
                 setUploadOpen(true);
               }}
-              className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold"
+              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>
@@ -93,7 +93,7 @@ export function CoursesView() {
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>

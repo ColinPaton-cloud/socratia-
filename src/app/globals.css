@@ -24,29 +24,37 @@
   --highlight-border: #D9BF6C;
   --prose-weight: 400;
   --prose-leading: 1.62;
-  --grain-opacity: 0.025;
+  --grain-opacity: 0.024;
+  --dot-color: rgba(26, 26, 26, 0.055);
+  --specular: rgba(255, 255, 255, 0.9);
+  --shadow-soft: rgba(26, 24, 20, 0.08);
+  --dock-bg: rgba(255, 254, 250, 0.86);
 }
 
 .dark {
-  /* Signature Dark Mode: Nocturnal Anti-Halation Folio (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
+  /* Signature Dark Mode: Nocturnal Atelier Obsidian (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
   --bg-canvas: #121212;
   --bg-surface: #1A1A1C;
-  --bg-elevated: #212124;
-  --bg-subtle: #1E1E21;
-  --border-hairline: #2C2C31;
-  --border-strong: #3E3E46;
+  --bg-elevated: #222120;
+  --bg-subtle: #1B1A19;
+  --border-hairline: #292724;
+  --border-strong: #3B3733;
   --text-primary: #E0E0E0;
-  --text-secondary: #A6A49E;
-  --text-muted: #7F7E79;
+  --text-secondary: #A8A39A;
+  --text-muted: #7C7870;
   --accent: #DF7A64;
-  --accent-hover: #EA8F7B;
-  --accent-soft: #2B1F1C;
+  --accent-hover: #EB8F7B;
+  --accent-soft: #2A1E1B;
   --highlight: #3D351E;
   --highlight-border: #7A6734;
   /* Dark Mode readability adjustment: 400 -> 500 weight, +12% line-height */
   --prose-weight: 500;
   --prose-leading: 1.79;
-  --grain-opacity: 0.032;
+  --grain-opacity: 0.03;
+  --dot-color: rgba(224, 218, 206, 0.05);
+  --specular: rgba(255, 248, 236, 0.055);
+  --shadow-soft: rgba(0, 0, 0, 0.45);
+  --dock-bg: rgba(24, 23, 22, 0.84);
 }
 
 html {
@@ -63,6 +71,29 @@ body {
   font-family: var(--font-sans);
   position: relative;
   transition: background-color 0.2s ease, color 0.2s ease;
+  /* Fine archival dot-grid notebook texture — zero gradients, tactile scholar desk */
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Tactile Matte-Ceramic Studio Sheet (subtle 1px top specular light, soft desk shadow) */
+.atelier-sheet {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    0 18px 42px -22px var(--shadow-soft);
+}
+
+/* Sculpted Floating Bottom Navigation Dock */
+.atelier-dock {
+  background-color: var(--dock-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    0 20px 50px -12px var(--shadow-soft);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 /* Tactile fine cotton-paper grain overlay — zero gradients, pure archival texture */

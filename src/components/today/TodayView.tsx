@@ -3,12 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  BookOpen,
   ChevronDown,
   Download,
   Layers,
   SlidersHorizontal,
-  Upload,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import {
@@ -25,7 +23,11 @@ import { ForgettingCurveCard } from "./ForgettingCurveCard";
 import { StudyIntakeHero } from "./StudyIntakeHero";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
-export function TodayView() {
+interface TodayViewProps {
+  onOpenArchitecture?: () => void;
+}
+
+export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
   const {
     locale,
     state,
@@ -33,7 +35,6 @@ export function TodayView() {
     localizedCourses,
     localizedCards,
     updateFsrsSettings,
-    loadDemoCourses,
   } = useLearning();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [recallOpen, setRecallOpen] = useState(false);
@@ -108,47 +109,23 @@ export function TodayView() {
     localizedCourses.length === 0 && localizedCards.length === 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6">
-      {/* Primary Hero: Conversational LLM Study Session Intake */}
-      <StudyIntakeHero onRequestScriptUpload={() => setUploadOpen(true)} />
+    <div
+      className={`mx-auto max-w-3xl px-4 sm:px-6 ${
+        isEmptyWorkspace
+          ? "flex min-h-[calc(100vh-11rem)] flex-col justify-center py-8"
+          : "space-y-6 py-8 sm:py-12"
+      }`}
+    >
+      {/* Open-Canvas Atelier Study Intake Studio */}
+      <StudyIntakeHero
+        onRequestScriptUpload={() => setUploadOpen(true)}
+        onOpenArchitecture={onOpenArchitecture}
+      />
 
-      {/* Clean Slate Helper Strip when workspace has no courses yet */}
-      {isEmptyWorkspace ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 px-5 py-3.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center gap-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:text-[var(--accent)]"
-          >
-            <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>
-              {pick(
-                locale,
-                "Import your own script (.pdf, .md, .txt)",
-                "Eigenes Skript hochladen (.pdf, .md, .txt)"
-              )}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={loadDemoCourses}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>
-              {pick(
-                locale,
-                "Just exploring? Load Example Courses",
-                "Erstmal testen? Beispielkurse laden"
-              )}
-            </span>
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* Calm Secondary Strip: Due Active Recall Cards (Expandable on 1 Click) */}
-          <section className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      {/* Secondary Active Recall & Forgetting Curve Strips (only when workspace has cards/courses) */}
+      {!isEmptyWorkspace && (
+        <div className="mx-auto w-full max-w-2xl space-y-4 pt-4">
+          <section className="atelier-sheet rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <button
             type="button"
@@ -345,7 +322,7 @@ export function TodayView() {
 
       {/* Collapsible 14-Day FSRS Forgetting Curve */}
       <ForgettingCurveCard defaultOpen={false} />
-        </>
+        </div>
       )}
 
       <ScriptUploadModal
