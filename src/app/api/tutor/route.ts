@@ -11,7 +11,8 @@ import {
   validateQuantitativeAttempt,
   type QuantitativeDiagnostic,
 } from "@/lib/domainValidators";
-import { generateTutorReply, isGeminiConfigured } from "@/lib/geminiClient";
+import { generateTutorReply } from "@/lib/geminiClient";
+import { resolveLlmConfig } from "@/lib/llmProvider";
 import {
   checkRateLimit,
   extractClientIp,
@@ -35,9 +36,14 @@ const TutorRequestSchema = z.object({
 });
 
 export async function GET() {
+  const cfg = resolveLlmConfig();
   return NextResponse.json({
-    geminiConfigured: isGeminiConfigured(),
-    mode: isGeminiConfigured() ? "gemini" : "demo-fallback",
+    geminiConfigured: cfg.configured,
+    configured: cfg.configured,
+    mode: cfg.provider,
+    model: cfg.model,
+    isLocal: cfg.isLocal,
+    displayLabel: cfg.displayLabel,
   });
 }
 
@@ -218,8 +224,8 @@ export async function POST(request: Request) {
 
     if (sanitized.blocked) {
       leakFiltered = true;
-      // Retry once with explicit strict warning if Gemini leaked
-      if (mode === "gemini") {
+      // Retry once with explicit strict warning if the LLM leaked
+      if (mode !== "demo-fallback") {
         const retry = await generateTutorReply({
           safeContext,
           task,

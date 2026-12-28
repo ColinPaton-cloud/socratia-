@@ -2,7 +2,7 @@
 
 > **Deterministic learning science governs the AI — never the other way around.**
 
-**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Gemini API · **Tests:** 33/33 Vitest passing
+**Live Demo:** https://socratia-study.vercel.app/ · **Stack:** Next.js 15 · TypeScript · Tailwind v4 · Framer Motion · `ts-fsrs` · KaTeX · Provider-Agnostic LLM (Gemini / Ollama / OpenAI-Compatible) · **Tests:** 36/36 Vitest passing
 
 **Socratia** turns university lecture scripts (PDF, Markdown & LaTeX) into a calm, split-attention-free active learning environment. Unlike generic AI chatbots that do the thinking for students, Socratia enforces every pedagogical guardrail, citation contract, and cognitive learning model **deterministically in TypeScript (`src/lib/`) outside the LLM**.
 
@@ -25,7 +25,7 @@ flowchart TB
     SM["tutorStateMachine.ts (Attempt-Gate + 4-Stage Hint Ladder)"]
     LEAK["leakFilter.ts (Context Isolation + Answer-Leak & Anti-Sycophancy Guard)"]
     CITE["citationContract.ts (Zod Schema + Forced Abstention Path)"]
-    LLM["Gemini API (@google/genai) + Deterministic Demo Fallback"]
+    LLM["llmProvider.ts (Gemini · Local Ollama · OpenAI-Compatible · Demo Fallback)"]
     SM --> LEAK --> LLM --> CITE --> LEAK
   end
 
@@ -62,24 +62,44 @@ flowchart TB
 - **Framework & Language:** Next.js 15 (App Router), React 19, TypeScript (strict)
 - **UI & Motion:** Tailwind CSS v4, Framer Motion (`SPRING_UI` / `SPRING_GESTURE`), KaTeX, Lucide Icons
 - **Learning Science & Parsing:** `ts-fsrs`, `zod`, `unpdf`
-- **AI & Public Hardening:** `@google/genai` (server-side Route Handlers + deterministic Demo Fallback), sliding-window IP rate limiting, HTTP security headers
-- **Persistence & Testing:** IndexedDB (with LocalStorage fallback behind `LearningRepository`), Vitest (**29 automated unit tests**)
+- **AI & Public Hardening:** Provider-agnostic adapter (`src/lib/llmProvider.ts`: `@google/genai`, local **Ollama**, or any **OpenAI-compatible / custom LoRA** endpoint + deterministic Demo Fallback), sliding-window IP rate limiting, HTTP security headers
+- **Persistence & Testing:** IndexedDB (with LocalStorage fallback behind `LearningRepository`), Vitest (**36 automated unit tests**)
 
 ---
 
-## Local Development
+## Local Development & Connecting Your Own LLM
 
 ```bash
 npm install
-cp .env.local.example .env.local
-# Optional: set GEMINI_API_KEY in .env.local (runs deterministically in Demo Mode without a key)
+cp .env.example .env.local
 npm run dev
 ```
+
+Socratia runs with **zero vendor lock-in** — configure one option in `.env.local`:
+
+- **Local Private LLM via Ollama (0 €, 100% offline):**
+  ```env
+  LLM_PROVIDER=ollama
+  OLLAMA_MODEL=qwen2.5:7b
+  ```
+- **Custom OpenAI-Compatible / Fine-Tuned LoRA Server (LM Studio, vLLM, Groq, OpenRouter):**
+  ```env
+  LLM_PROVIDER=openai-compatible
+  LLM_BASE_URL=http://127.0.0.1:1234/v1
+  LLM_MODEL=qwen2.5-7b-instruct
+  LLM_API_KEY=optional-token
+  ```
+- **Cloud Gemini API (default on Vercel):**
+  ```env
+  LLM_PROVIDER=gemini
+  GEMINI_API_KEY=your-key
+  GEMINI_MODEL=gemini-3.5-flash-lite
+  ```
 
 ### Verification Commands
 
 ```bash
-npm test          # 29 automated Vitest unit tests
+npm test          # 36 automated Vitest unit tests
 npm run typecheck # Strict TypeScript check (tsc --noEmit)
 npm run build     # Production Next.js build
 ```

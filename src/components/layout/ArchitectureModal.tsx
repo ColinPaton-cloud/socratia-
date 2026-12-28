@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -25,6 +25,19 @@ interface ArchitectureModalProps {
 export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
   const { locale, setActiveTab, setActiveLabSubMode, setActiveCourseId } =
     useLearning();
+  const [providerLabel, setProviderLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/tutor")
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d.displayLabel === "string") {
+          setProviderLabel(d.displayLabel);
+        }
+      })
+      .catch(() => {});
+  }, [open]);
 
   const jumpTo = (action: () => void) => {
     action();
@@ -70,11 +83,15 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                   />
                   <StatusBadge
                     variant="neutral"
-                    label={pick(
-                      locale,
-                      "25+ Vitest Suites · Local-First IndexedDB",
-                      "25+ Vitest-Tests · Local-First IndexedDB"
-                    )}
+                    label={
+                      providerLabel
+                        ? `LLM: ${providerLabel}`
+                        : pick(
+                            locale,
+                            "Provider-Agnostic LLM · Local-First IndexedDB",
+                            "Modell-agnostisches LLM · Local-First IndexedDB"
+                          )
+                    }
                   />
                 </div>
                 <h2 className="mt-2.5 font-serif text-2xl font-medium text-[var(--text-primary)]">
@@ -137,8 +154,8 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {pick(
                     locale,
-                    "Every LLM response is bound to real passage IDs from the uploaded script. When evidence is missing, the server enforces a hard abstention path.",
-                    "Jede KI-Antwort ist an echte Passage-IDs aus dem hochgeladenen Skript gebunden. Fehlen valide Belege, erzwingt der Server deterministisch den Abstention-Pfad."
+                    "Provider-agnostic adapter (Gemini, local Ollama, or any OpenAI-compatible/custom LoRA endpoint). Every response is Zod-bound to real passage IDs with forced abstention when evidence is missing.",
+                    "Modell-agnostischer Adapter (Gemini, lokales Ollama oder eigener OpenAI-kompatibler/LoRA-Endpoint). Jede Antwort ist per Zod an echte Passage-IDs gebunden."
                   )}
                 </p>
               </div>

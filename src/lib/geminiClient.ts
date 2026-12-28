@@ -1,4 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
+import {
+  generateStructuredJson,
+  isLlmConfigured,
+  type LlmProviderMode,
+} from "@/lib/llmProvider";
 import type {
   ArgumentativeEvaluationResult,
   FeynmanEvaluationResult,
@@ -17,71 +21,16 @@ import type {
 } from "@/lib/citationContract";
 
 /**
- * Server-side Gemini adapter (@google/genai) + Deterministic Demo Fallback.
+ * Server-side LLM Orchestration (Gemini / Ollama / OpenAI-Compatible) + Deterministic Demo Fallback.
  *
  * Strictly enforces:
- * - No API key -> seamless deterministic Demo Fallback running through the exact same
- *   State Machine, Leak Filter, and Citation Contract pipeline.
+ * - No provider configured or unreachable -> seamless deterministic Demo Fallback running through
+ *   the exact same State Machine, Leak Filter, and Citation Contract pipeline.
  * - Anti-Sycophancy tone: calm, respectful, intellectually unyielding on errors.
  */
 
 export function isGeminiConfigured(): boolean {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return Boolean(key && key.length > 8);
-}
-
-function getGeminiModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-}
-
-function createGenAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
-  const useVertexAi = process.env.GOOGLE_GENAI_USE_VERTEXAI === "true";
-
-  return new GoogleGenAI(
-    useVertexAi ? { apiKey, vertexai: true } : { apiKey }
-  );
-}
-
-async function generateWithRetry(
-  ai: GoogleGenAI,
-  params: Parameters<GoogleGenAI["models"]["generateContent"]>[0],
-  maxAttempts = 2
-) {
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await ai.models.generateContent(params);
-    } catch (err) {
-      lastErr = err;
-      const status = (err as { status?: number })?.status;
-      const retryable = status === 503 || status === 429 || status === 500;
-      if (!retryable || attempt === maxAttempts) {
-        throw err;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
-    }
-  }
-  throw lastErr;
-}
-
-function extractJsonObject(rawText: string): unknown {
-  const trimmed = rawText.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    // Strip markdown code fences if present
-    const match = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (match) {
-      return JSON.parse(match[1].trim());
-    }
-    const start = trimmed.indexOf("{");
-    const end = trimmed.lastIndexOf("}");
-    if (start !== -1 && end > start) {
-      return JSON.parse(trimmed.slice(start, end + 1));
-    }
-    throw new Error("Could not parse JSON from Gemini response");
-  }
+  return isLlmConfigured();
 }
 
 /**
@@ -172,7 +121,7 @@ export interface GenerateTutorInput {
 
 export async function generateTutorReply(
   input: GenerateTutorInput
-): Promise<{ payload: TutorResponsePayload; mode: "gemini" | "demo-fallback" }> {
+): Promise<{ payload: TutorResponsePayload; mode: LlmProviderMode }> {
   const {
     safeContext,
     task,
@@ -185,7 +134,7 @@ export async function generateTutorReply(
     locale = "de",
   } = input;
 
-  if (forceDemoFallback || !isGeminiConfigured()) {
+  if (forceDemoFallback || !isLlmConfigured()) {
     return {
       payload: buildDeterministicDemoTutorReply({ ...input, locale }),
       mode: "demo-fallback",
@@ -193,7 +142,6 @@ export async function generateTutorReply(
   }
 
   try {
-    const ai = createGenAiClient();
     const isEn = locale === "en";
     const levelDirective: Record<HintLevel, string> = isEn
       ? {
@@ -261,29 +209,18 @@ export async function generateTutorReply(
       passages: safeContext.passages,
     };
 
-    const response = await generateWithRetry(ai, {
-      model: getGeminiModel(),
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `${systemInstruction}\n\nKONTEXT (JSON):\n${JSON.stringify(promptPayload)}`,
-            },
-          ],
-        },
-      ],
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0.25,
-      },
+    const result = await generateStructuredJson({
+      systemInstruction,
+      prompt: `KONTEXT (JSON):\n${JSON.stringify(promptPayload)}`,
+      temperature: 0.25,
     });
 
-    const text = response.text ?? "";
-    const parsed = extractJsonObject(text) as TutorResponsePayload;
-    return { payload: parsed, mode: "gemini" };
+    return {
+      payload: result.parsed as TutorResponsePayload,
+      mode: result.provider,
+    };
   } catch (err) {
-    console.warn("[geminiClient] tutor fallback triggered:", err);
+    console.warn("[llmClient] tutor fallback triggered:", err);
     return {
       payload: buildDeterministicDemoTutorReply({
         safeContext,
@@ -292,6 +229,7 @@ export async function generateTutorReply(
         studentMessage,
         solved,
         diagnostic,
+        locale,
       }),
       mode: "demo-fallback",
     };
@@ -435,7 +373,7 @@ export async function generateFeynmanEvaluation(params: {
   locale?: Locale;
 }): Promise<{
   payload: FeynmanEvaluationPayload;
-  mode: "gemini" | "demo-fallback";
+  mode: LlmProviderMode;
 }> {
   const {
     conceptTitle,
@@ -446,7 +384,7 @@ export async function generateFeynmanEvaluation(params: {
     locale = "de",
   } = params;
 
-  if (forceDemoFallback || !isGeminiConfigured()) {
+  if (forceDemoFallback || !isLlmConfigured()) {
     return {
       payload: buildDemoFeynmanEvaluation({ ...params, locale }),
       mode: "demo-fallback",
@@ -454,7 +392,6 @@ export async function generateFeynmanEvaluation(params: {
   }
 
   try {
-    const ai = createGenAiClient();
     const prompt =
       locale === "en"
         ? [
@@ -492,24 +429,24 @@ export async function generateFeynmanEvaluation(params: {
             )}`,
           ].join("\n\n");
 
-    const response = await generateWithRetry(ai, {
-      model: getGeminiModel(),
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { responseMimeType: "application/json", temperature: 0.2 },
+    const result = await generateStructuredJson({
+      prompt,
+      temperature: 0.2,
     });
 
-    const parsed = extractJsonObject(
-      response.text ?? ""
-    ) as FeynmanEvaluationPayload;
-    return { payload: parsed, mode: "gemini" };
+    return {
+      payload: result.parsed as FeynmanEvaluationPayload,
+      mode: result.provider,
+    };
   } catch (err) {
-    console.warn("[geminiClient] feynman fallback triggered:", err);
+    console.warn("[llmClient] feynman fallback triggered:", err);
     return {
       payload: buildDemoFeynmanEvaluation({
         conceptTitle,
         explanation,
         chunks,
         preferredPassageId,
+        locale,
       }),
       mode: "demo-fallback",
     };
@@ -650,7 +587,7 @@ export async function generateArgumentativeRubricEvaluation(params: {
   locale?: Locale;
 }): Promise<{
   payload: ArgumentativeRubricPayload;
-  mode: "gemini" | "demo-fallback";
+  mode: LlmProviderMode;
 }> {
   const {
     taskPrompt,
@@ -661,7 +598,7 @@ export async function generateArgumentativeRubricEvaluation(params: {
     locale = "de",
   } = params;
 
-  if (forceDemoFallback || !isGeminiConfigured()) {
+  if (forceDemoFallback || !isLlmConfigured()) {
     return {
       payload: buildDemoArgumentativeEvaluation({ ...params, locale }),
       mode: "demo-fallback",
@@ -669,7 +606,6 @@ export async function generateArgumentativeRubricEvaluation(params: {
   }
 
   try {
-    const ai = createGenAiClient();
     const prompt =
       locale === "en"
         ? [
@@ -709,24 +645,24 @@ export async function generateArgumentativeRubricEvaluation(params: {
             )}`,
           ].join("\n\n");
 
-    const response = await generateWithRetry(ai, {
-      model: getGeminiModel(),
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { responseMimeType: "application/json", temperature: 0.2 },
+    const result = await generateStructuredJson({
+      prompt,
+      temperature: 0.2,
     });
 
-    const parsed = extractJsonObject(
-      response.text ?? ""
-    ) as ArgumentativeRubricPayload;
-    return { payload: parsed, mode: "gemini" };
+    return {
+      payload: result.parsed as ArgumentativeRubricPayload,
+      mode: result.provider,
+    };
   } catch (err) {
-    console.warn("[geminiClient] argumentative fallback triggered:", err);
+    console.warn("[llmClient] argumentative fallback triggered:", err);
     return {
       payload: buildDemoArgumentativeEvaluation({
         taskPrompt,
         submission,
         chunks,
         preferredPassageId,
+        locale,
       }),
       mode: "demo-fallback",
     };

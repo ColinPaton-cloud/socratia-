@@ -247,6 +247,12 @@ export interface ExamAttemptRecord {
   diagnosticNote: string;
 }
 
+export type LlmExecutionMode =
+  | "gemini"
+  | "ollama"
+  | "openai-compatible"
+  | "demo-fallback";
+
 export interface TutorMessage {
   id: string;
   role: "student" | "tutor";
@@ -258,7 +264,7 @@ export interface TutorMessage {
   abstained?: boolean;
   leakFiltered?: boolean;
   sycophancyFiltered?: boolean;
-  mode?: "gemini" | "demo-fallback" | "deterministic-gate";
+  mode?: LlmExecutionMode | "deterministic-gate";
   deterministicDiagnostic?: string;
   timestamp: string;
 }
@@ -288,7 +294,7 @@ export interface FeynmanEvaluationResult {
   praeziseRueckfrage: string;
   citations: PassageCitation[];
   abstained: boolean;
-  mode: "gemini" | "demo-fallback";
+  mode: LlmExecutionMode;
 }
 
 export interface ArgumentativeEvaluationResult {
@@ -299,7 +305,7 @@ export interface ArgumentativeEvaluationResult {
   praeziseRueckfrage: string;
   citations: PassageCitation[];
   abstained: boolean;
-  mode: "gemini" | "demo-fallback";
+  mode: LlmExecutionMode;
 }
 
 export interface StudySessionPhase {

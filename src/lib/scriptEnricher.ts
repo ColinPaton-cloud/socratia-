@@ -1,6 +1,5 @@
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { isGeminiConfigured } from "@/lib/geminiClient";
+import { generateStructuredJson, isLlmConfigured } from "@/lib/llmProvider";
 import type { Course, Locale } from "@/types/learning";
 
 /**
@@ -51,20 +50,6 @@ export interface StarterRecallCardDraft {
   back: string;
 }
 
-function extractJson(text: string): unknown {
-  const trimmed = text.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fenced) return JSON.parse(fenced[1].trim());
-    const s = trimmed.indexOf("{");
-    const e = trimmed.lastIndexOf("}");
-    if (s !== -1 && e > s) return JSON.parse(trimmed.slice(s, e + 1));
-    throw new Error("Invalid JSON from enrichment model");
-  }
-}
-
 export async function enrichUploadedCourseWithGemini(params: {
   course: Course;
   locale: Locale;
@@ -89,19 +74,11 @@ export async function enrichUploadedCourseWithGemini(params: {
       back: c.inlineRecall!.answer,
     }));
 
-  if (forceSkip || !isGeminiConfigured()) {
+  if (forceSkip || !isLlmConfigured()) {
     return { course, starterCards: fallbackCards, aiEnriched: false };
   }
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-    const ai = new GoogleGenAI(
-      process.env.GOOGLE_GENAI_USE_VERTEXAI === "true"
-        ? { apiKey, vertexai: true }
-        : { apiKey }
-    );
-
     // Send up to the first 6 chunks (capped length) for fast, focused extraction
     const sampleChunks = course.chunks.slice(0, 6).map((c) => ({
       passageId: c.id,
@@ -130,14 +107,12 @@ export async function enrichUploadedCourseWithGemini(params: {
       `CHUNKS: ${JSON.stringify(sampleChunks)}`,
     ].join("\n\n");
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { responseMimeType: "application/json", temperature: 0.25 },
+    const result = await generateStructuredJson({
+      prompt,
+      temperature: 0.25,
     });
 
-    const raw = extractJson(response.text ?? "");
-    const parsed = ScriptEnrichmentSchema.safeParse(raw);
+    const parsed = ScriptEnrichmentSchema.safeParse(result.parsed);
     if (!parsed.success) {
       return { course, starterCards: fallbackCards, aiEnriched: false };
     }

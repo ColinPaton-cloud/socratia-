@@ -48,9 +48,10 @@ export function SocraticTutorPanel({
   );
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [backendMode, setBackendMode] = useState<"gemini" | "demo-fallback">(
-    "demo-fallback"
-  );
+  const [backendMode, setBackendMode] = useState<
+    "gemini" | "ollama" | "openai-compatible" | "demo-fallback"
+  >("demo-fallback");
+  const [backendLabel, setBackendLabel] = useState<string | null>(null);
   const threadContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,13 +73,21 @@ export function SocraticTutorPanel({
     setInput("");
   }, [activeTask.id, activeTask.conceptId, course.id]);
 
-  // Query server once to display honest Gemini vs Demo-Fallback badge
+  // Query server once to display honest active LLM provider badge
   useEffect(() => {
     fetch("/api/tutor")
       .then((r) => r.json())
       .then((d) => {
-        if (d.mode === "gemini" || d.mode === "demo-fallback") {
+        if (
+          d.mode === "gemini" ||
+          d.mode === "ollama" ||
+          d.mode === "openai-compatible" ||
+          d.mode === "demo-fallback"
+        ) {
           setBackendMode(d.mode);
+          if (typeof d.displayLabel === "string") {
+            setBackendLabel(d.displayLabel);
+          }
         }
       })
       .catch(() => {});
@@ -199,9 +208,14 @@ export function SocraticTutorPanel({
             )}
           </span>
           <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-            {backendMode === "gemini"
-              ? pick(locale, "Gemini active", "Gemini aktiv")
-              : pick(locale, "Demo Mode · Local", "Demo-Modus · Lokal")}
+            {backendMode === "demo-fallback"
+              ? pick(locale, "Demo Mode · Local", "Demo-Modus · Lokal")
+              : backendLabel ??
+                (backendMode === "ollama"
+                  ? pick(locale, "Ollama (Local)", "Ollama (Lokal)")
+                  : backendMode === "openai-compatible"
+                    ? pick(locale, "Custom LLM", "Eigenes LLM")
+                    : pick(locale, "Gemini active", "Gemini aktiv"))}
           </span>
         </div>
 
