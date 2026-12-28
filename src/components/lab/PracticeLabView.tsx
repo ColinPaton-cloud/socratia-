@@ -23,7 +23,7 @@ export function PracticeLabView() {
     setActiveLabSubMode,
   } = useLearning();
 
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [selectedConceptId, setSelectedConceptId] = useState<string>(
     activeCourse.concepts[0]?.id ?? ""
   );
@@ -68,54 +68,37 @@ export function PracticeLabView() {
     manualOverride === "auto" ? computedMode : manualOverride;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
-      {/* Editorial Monograph Masthead */}
-      <section className="folio-rule pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-              <span className="accent-rule" />
-              <span>
-                {pick(
-                  locale,
-                  "Folio 03 · Adaptive Scaffolding, Fading & Feynman Mode",
-                  "Folio 03 · Adaptives Scaffolding, Fading & Feynman-Modus"
-                )}
-              </span>
-            </div>
-            <h1 className="mt-3 font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-[44px] sm:leading-[1.08]">
-              {locale === "en" ? (
-                <>
-                  Practice <em className="font-normal italic text-[var(--accent)]">Lab</em>
-                </>
-              ) : (
-                <>
-                  Übungs<em className="font-normal italic text-[var(--accent)]">labor</em>
-                </>
-              )}
-            </h1>
-            <p className="mt-2.5 max-w-[60ch] text-sm text-[var(--text-secondary)]">
-              {pick(
-                locale,
-                "The inspectable BKT knowledge model adapts task support automatically to your prior mastery — from Worked Examples to free Transfer problems.",
-                "Das BKT-Wissensmodell passt die Aufgabenunterstützung automatisch an dein Vorwissen an — vom Worked Example bis zur freien Transferaufgabe."
-              )}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setInspectorOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
-          >
-            <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>
-              {inspectorOpen
-                ? pick(locale, "Hide BKT Inspector", "BKT-Inspektor ausblenden")
-                : pick(locale, "Open BKT Inspector", "BKT-Inspektor öffnen")}
-            </span>
-          </button>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+      {/* Calm, Focused Header */}
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            {pick(locale, "03 · Practice Lab", "03 · Übungslabor")}
+          </p>
+          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
+            {locale === "en" ? (
+              <>
+                Practice <em className="font-normal italic text-[var(--accent)]">Lab</em>
+              </>
+            ) : (
+              <>
+                Übungs<em className="font-normal italic text-[var(--accent)]">labor</em>
+              </>
+            )}
+          </h1>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setInspectorOpen((prev) => !prev)}
+          aria-expanded={inspectorOpen}
+          className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+        >
+          <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span className="tabular-nums">
+            BKT · {Math.round((selectedBkt?.pKnown ?? 0) * 100)}%
+          </span>
+        </button>
       </section>
 
       {/* Course Selector + Lab Mode Toggle */}

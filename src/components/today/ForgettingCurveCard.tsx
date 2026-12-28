@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowUpRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Activity, ArrowUpRight, ChevronDown } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
 import {
   buildConceptRetentionProfiles,
   computeFsrsRetrievability,
 } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
+import { SPRING_UI } from "@/lib/motion";
 
 /**
  * Scientific FSRS Power-Law Forgetting Curve SVG Chart:
@@ -15,9 +17,14 @@ import { pick } from "@/lib/i18n";
  * Plots live memory stability trajectories per concept against the user's
  * configurable Desired Retention threshold (updates in real time!).
  */
-export function ForgettingCurveCard() {
+export function ForgettingCurveCard({
+  defaultOpen = false,
+}: {
+  defaultOpen?: boolean;
+} = {}) {
   const { locale, localizedCards, state, scrollToPassage } = useLearning();
   const desiredRetention = state.fsrsSettings.desiredRetention;
+  const [open, setOpen] = useState(defaultOpen);
 
   const [nowDate, setNowDate] = useState<Date | null>(null);
 
@@ -69,41 +76,67 @@ export function ForgettingCurveCard() {
   );
 
   return (
-    <section className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
-        <div>
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
-            <Activity className="h-3.5 w-3.5" />
-            <span>
-              {pick(
-                locale,
-                "FSRS Memory Decay Telemetry · R(t) = (1 + t / 9S)⁻¹",
-                "FSRS-Vergessenskurve · R(t) = (1 + t / 9S)⁻¹"
-              )}
-            </span>
-          </div>
-          <h2 className="mt-1 font-serif text-xl font-medium text-[var(--text-primary)]">
+    <section className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[var(--bg-elevated)]/60"
+      >
+        <div className="flex items-center gap-2.5">
+          <Activity className="h-4 w-4 text-[var(--accent)]" />
+          <span className="font-serif text-base font-medium text-[var(--text-primary)]">
             {pick(
               locale,
               "14-Day Retrievability Forecast",
               "14-Tage-Erinnerungsprognose"
             )}
-          </h2>
+          </span>
+          <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+            · {activeProfile.conceptTitle} (~{interceptDays.toFixed(1)}d)
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            scrollToPassage(activeProfile.passageId, activeProfile.courseId)
-          }
-          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-        >
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
-            {pick(locale, "Open fragile passage", "Fragile Passage öffnen")}
+            {open
+              ? pick(locale, "Hide Curve", "Ausblenden")
+              : pick(locale, "Show Curve", "Kurve anzeigen")}
           </span>
-          <ArrowUpRight className="h-3 w-3" />
-        </button>
-      </div>
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </span>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={SPRING_UI}
+            className="border-t border-[var(--border-hairline)] p-5 sm:p-6"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                R(t) = (1 + t / 9S)⁻¹ · Target {Math.round(desiredRetention * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  scrollToPassage(activeProfile.passageId, activeProfile.courseId)
+                }
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--accent)] hover:underline"
+              >
+                <span>
+                  {pick(locale, "Open fragile passage", "Fragile Passage öffnen")}
+                </span>
+                <ArrowUpRight className="h-3 w-3" />
+              </button>
+            </div>
 
       {/* SVG Power-Law Forgetting Curve */}
       <div className="mt-4 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
@@ -240,14 +273,17 @@ export function ForgettingCurveCard() {
           })}
         </div>
 
-        <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-          {pick(
-            locale,
-            `Hits ${Math.round(desiredRetention * 100)}% in ~${interceptDays.toFixed(1)}d`,
-            `Erreicht ${Math.round(desiredRetention * 100)} % in ~${interceptDays.toFixed(1)}d`
-          )}
-        </span>
-      </div>
+            <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+              {pick(
+                locale,
+                `Hits ${Math.round(desiredRetention * 100)}% in ~${interceptDays.toFixed(1)}d`,
+                `Erreicht ${Math.round(desiredRetention * 100)} % in ~${interceptDays.toFixed(1)}d`
+              )}
+            </span>
+          </div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

@@ -8,8 +8,10 @@ import {
   Eye,
   EyeOff,
   GitBranch,
+  HelpCircle,
   Highlighter,
   MessageSquarePlus,
+  Sliders,
   Sparkles,
 } from "lucide-react";
 import { useLearning } from "@/context/LearningContext";
@@ -36,7 +38,13 @@ export function ScriptChunkCard({
 }: ScriptChunkCardProps) {
   const { locale, state, addRecallCard } = useLearning();
   const [showStructure, setShowStructure] = useState(false);
+  const [showModel, setShowModel] = useState(false);
+  const [showSelfTest, setShowSelfTest] = useState(false);
   const [showInlineAnswer, setShowInlineAnswer] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+
+  const hasInteractiveModel =
+    chunk.id === "mikro-p2" || chunk.id === "mikro-p3";
 
   // Highlight-to-FSRS-card state with layoutId shared-element morphing
   const [selectedExcerpt, setSelectedExcerpt] = useState<string | null>(null);
@@ -101,50 +109,28 @@ export function ScriptChunkCard({
           : "border-[var(--border-hairline)] border-l-[var(--border-strong)] bg-[var(--bg-surface)]"
       }`}
     >
-      {/* Section Folio Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent)]">
+      {/* Minimal Section Header */}
+      <header className="flex flex-wrap items-center justify-between gap-2 pb-3">
+        <div className="flex items-center gap-2.5 font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-semibold tabular-nums text-[var(--accent)]">
             § 0{chunk.order}
           </span>
-          <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-            {chunk.sectionLabel}
-          </span>
-          <span className="font-mono text-[10px] text-[var(--text-muted)]">
-            {chunk.id}
-          </span>
+          <span>·</span>
+          <span>{chunk.sectionLabel}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {chunk.structureView && (
-            <button
-              type="button"
-              onClick={() => setShowStructure((prev) => !prev)}
-              aria-expanded={showStructure}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                showStructure
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              <span>{pick(locale, "Structure View", "Struktur-Blick")}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => onAskTutorAboutChunk(chunk)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-          >
-            <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>{pick(locale, "Practice in Tutor", "Im Tutor üben")}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onAskTutorAboutChunk(chunk)}
+          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span>{pick(locale, "Ask Tutor", "Im Tutor üben")}</span>
+        </button>
       </header>
 
       {/* Chunk Heading & Warm-Paper Prose (strictly 55ch-68ch, 18px, 1.6/1.79 leading) */}
-      <div className="mt-5" onMouseUp={handleTextSelection}>
+      <div className="mt-1" onMouseUp={handleTextSelection}>
         <h3 className="font-serif text-2xl font-medium tracking-tight text-[var(--text-primary)]">
           {chunk.heading}
         </h3>
@@ -154,43 +140,118 @@ export function ScriptChunkCard({
         </div>
       </div>
 
-      {/* Key Terms Strip + Active Highlight Trigger (no passive highlighting!) */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 pt-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {chunk.keyTerms.map((term) => (
-            <button
-              key={term}
-              type="button"
-              onClick={() =>
-                openHighlightComposer(
-                  pick(
-                    locale,
-                    `Key concept "${term}" from ${chunk.sectionLabel}`,
-                    `Schlüsselkonzept „${term}“ aus ${chunk.sectionLabel}`
-                  )
-                )
-              }
-              title={pick(
-                locale,
-                "Anchor as context-bound FSRS recall card",
-                "Als kontextverankerte FSRS-Abrufkarte anlegen"
-              )}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--highlight-border)] hover:bg-[var(--highlight)] hover:text-[var(--text-primary)]"
-            >
-              <Highlighter className="h-3 w-3 text-[var(--accent)]" />
-              <span>{term}</span>
-            </button>
-          ))}
-        </div>
+      {/* Quiet Progressive-Disclosure Action Bar */}
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-4">
+        {hasInteractiveModel && (
+          <button
+            type="button"
+            onClick={() => setShowModel((prev) => !prev)}
+            aria-expanded={showModel}
+            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              showModel
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+            }`}
+          >
+            <Sliders className="h-3 w-3 text-[var(--accent)]" />
+            <span>
+              {pick(locale, "Interactive Model", "Interaktives Modell")}
+            </span>
+          </button>
+        )}
 
-        <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-          {pick(
-            locale,
-            "Highlight text → FSRS recall card",
-            "Text markieren → FSRS-Abrufkarte"
-          )}
-        </span>
+        {chunk.inlineRecall && (
+          <button
+            type="button"
+            onClick={() => setShowSelfTest((prev) => !prev)}
+            aria-expanded={showSelfTest}
+            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              showSelfTest
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <HelpCircle className="h-3 w-3" />
+            <span>{pick(locale, "Self-Test", "Selbsttest")}</span>
+          </button>
+        )}
+
+        {chunk.structureView && (
+          <button
+            type="button"
+            onClick={() => setShowStructure((prev) => !prev)}
+            aria-expanded={showStructure}
+            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              showStructure
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <GitBranch className="h-3 w-3" />
+            <span>{pick(locale, "Structure", "Struktur")}</span>
+          </button>
+        )}
+
+        {chunk.keyTerms.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowTerms((prev) => !prev)}
+            aria-expanded={showTerms}
+            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              showTerms
+                ? "border-[var(--highlight-border)] bg-[var(--highlight)] text-[var(--text-primary)]"
+                : "border-transparent px-2 text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+            }`}
+          >
+            <Highlighter className="h-3 w-3" />
+            <span>
+              {pick(
+                locale,
+                `Key Terms (${chunk.keyTerms.length})`,
+                `Begriffe (${chunk.keyTerms.length})`
+              )}
+            </span>
+          </button>
+        )}
       </div>
+
+      {/* Expandable Key Terms Strip */}
+      <AnimatePresence>
+        {showTerms && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={SPRING_UI}
+            className="mt-3 flex flex-wrap items-center gap-1.5"
+          >
+            {chunk.keyTerms.map((term) => (
+              <button
+                key={term}
+                type="button"
+                onClick={() =>
+                  openHighlightComposer(
+                    pick(
+                      locale,
+                      `Key concept "${term}" from ${chunk.sectionLabel}`,
+                      `Schlüsselkonzept „${term}“ aus ${chunk.sectionLabel}`
+                    )
+                  )
+                }
+                title={pick(
+                  locale,
+                  "Anchor as context-bound FSRS recall card",
+                  "Als kontextverankerte FSRS-Abrufkarte anlegen"
+                )}
+                className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--highlight-border)] hover:bg-[var(--highlight)] hover:text-[var(--text-primary)]"
+              >
+                <Highlighter className="h-3 w-3 text-[var(--accent)]" />
+                <span>{term}</span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Floating Highlight Pill morphing into Context-Anchored FSRS Card via layoutId */}
       <AnimatePresence mode="wait">
@@ -371,58 +432,66 @@ export function ScriptChunkCard({
         )}
       </AnimatePresence>
 
-      {/* Dual-Coding Interactive SVG Models (e.g., Harberger Triangle & Amoroso-Robinson) */}
-      <InteractiveModelCard passageId={chunk.id} />
+      {/* Dual-Coding Interactive SVG Models (expand on demand for calm reading) */}
+      <AnimatePresence>
+        {showModel && hasInteractiveModel && (
+          <InteractiveModelCard passageId={chunk.id} />
+        )}
+      </AnimatePresence>
 
-      {/* Embedded Inline Recall Card directly in the reading flow */}
-      {chunk.inlineRecall && (
-        <div className="mt-6 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-canvas)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-              {pick(
-                locale,
-                "Inline Recall Card · Self-Test in Flow",
-                "Inline-Abrufkarte · Selbsttest im Textfluss"
-              )}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowInlineAnswer((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
-            >
-              {showInlineAnswer ? (
-                <>
-                  <EyeOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{pick(locale, "Hide", "Verbergen")}</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div className="mt-2.5 font-serif text-[16px] leading-relaxed text-[var(--text-primary)]">
-            <MathText text={chunk.inlineRecall.question} />
-          </div>
-
-          <AnimatePresence>
-            {showInlineAnswer && (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={SPRING_UI}
-                className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+      {/* Embedded Inline Recall Card (expands cleanly on demand) */}
+      <AnimatePresence>
+        {showSelfTest && chunk.inlineRecall && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={SPRING_UI}
+            className="mt-5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-canvas)] p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                {pick(locale, "Inline Self-Test", "Inline-Selbsttest")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowInlineAnswer((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
               >
-                <MathText text={chunk.inlineRecall.answer} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
+                {showInlineAnswer ? (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>{pick(locale, "Hide", "Verbergen")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mt-2.5 font-serif text-[16px] leading-relaxed text-[var(--text-primary)]">
+              <MathText text={chunk.inlineRecall.question} />
+            </div>
+
+            <AnimatePresence>
+              {showInlineAnswer && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={SPRING_UI}
+                  className="mt-3 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+                >
+                  <MathText text={chunk.inlineRecall.answer} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </article>
   );
 }

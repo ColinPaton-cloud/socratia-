@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowUpRight,
   BookmarkPlus,
   CheckCircle2,
+  ChevronDown,
+  Compass,
   Lock,
   ShieldCheck,
   ShieldOff,
@@ -17,6 +19,7 @@ import {
   evaluateKeywordChecklist,
   validateQuantitativeAttempt,
 } from "@/lib/domainValidators";
+import { computeBrierScore } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
@@ -51,6 +54,7 @@ export function ExamCheckView() {
     scrollToPassage,
   } = useLearning();
   const [savedErrorCardId, setSavedErrorCardId] = useState<string | null>(null);
+  const [calibrationOpen, setCalibrationOpen] = useState(false);
 
   const confidenceLabels = useMemo<Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }>>(
     () =>
@@ -172,79 +176,117 @@ export function ExamCheckView() {
       diagnosticNote,
       referenceExplanation: activeQuestion.referenceExplanation,
     });
+    setCalibrationOpen(true);
   };
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
-      {/* Editorial Monograph Masthead with No-AI Signet */}
-      <section className="folio-rule pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="accent-rule" />
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                {pick(
-                  locale,
-                  "Folio 04 · Delayed Transfer",
-                  "Folio 04 · Zeitversetzter Transfer"
-                )}
-              </p>
-              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-                <ShieldOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>
-                  {pick(
-                    locale,
-                    "No-AI · 100% Independent",
-                    "No-AI · 100 % Eigenleistung"
-                  )}
-                </span>
-              </span>
-            </div>
-            <h1 className="mt-3 font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-[44px] sm:leading-[1.08]">
-              {locale === "en" ? (
-                <>
-                  Exam Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
-                </>
-              ) : (
-                <>
-                  Prüfungs-Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
-                </>
-              )}
-            </h1>
-            <p className="mt-2.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
-              {pick(
-                locale,
-                "Tutor, hints, and language models are completely disabled here. Only an unassisted, correct first attempt marks a concept as Mastered.",
-                "In diesem Bereich sind Tutor, Hinweise und Sprachmodelle vollständig deaktiviert. Erst ein unassistierter, korrekter Erstversuch markiert ein Konzept als „Gemeistert“."
-              )}
-            </p>
-          </div>
+  const masteredCount = courseBktStates.filter((c) => c.mastered).length;
+  const brierScore = computeBrierScore(courseAttempts);
 
-          {/* Course Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            {localizedCourses.map((course) => (
-              <button
-                key={course.id}
-                type="button"
-                onClick={() => setActiveCourseId(course.id)}
-                className={`rounded-[6px] border px-3 py-1.5 font-serif text-sm font-medium transition-colors ${
-                  course.id === activeCourse.id
-                    ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {course.title}
-              </button>
-            ))}
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+      {/* Calm, Focused Header with No-AI Signet */}
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              {pick(locale, "04 · Exam Check", "04 · Prüfungs-Check")}
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+              <ShieldOff className="h-3 w-3 text-[var(--accent)]" />
+              <span>No-AI</span>
+            </span>
           </div>
+          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
+            {locale === "en" ? (
+              <>
+                Exam Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
+              </>
+            ) : (
+              <>
+                Prüfungs-Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
+              </>
+            )}
+          </h1>
+        </div>
+
+        {/* Course Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          {localizedCourses.map((course) => (
+            <button
+              key={course.id}
+              type="button"
+              onClick={() => setActiveCourseId(course.id)}
+              className={`rounded-[6px] border px-3 py-1.5 font-serif text-sm font-medium transition-colors ${
+                course.id === activeCourse.id
+                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {course.title}
+            </button>
+          ))}
         </div>
       </section>
 
-      {/* Calibration & Competency Overview */}
-      <CalibrationSummary
-        concepts={courseBktStates}
-        attempts={courseAttempts}
-      />
+      {/* Compact Single-Row Calibration Strip (expands on click or after submit) */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => setCalibrationOpen((prev) => !prev)}
+          aria-expanded={calibrationOpen}
+          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-left transition-colors hover:border-[var(--border-strong)]"
+        >
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+              <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>
+                {pick(locale, "Calibration & Mastery", "Kalibrierung & Mastery")}
+              </span>
+            </span>
+            <span className="text-[var(--text-muted)]">·</span>
+            <span className="tabular-nums">
+              {masteredCount}/{courseBktStates.length}{" "}
+              {pick(locale, "mastered", "gemeistert")}
+            </span>
+            {brierScore !== null && (
+              <>
+                <span className="text-[var(--text-muted)]">·</span>
+                <span className="tabular-nums text-[var(--accent)]">
+                  Brier {brierScore.toFixed(3)}
+                </span>
+              </>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)]">
+            <span>
+              {calibrationOpen
+                ? pick(locale, "Hide", "Ausblenden")
+                : pick(locale, "Details", "Details")}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${
+                calibrationOpen ? "rotate-180" : ""
+              }`}
+            />
+          </span>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {calibrationOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={SPRING_UI}
+            >
+              <CalibrationSummary
+                concepts={courseBktStates}
+                attempts={courseAttempts}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Question Selector */}
       <div className="flex flex-wrap gap-2">

@@ -150,12 +150,12 @@ export function FloatingHeader({
                 })}
               </nav>
 
-              {/* Instrument Controls Cluster */}
-              <div className="flex items-center gap-1.5 py-2.5">
+              {/* Quiet Utility Controls */}
+              <div className="flex items-center gap-1 py-2.5">
                 <div
                   role="group"
                   aria-label={pick(locale, "Language switcher", "Sprachauswahl")}
-                  className="flex items-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 font-mono text-[10px]"
+                  className="mr-1 flex items-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 font-mono text-[10px]"
                 >
                   <button
                     type="button"
@@ -197,12 +197,9 @@ export function FloatingHeader({
                       "Open architecture and tour",
                       "Architektur und Tour öffnen"
                     )}
-                    className="flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                   >
-                    <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span className="hidden xl:inline">
-                      {pick(locale, "Architecture", "Architektur")}
-                    </span>
+                    <Info className="h-3.5 w-3.5" />
                   </button>
                 )}
 
@@ -210,10 +207,11 @@ export function FloatingHeader({
                   type="button"
                   onClick={() => setCommandPaletteOpen(true)}
                   title="Command Palette (⌘K / Ctrl+K)"
-                  className="flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  aria-label="Command Palette"
+                  className="flex items-center gap-1 rounded-[5px] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   <Command className="h-3.5 w-3.5" />
-                  <span className="hidden lg:inline">⌘K</span>
+                  <span className="hidden lg:inline">K</span>
                 </button>
 
                 <button
@@ -224,10 +222,10 @@ export function FloatingHeader({
                     "Toggle Focus Mode (F key)",
                     "Fokusmodus umschalten (Taste F)"
                   )}
-                  className="flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  aria-label={pick(locale, "Toggle Focus Mode", "Fokusmodus umschalten")}
+                  className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden lg:inline">F</span>
                 </button>
 
                 <button
@@ -251,7 +249,7 @@ export function FloatingHeader({
                       ? "Dark Mode (Anti-Halation)"
                       : "Light Mode (Warm Paper)"
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   {state.theme === "light" ? (
                     <Moon className="h-3.5 w-3.5" />

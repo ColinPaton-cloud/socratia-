@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FilePlus2,
   FileText,
   PanelRightClose,
   PanelRightOpen,
@@ -16,7 +15,6 @@ import { SPRING_UI } from "@/lib/motion";
 import { ScriptChunkCard } from "./ScriptChunkCard";
 import { ScriptUploadModal } from "./ScriptUploadModal";
 import { SocraticTutorPanel } from "./SocraticTutorPanel";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { ScriptChunk } from "@/types/learning";
 
 export function CoursesView() {
@@ -131,18 +129,6 @@ export function CoursesView() {
           <button
             type="button"
             onClick={() => {
-              setUploadInitialMode("append");
-              setUploadOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
-          >
-            <FilePlus2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>{pick(locale, "Add Files", "Dateien hinzufügen")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
               setUploadInitialMode("new");
               setUploadOpen(true);
             }}
@@ -150,7 +136,7 @@ export function CoursesView() {
           >
             <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
             <span>
-              {pick(locale, "New Topic (.pdf / .md)", "Neues Thema (.pdf / .md)")}
+              {pick(locale, "Import Script", "Skript importieren")}
             </span>
           </button>
 
@@ -163,7 +149,7 @@ export function CoursesView() {
               <>
                 <PanelRightClose className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">
-                  {pick(locale, "Collapse Tutor", "Tutor einklappen")}
+                  {pick(locale, "Hide Tutor", "Tutor ausblenden")}
                 </span>
               </>
             ) : (
@@ -192,30 +178,14 @@ export function CoursesView() {
               : "mx-auto w-full max-w-3xl space-y-8"
           }
         >
-          <div className="space-y-2.5 border-b border-[var(--border-hairline)] pb-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="accent-rule" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                Folio 02 · {activeCourse.semester}
-              </span>
-              <StatusBadge
-                variant="accent"
-                label={
-                  activeCourse.profile === "quantitative"
-                    ? pick(
-                        locale,
-                        "Quantitative Profile (Formula & Unit Check)",
-                        "Quantitatives Profil (Formel & Einheit)"
-                      )
-                    : pick(
-                        locale,
-                        "Law / Humanities Profile (Argument Rubric)",
-                        "Rechts-/Geistes-Profil (Argumentations-Rubrik)"
-                      )
-                }
-              />
-            </div>
-            <h1 className="font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+          <div className="space-y-2 border-b border-[var(--border-hairline)] pb-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              02 · {activeCourse.semester} ·{" "}
+              {activeCourse.profile === "quantitative"
+                ? pick(locale, "Quantitative", "Quantitativ")
+                : pick(locale, "Law / Humanities", "Recht & Geistesw.")}
+            </p>
+            <h1 className="font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
               {activeCourse.title}
             </h1>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -226,7 +196,7 @@ export function CoursesView() {
                 {activeCourse.sourceFiles.map((fileName) => (
                   <span
                     key={fileName}
-                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
                   >
                     <FileText className="h-3 w-3 text-[var(--accent)]" />
                     <span>{fileName}</span>
@@ -236,7 +206,7 @@ export function CoursesView() {
             )}
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-8">
             {activeCourse.chunks.map((chunk) => (
               <ScriptChunkCard
                 key={chunk.id}
