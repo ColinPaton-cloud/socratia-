@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import {
@@ -8,6 +9,7 @@ import {
   computeTaxIncidenceModel,
 } from "@/lib/econModels";
 import { pick } from "@/lib/i18n";
+import { SPRING_FLUID } from "@/lib/motion";
 
 interface InteractiveModelCardProps {
   passageId: string;
@@ -280,19 +282,24 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
           </text>
 
           {m.tax > 0 && (
-            <line
-              x1={xTaxPx}
-              y1={pBuyerPx}
-              x2={xTaxPx}
-              y2={pSellerPx}
+            <motion.line
+              initial={false}
+              animate={{
+                x1: xTaxPx,
+                y1: pBuyerPx,
+                x2: xTaxPx,
+                y2: pSellerPx,
+              }}
+              transition={SPRING_FLUID}
               stroke="var(--accent-primary)"
               strokeWidth="2.4"
             />
           )}
 
-          <circle
-            cx={xStarPx}
-            cy={pStarPx}
+          <motion.circle
+            initial={false}
+            animate={{ cx: xStarPx, cy: pStarPx }}
+            transition={SPRING_FLUID}
             r="3.5"
             fill="var(--ink-primary)"
           />
@@ -550,9 +557,10 @@ function AmorosoRobinsonExplorer({ locale }: { locale: "en" | "de" }) {
             strokeWidth="2"
             strokeLinecap="round"
           />
-          <circle
-            cx={activeX}
-            cy={activeY}
+          <motion.circle
+            initial={false}
+            animate={{ cx: activeX, cy: activeY }}
+            transition={SPRING_FLUID}
             r="5"
             fill="var(--accent-primary)"
             stroke="var(--bg-surface)"

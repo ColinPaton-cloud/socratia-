@@ -390,8 +390,11 @@ export function SocraticTutorPanel({
           </div>
         ) : (
           session.messages.map((msg) => (
-            <div
+            <motion.div
               key={msg.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={MOTION_OPEN}
               className={`py-4 text-sm leading-relaxed ${
                 msg.role === "student" ? "pl-4" : ""
               }`}
@@ -466,7 +469,7 @@ export function SocraticTutorPanel({
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           ))
         )}
 

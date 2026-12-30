@@ -67,9 +67,9 @@ Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche. Akzentfarben 
 ## 4. Fokus, Klickflächen & Motion
 - **Klickflächen:** Touch-Ziele mindestens `44×44px`, Desktop-Controls mindestens `40×40px` (Höhe bzw. Klickbereich).
 - **Tastatur-Fokus:** Deutlicher `:focus-visible`-Ring (`2px solid var(--accent-primary)`, `outline-offset: 2px`) und `scroll-margin-top: 72px` auf interaktiven/verlinkten Elementen.
-- **Präzise, ruhige Motion:**
+- **Präzise, ruhige Motion (Fluid Spring Physics):**
   - Ausschließlich `transform` und `opacity` animieren (niemals `transition: all`, niemals `width`/`height`).
-  - **Dauern & Kurve:** Feedback `120ms`, Öffnen `220ms`, Schließen `160ms` mit `cubic-bezier(0.16, 1, 0.3, 1)`.
+  - **Physik & Kurve:** Kritisch gedämpfte Feder (`SPRING_FLUID`: `stiffness: 360, damping: 32`) für Tabs (`layoutId`), Panels, Tutor-Spalte, Kartenwechsel und Diagramm-Marker; taktile Gesten-Feder (`stiffness: 340, damping: 28`) für FSRS-Karten-Wischgesten; Feedback `120–140ms`, Schließen `160ms` mit `cubic-bezier(0.16, 1, 0.3, 1)`.
   - **Button-Press:** `scale(0.96)` direkt bei Aktivierung, vollständig unterbrechbar.
-  - **Verboten:** Kein Bounce/Elastic-Easing, keine Scroll-Fade-ins, kein Initial-Einblenden beim ersten Seitenladen, keine pulsierenden Punkte.
-  - **`prefers-reduced-motion`:** Strikter Fallback auf unmittelbare Zustandswechsel ohne Translation/Skalierung.
+  - **Verboten:** Kein Spielzeug-Bounce/Elastic-Easing auf Standard-UI, keine Scroll-Fade-ins, kein Initial-Einblenden beim ersten Seitenladen, keine pulsierenden Punkte.
+  - **`prefers-reduced-motion`:** Strikter Fallback über `<MotionConfig reducedMotion="user">` und CSS-Media-Query.

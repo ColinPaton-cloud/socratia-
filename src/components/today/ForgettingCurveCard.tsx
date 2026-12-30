@@ -9,7 +9,7 @@ import {
   computeFsrsRetrievability,
 } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
-import { MOTION_OPEN } from "@/lib/motion";
+import { EASE_PRECISE, SPRING_FLUID } from "@/lib/motion";
 
 /**
  * FSRS Power-Law Forgetting Curve SVG Chart:
@@ -114,7 +114,7 @@ export function ForgettingCurveCard({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={MOTION_OPEN}
+            transition={SPRING_FLUID}
             className="mt-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -173,7 +173,11 @@ export function ForgettingCurveCard({
                   );
                 })}
 
-                <g transform={`translate(0, ${thresholdY})`}>
+                <motion.g
+                  initial={false}
+                  animate={{ y: thresholdY }}
+                  transition={SPRING_FLUID}
+                >
                   <line
                     x1={padL}
                     y1={0}
@@ -194,7 +198,7 @@ export function ForgettingCurveCard({
                     {pick(locale, "Target", "Ziel")}{" "}
                     {Math.round(desiredRetention * 100)}%
                   </text>
-                </g>
+                </motion.g>
 
                 {profiles.map((p) => {
                   if (p.conceptId === activeProfile.conceptId) return null;
@@ -209,17 +213,22 @@ export function ForgettingCurveCard({
                   );
                 })}
 
-                <path
+                <motion.path
+                  key={activeProfile.conceptId}
                   d={buildCurvePath(activeProfile.avgStabilityDays)}
                   fill="none"
                   stroke="var(--accent-primary)"
                   strokeWidth="2.4"
                   strokeLinecap="round"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: 0.55, ease: EASE_PRECISE }}
                 />
 
-                <circle
-                  cx={mapX(interceptDays)}
-                  cy={thresholdY}
+                <motion.circle
+                  initial={false}
+                  animate={{ cx: mapX(interceptDays), cy: thresholdY }}
+                  transition={SPRING_FLUID}
                   r="4"
                   fill="var(--accent-primary)"
                   stroke="var(--bg-surface)"

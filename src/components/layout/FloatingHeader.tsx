@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { SPRING_FLUID } from "@/lib/motion";
 import {
   ArrowsIn,
   ArrowsOut,
@@ -164,7 +166,9 @@ export function FloatingHeader({
                     </span>
                   )}
                   {isActive && (
-                    <span
+                    <motion.span
+                      layoutId="header-nav-indicator"
+                      transition={SPRING_FLUID}
                       aria-hidden="true"
                       className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
                     />
@@ -308,7 +312,9 @@ export function FloatingHeader({
                 </span>
               )}
               {isActive && (
-                <span
+                <motion.span
+                  layoutId="mobile-nav-indicator"
+                  transition={SPRING_FLUID}
                   aria-hidden="true"
                   className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
                 />
@@ -323,12 +329,12 @@ export function FloatingHeader({
         aria-hidden="true"
         className="h-[2px] w-full bg-transparent"
       >
-        <div
-          className="h-full w-full origin-left bg-[var(--accent-primary)]"
-          style={{
-            transform: `scaleX(${progressRatio})`,
-            transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)",
-          }}
+        <motion.div
+          initial={false}
+          animate={{ scaleX: progressRatio }}
+          transition={SPRING_FLUID}
+          style={{ transformOrigin: "left" }}
+          className="h-full w-full bg-[var(--accent-primary)]"
         />
       </div>
     </header>

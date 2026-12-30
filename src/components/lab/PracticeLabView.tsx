@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_FLUID } from "@/lib/motion";
 import {
   BookOpen,
   Brain,
@@ -207,18 +208,26 @@ export function PracticeLabView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveLabSubMode(tab.id)}
-                className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px] ${
+                className={`pressable relative inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px] ${
                   active
-                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                    ? "text-[var(--ink-primary)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="lab-submode-pill"
+                    transition={SPRING_FLUID}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[4px] bg-[var(--bg-surface)]"
+                  />
+                )}
                 <Icon
                   size={15}
                   weight={active ? "fill" : "regular"}
-                  className={active ? "text-[var(--accent-primary)]" : ""}
+                  className={`relative z-10 ${active ? "text-[var(--accent-primary)]" : ""}`}
                 />
-                <span>{tab.label}</span>
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}

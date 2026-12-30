@@ -97,8 +97,11 @@ export function ScriptChunkCard({
   };
 
   return (
-    <article
+    <motion.article
       id={`passage-${chunk.id}`}
+      initial={false}
+      animate={isHighlighted ? { scale: [1, 1.006, 1] } : { scale: 1 }}
+      transition={MOTION_OPEN}
       className={`py-7 scroll-mt-[72px] ${
         isHighlighted ? "rounded-[8px] bg-[var(--highlight-bg)] px-4" : ""
       }`}
@@ -259,6 +262,7 @@ export function ScriptChunkCard({
         {selectedExcerpt && !composerOpen && (
           <motion.div
             key="highlight-bar"
+            layoutId={`highlight-morph-${chunk.id}`}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
@@ -300,6 +304,7 @@ export function ScriptChunkCard({
         {composerOpen && (
           <motion.form
             key="highlight-composer"
+            layoutId={`highlight-morph-${chunk.id}`}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
@@ -480,6 +485,6 @@ export function ScriptChunkCard({
           </motion.div>
         )}
       </AnimatePresence>
-    </article>
+    </motion.article>
   );
 }
