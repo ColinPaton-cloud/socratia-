@@ -63,7 +63,7 @@ function renderFormattedText(raw: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-semibold text-[var(--text-primary)]">
+        <strong key={idx} className="font-semibold text-[var(--ink-primary)]">
           {part.slice(2, -2)}
         </strong>
       );

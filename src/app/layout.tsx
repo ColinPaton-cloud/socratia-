@@ -13,32 +13,31 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Socratia — Evidence-Based AI Learning Workspace",
+  title: "Socratia — Fokussierte Lern-App für Studierende",
   description:
-    "Calm Editorial university study platform powered by deterministic learning science: Bounded-Tutor 4-stage hint ladder, answer-leak & hallucination guards, FSRS interleaving, inspectable BKT, and No-AI exam calibration.",
+    "Ruhiges Arbeitswerkzeug für konzentrierte Klausurvorbereitung: Active Recall (FSRS), Split-View-Skriptarbeit, deterministischer Sokratischer Tutor, BKT und KI-freier Prüfungs-Check.",
   keywords: [
-    "EdTech",
-    "Bounded Tutor",
-    "FSRS",
-    "Bayesian Knowledge Tracing",
     "Active Recall",
-    "Socratic Tutor",
+    "FSRS",
+    "Bounded Tutor",
+    "Bayesian Knowledge Tracing",
+    "Klausurvorbereitung",
     "Next.js",
     "TypeScript",
   ],
   openGraph: {
-    title: "Socratia — Evidence-Based AI Learning Workspace",
+    title: "Socratia — Fokussierte Lern-App für Studierende",
     description:
-      "Deterministic learning science governs the AI: Bounded-Tutor, FSRS interleaving, BKT scaffolding, and zero-AI exam check (EN | DE).",
+      "Active Recall (FSRS), Skript-Split-View, deterministischer Sokratischer Tutor, BKT-Scaffolding und KI-freier Prüfungs-Check.",
     type: "website",
-    locale: "en_US",
+    locale: "de_DE",
     siteName: "Socratia",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Socratia — Evidence-Based AI Learning Workspace",
+    title: "Socratia — Fokussierte Lern-App für Studierende",
     description:
-      "Bounded-Tutor state machine, FSRS spaced repetition, inspectable BKT model & No-AI exam calibration.",
+      "Bounded-Tutor State Machine, FSRS Spaced Repetition, inspektierbares BKT-Modell & KI-freier Prüfungs-Check.",
   },
 };
 
@@ -48,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="de" data-theme="light" data-reading-font="sans" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -58,10 +57,10 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..600;1,400..600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&display=swap"
         />
       </head>
-      <body className="min-h-screen antialiased selection:bg-[var(--highlight)]">
+      <body className="min-h-screen antialiased">
         <LearningProvider>{children}</LearningProvider>
       </body>
     </html>

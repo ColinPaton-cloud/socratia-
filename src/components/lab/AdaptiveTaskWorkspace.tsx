@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import {
-  AlertTriangle,
+  ArrowCounterClockwise,
   ArrowUpRight,
-  CheckCircle2,
+  CheckCircle,
   Cpu,
-  Scale,
-  Send,
-} from "lucide-react";
+  PaperPlaneTilt,
+  Scales,
+  WarningCircle,
+  WifiSlash,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import {
   evaluateReversibleFading,
@@ -22,7 +23,7 @@ import {
   type QuantitativeDiagnostic,
 } from "@/lib/domainValidators";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { DelayedSkeleton } from "@/components/shared/DelayedSkeleton";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type {
@@ -50,16 +51,17 @@ export function AdaptiveTaskWorkspace({
   isManualOverride,
   onReversibleStepBack,
 }: AdaptiveTaskWorkspaceProps) {
-  const { locale, recordBktEvidence, scrollToPassage } = useLearning();
+  const { locale, isOffline, recordBktEvidence, scrollToPassage } =
+    useLearning();
   const modeMeta = getScaffoldingModeLabel(activeMode, locale);
 
-  // Worked example self-explanation state
-  const [selfExpInputs, setSelfExpInputs] = useState<Record<number, string>>({});
+  const [selfExpInputs, setSelfExpInputs] = useState<Record<number, string>>(
+    {}
+  );
   const [selfExpFeedback, setSelfExpFeedback] = useState<
     Record<number, { passed: boolean; modelAnswer: string }>
   >({});
 
-  // Completion problem state
   const [completionInputs, setCompletionInputs] = useState<
     Record<number, string>
   >({});
@@ -67,7 +69,6 @@ export function AdaptiveTaskWorkspace({
     Record<number, { correct: boolean; message: string }>
   >({});
 
-  // Free Transfer state
   const [transferInput, setTransferInput] = useState("");
   const [transferAttempts, setTransferAttempts] = useState(0);
   const [consecutiveErrors, setConsecutiveErrors] = useState(0);
@@ -203,7 +204,6 @@ export function AdaptiveTaskWorkspace({
         setFadingNotice(null);
       }
 
-      // Update BKT strictly ONLY on unassisted first attempt
       recordBktEvidence(task.conceptId, {
         correct: diag.isCorrect,
         isFirstAttempt: isFirst,
@@ -212,7 +212,6 @@ export function AdaptiveTaskWorkspace({
         source: "practice_lab",
       });
     } else {
-      // Uploaded quantitative courses without fixed numeric target: evaluate via keyword rubric
       const kws = task.transferControlTask.expectedKeywords ?? [];
       const kwEval =
         kws.length > 0
@@ -233,12 +232,16 @@ export function AdaptiveTaskWorkspace({
         unitMatch: true,
         signError: false,
         percentScaleError: false,
-        matchedSteps: kwEval.passed ? ["Schlüsselkonzepte aus Skript erkannt"] : [],
-        missingSteps: kwEval.passed ? [] : ["Zentrale Skriptbegriffe präzisieren"],
+        matchedSteps: kwEval.passed
+          ? ["Schlüsselkonzepte aus Skript erkannt"]
+          : [],
+        missingSteps: kwEval.passed
+          ? []
+          : ["Zentrale Skriptbegriffe präzisieren"],
         diagnosticCode: kwEval.passed ? "CORRECT" : "NUMERIC_MISMATCH",
         summaryDe: kwEval.passed
           ? "Dein Transfer-Ansatz deckt die zentralen Fachbegriffe und Zusammenhänge dieses Abschnitts ab."
-          : "Prüfe deinen Ansatz nochmals anhand der Skript-Stelle — zentrale Schlüsselbegriffe oder der Kausalschritt fehlen noch.",
+          : "Prüfe deinen Ansatz nochmals anhand der Skript-Stelle; zentrale Schlüsselbegriffe oder der Kausalschritt fehlen noch.",
       });
 
       recordBktEvidence(task.conceptId, {
@@ -251,9 +254,18 @@ export function AdaptiveTaskWorkspace({
     }
   };
 
-  const handleArgumentativeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runArgumentativeEvaluation = async () => {
     if (!transferInput.trim() || argLoading) return;
+    if (isOffline) {
+      setArgError(
+        pick(
+          locale,
+          "Offline mode active. Rubric evaluation via LLM requires a network connection.",
+          "Offline-Modus aktiv. Die Rubrik-Auswertung benötigt eine Internetverbindung."
+        )
+      );
+      return;
+    }
 
     setArgLoading(true);
     setArgError(null);
@@ -273,24 +285,42 @@ export function AdaptiveTaskWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setArgError(data.error ?? "Bewertung fehlgeschlagen.");
+        setArgError(
+          data.error ??
+            pick(locale, "Evaluation failed.", "Bewertung fehlgeschlagen.")
+        );
         return;
       }
       setArgResult(data.result as ArgumentativeEvaluationResult);
     } catch {
-      setArgError("Netzwerkfehler bei der Rubrik-Prüfung.");
+      setArgError(
+        pick(
+          locale,
+          "Network error during rubric evaluation.",
+          "Netzwerkfehler bei der Rubrik-Prüfung."
+        )
+      );
     } finally {
       setArgLoading(false);
     }
   };
 
-  const rubricBadgeVariant = (status: "vollstaendig" | "teilweise" | "fehlend") => {
+  const handleArgumentativeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runArgumentativeEvaluation();
+  };
+
+  const rubricBadgeVariant = (
+    status: "vollstaendig" | "teilweise" | "fehlend"
+  ) => {
     if (status === "vollstaendig") return "mastered" as const;
     if (status === "teilweise") return "highlight" as const;
     return "warning" as const;
   };
 
-  const rubricBadgeLabel = (status: "vollstaendig" | "teilweise" | "fehlend") => {
+  const rubricBadgeLabel = (
+    status: "vollstaendig" | "teilweise" | "fehlend"
+  ) => {
     if (locale === "en") {
       if (status === "vollstaendig") return "complete";
       if (status === "teilweise") return "partial";
@@ -301,15 +331,9 @@ export function AdaptiveTaskWorkspace({
   };
 
   return (
-    <motion.div
-      key={`${task.id}-${activeMode}`}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={SPRING_UI}
-      className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
-    >
+    <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
       {/* Mode & Profile Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge variant="accent" label={modeMeta.badge} />
@@ -320,14 +344,14 @@ export function AdaptiveTaskWorkspace({
             {isManualOverride && (
               <StatusBadge
                 variant="highlight"
-                label={pick(locale, "Manual Test Override", "Manueller Test-Modus")}
+                label={pick(locale, "Manual mode", "Manueller Modus")}
               />
             )}
           </div>
-          <h2 className="mt-2.5 font-serif text-2xl font-medium text-[var(--text-primary)]">
+          <h2 className="mt-2.5 text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
             {task.title}
           </h2>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             {modeMeta.subtitle}
           </p>
         </div>
@@ -335,66 +359,67 @@ export function AdaptiveTaskWorkspace({
         <button
           type="button"
           onClick={() => scrollToPassage(task.passageId, course.id)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+          className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
         >
-          <span>{pick(locale, "Open Script Passage", "Skript-Stelle öffnen")}</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
+          <span>{pick(locale, "Open script passage", "Skriptstelle öffnen")}</span>
+          <ArrowUpRight size={14} weight="regular" />
         </button>
       </div>
 
-      {/* Original Prompt */}
-      <div className="mt-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-          {pick(locale, "Problem Statement", "Aufgabenstellung")} ·{" "}
+      {/* Problem Statement (flat subtle band, no nested card border) */}
+      <div className="mt-5 rounded-[6px] bg-[var(--bg-subtle)] p-4">
+        <p className="text-xs font-medium text-[var(--ink-secondary)]">
+          {pick(locale, "Problem statement", "Aufgabenstellung")} ·{" "}
           {task.profile === "quantitative"
             ? pick(
                 locale,
-                "STEM / Quantitative (deterministic number & unit validation)",
-                "MINT / Quantitativ (deterministische Zahlen-/Einheitenprüfung)"
+                "STEM / Quantitative (deterministic value & unit check)",
+                "MINT / Quantitativ (deterministische Zahlen- & Einheitenprüfung)"
               )
             : pick(
                 locale,
-                "Law / Humanities (atomic 4-part rubric, zero ghostwriting)",
-                "Geistes-/Rechtswissenschaften (atomare 4-Teile-Rubrik ohne Ghostwriting)"
+                "Law / Humanities (atomic 4-part rubric)",
+                "Geistes-/Rechtswissenschaften (atomare 4-Teile-Rubrik)"
               )}
         </p>
-        <div className="editorial-prose mt-2 text-[17px]">
+        <div className="study-prose mt-2 text-base">
           <MathText text={task.prompt} />
         </div>
       </div>
 
-      {/* MODE 1: WORKED EXAMPLE + SELF-EXPLANATION (Low P(known) < 0.40) */}
+      {/* MODE 1: WORKED EXAMPLE */}
       {activeMode === "worked_example" && (
-        <div className="mt-6 space-y-4">
+        <div className="mt-6 divide-y divide-[var(--border-subtle)]">
           {task.workedExampleSteps.map((step) => {
             const fb = selfExpFeedback[step.stepNumber];
             return (
-              <div
-                key={step.stepNumber}
-                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
-              >
-                <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
-                  <span>
-                    {pick(locale, `Step 0${step.stepNumber}`, `Schritt 0${step.stepNumber}`)}
+              <div key={step.stepNumber} className="py-5 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-primary)]">
+                    {pick(
+                      locale,
+                      `Step 0${step.stepNumber}`,
+                      `Schritt 0${step.stepNumber}`
+                    )}
                   </span>
-                  <span className="text-[var(--text-primary)] font-sans font-semibold">
+                  <span className="font-semibold text-[var(--ink-primary)]">
                     {step.title}
                   </span>
                 </div>
-                <div className="editorial-prose mt-2 text-[17px]">
+                <div className="study-prose mt-2 text-base">
                   <MathText text={step.body} />
                 </div>
 
                 {step.selfExplanationQuestion && (
-                  <div className="mt-4 rounded-xl border border-[var(--highlight-border)] bg-[var(--highlight)]/35 p-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <div className="mt-4 rounded-[6px] bg-[var(--bg-subtle)] p-4">
+                    <p className="text-xs font-semibold text-[var(--ink-secondary)]">
                       {pick(
                         locale,
-                        "Self-Explanation Checkpoint (Required Reflection)",
-                        "Self-Explanation-Zwischenfrage (Pflichtreflexion)"
+                        "Self-explanation check",
+                        "Self-Explanation-Zwischenfrage"
                       )}
                     </p>
-                    <p className="mt-1 font-serif text-base font-medium text-[var(--text-primary)]">
+                    <p className="mt-1 text-base font-medium text-[var(--ink-primary)]">
                       {step.selfExplanationQuestion}
                     </p>
                     <textarea
@@ -409,19 +434,19 @@ export function AdaptiveTaskWorkspace({
                       placeholder={pick(
                         locale,
                         "Explain briefly in your own words…",
-                        "Begründe kurz in eigenen Worten…"
+                        "Begründe kurz in eigenen Worten …"
                       )}
-                      className="mt-2.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                      className="mt-2.5 w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--ink-primary)]"
                     />
-                    <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() =>
                           handleCheckSelfExplanation(step.stepNumber)
                         }
-                        className="btn-accent rounded-[6px] px-3 py-1.5 font-mono text-xs font-semibold"
+                        className="btn-accent pressable min-h-[44px] rounded-[6px] px-4 text-xs font-medium sm:min-h-[40px]"
                       >
-                        {pick(locale, "Check Reasoning", "Begründung prüfen")}
+                        {pick(locale, "Check reasoning", "Begründung prüfen")}
                       </button>
                       {fb && (
                         <StatusBadge
@@ -430,22 +455,26 @@ export function AdaptiveTaskWorkspace({
                             fb.passed
                               ? pick(
                                   locale,
-                                  "Core principle recognized",
+                                  "Core principle matched",
                                   "Kernprinzip erkannt"
                                 )
                               : pick(
                                   locale,
                                   "Compare with reference",
-                                  "Vergleiche mit Kernbegründung"
+                                  "Mit Kernbegründung abgleichen"
                                 )
                           }
                         />
                       )}
                     </div>
                     {fb && (
-                      <p className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        <strong className="text-[var(--text-primary)]">
-                          {pick(locale, "Reference rationale: ", "Muster-Begründung: ")}
+                      <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                        <strong className="text-[var(--ink-primary)]">
+                          {pick(
+                            locale,
+                            "Reference rationale: ",
+                            "Muster-Begründung: "
+                          )}
                         </strong>
                         {fb.modelAnswer}
                       </p>
@@ -458,92 +487,107 @@ export function AdaptiveTaskWorkspace({
         </div>
       )}
 
-      {/* MODE 2: COMPLETION PROBLEM (Medium P(known) 0.40 - 0.74) */}
+      {/* MODE 2: COMPLETION PROBLEM */}
       {activeMode === "completion" && (
-        <div className="mt-6 space-y-4">
-          {task.completionSteps.map((step) => {
-            const res = completionResults[step.stepNumber];
-            return (
-              <div
-                key={step.stepNumber}
-                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
-                    <span>
-                      {pick(locale, `Step 0${step.stepNumber}`, `Schritt 0${step.stepNumber}`)}
-                    </span>
-                    <span className="font-sans font-semibold text-[var(--text-primary)]">
-                      {step.title}
-                    </span>
-                  </div>
-                  <StatusBadge
-                    variant={step.isBlank ? "accent" : "neutral"}
-                    label={
-                      step.isBlank
-                        ? pick(locale, "Fill in yourself", "Selbst ausfüllen")
-                        : pick(locale, "Given", "Vorgegeben")
-                    }
-                  />
-                </div>
-
-                <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                  {step.prompt}
-                </p>
-
-                {!step.isBlank && step.prefilled ? (
-                  <div className="mt-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
-                    {step.prefilled}
-                  </div>
-                ) : (
-                  <div className="mt-2.5 space-y-2">
-                    <input
-                      type="text"
-                      value={completionInputs[step.stepNumber] ?? ""}
-                      onChange={(e) =>
-                        setCompletionInputs((prev) => ({
-                          ...prev,
-                          [step.stepNumber]: e.target.value,
-                        }))
-                      }
-                      placeholder="Deinen Zwischenschritt hier eintragen…"
-                      className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)]"
-                    />
-                    {res && (
-                      <div className="flex items-start gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 text-xs">
-                        {res.correct ? (
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                        ) : (
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+        <div className="mt-6 space-y-5">
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {task.completionSteps.map((step) => {
+              const res = completionResults[step.stepNumber];
+              return (
+                <div key={step.stepNumber} className="py-4 first:pt-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-primary)]">
+                        {pick(
+                          locale,
+                          `Step 0${step.stepNumber}`,
+                          `Schritt 0${step.stepNumber}`
                         )}
-                        <span className="text-[var(--text-primary)]">
-                          {res.message}
-                        </span>
-                      </div>
-                    )}
+                      </span>
+                      <span className="font-semibold text-[var(--ink-primary)]">
+                        {step.title}
+                      </span>
+                    </div>
+                    <StatusBadge
+                      variant={step.isBlank ? "accent" : "neutral"}
+                      label={
+                        step.isBlank
+                          ? pick(locale, "Complete yourself", "Selbst ergänzen")
+                          : pick(locale, "Given", "Vorgegeben")
+                      }
+                    />
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
+                    {step.prompt}
+                  </p>
+
+                  {!step.isBlank && step.prefilled ? (
+                    <div className="mt-2.5 rounded-[6px] bg-[var(--bg-subtle)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink-primary)]">
+                      {step.prefilled}
+                    </div>
+                  ) : (
+                    <div className="mt-2.5 space-y-2">
+                      <input
+                        type="text"
+                        value={completionInputs[step.stepNumber] ?? ""}
+                        onChange={(e) =>
+                          setCompletionInputs((prev) => ({
+                            ...prev,
+                            [step.stepNumber]: e.target.value,
+                          }))
+                        }
+                        placeholder={pick(
+                          locale,
+                          "Enter your intermediate step…",
+                          "Zwischenschritt hier eintragen …"
+                        )}
+                        className="min-h-[44px] w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 font-mono text-sm text-[var(--ink-primary)] sm:min-h-[40px]"
+                      />
+                      {res && (
+                        <div className="flex items-start gap-2 rounded-[6px] bg-[var(--bg-subtle)] p-3 text-sm">
+                          {res.correct ? (
+                            <CheckCircle
+                              size={18}
+                              weight="fill"
+                              className="mt-0.5 shrink-0 text-[var(--feedback-ok)]"
+                            />
+                          ) : (
+                            <WarningCircle
+                              size={18}
+                              weight="fill"
+                              className="mt-0.5 shrink-0 text-[var(--feedback-warn)]"
+                            />
+                          )}
+                          <span className="text-[var(--ink-primary)]">
+                            {res.message}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
           <div className="flex justify-end">
             <button
               type="button"
               onClick={handleCheckCompletion}
-              className="btn-accent rounded-[6px] px-4 py-2 font-mono text-xs font-semibold"
+              className="btn-accent pressable min-h-[44px] rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
               {pick(
                 locale,
-                "Verify Completed Steps Deterministically",
-                "Ergänzte Schritte deterministisch prüfen"
+                "Check steps deterministically",
+                "Ergänzte Schritte prüfen"
               )}
             </button>
           </div>
         </div>
       )}
 
-      {/* MODE 3: FREE TRANSFER TASK (High P(known) >= 0.75) */}
+      {/* MODE 3: FREE TRANSFER */}
       {activeMode === "transfer" && (
         <div className="mt-6 space-y-5">
           {task.profile === "quantitative" ? (
@@ -551,13 +595,13 @@ export function AdaptiveTaskWorkspace({
               onSubmit={handleQuantitativeTransferSubmit}
               className="space-y-4"
             >
-              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <Cpu className="h-4 w-4 text-[var(--accent)]" />
+              <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                <Cpu size={16} weight="regular" className="shrink-0 text-[var(--accent-primary)]" />
                 <span>
                   {pick(
                     locale,
-                    "STEM / Quantitative profile: numerical value, sign, scaling & unit are checked deterministically in TypeScript first.",
-                    "MINT/VWL-Profil: Zahlenwert, Vorzeichen, Skalierung & Einheit werden zuerst deterministisch in TypeScript geprüft."
+                    "Deterministic STEM check: numeric value, sign, scaling, and unit are verified in TypeScript.",
+                    "Deterministische MINT-Prüfung: Zahlenwert, Vorzeichen, Skalierung und Einheit werden lokal in TypeScript geprüft."
                   )}
                 </span>
               </div>
@@ -568,19 +612,19 @@ export function AdaptiveTaskWorkspace({
                 onChange={(e) => setTransferInput(e.target.value)}
                 placeholder={pick(
                   locale,
-                  "Enter your steps and final result (including sign and € unit if required) without scaffolding…",
-                  "Rechenweg und Endergebnis (ggf. mit Vorzeichen und Einheit €) ohne Vorlage eingeben…"
+                  "Enter your calculation steps and final value (including sign and unit if required)…",
+                  "Rechenweg und Endergebnis (ggf. mit Vorzeichen und Einheit €) eingeben …"
                 )}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 font-mono text-xs text-[var(--text-primary)]"
+                className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono text-sm text-[var(--ink-primary)]"
               />
 
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
                   {transferAttempts === 0
                     ? pick(
                         locale,
-                        "Unassisted first attempt counts toward BKT P(known)",
-                        "Unassistierter Erstversuch zählt für BKT P(known)"
+                        "Unassisted first attempt updates BKT P(known)",
+                        "Unassistierter Erstversuch aktualisiert BKT P(known)"
                       )
                     : pick(
                         locale,
@@ -590,22 +634,15 @@ export function AdaptiveTaskWorkspace({
                 </span>
                 <button
                   type="submit"
-                  className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 font-mono text-xs font-semibold"
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>
-                    {pick(locale, "Check Deterministically", "Deterministisch prüfen")}
-                  </span>
+                  <PaperPlaneTilt size={15} weight="fill" />
+                  <span>{pick(locale, "Check answer", "Antwort prüfen")}</span>
                 </button>
               </div>
 
               {quantDiagnostic && (
-                <motion.div
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={SPRING_UI}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 text-xs"
-                >
+                <div className="rounded-[6px] bg-[var(--bg-subtle)] p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusBadge
                       variant={
@@ -614,25 +651,26 @@ export function AdaptiveTaskWorkspace({
                       label={`Diagnose: ${quantDiagnostic.diagnosticCode}`}
                     />
                     {quantDiagnostic.parsedValue !== null && (
-                      <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                        Erkannter Wert: {quantDiagnostic.parsedValue}{" "}
+                      <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                        {pick(locale, "Parsed value", "Erkannter Wert")}:{" "}
+                        {quantDiagnostic.parsedValue}{" "}
                         {quantDiagnostic.parsedUnit ?? "(dimensionslos)"}
                       </span>
                     )}
                   </div>
-                  <p className="mt-2.5 text-sm text-[var(--text-primary)]">
+                  <p className="mt-2.5 text-[var(--ink-primary)]">
                     {quantDiagnostic.summaryDe}
                   </p>
                   {quantDiagnostic.matchedSteps.length > 0 && (
-                    <p className="mt-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      Erkannte Zwischenschritte:{" "}
+                    <p className="mt-1.5 font-mono text-xs text-[var(--ink-secondary)]">
+                      {pick(locale, "Recognized steps", "Erkannte Zwischenschritte")}:{" "}
                       {quantDiagnostic.matchedSteps.join(" · ")}
                     </p>
                   )}
 
                   {fadingNotice?.shouldStepBack && onReversibleStepBack && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5">
-                      <span className="text-xs leading-relaxed text-[var(--text-primary)]">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+                      <span className="text-xs leading-relaxed text-[var(--ink-primary)]">
                         {fadingNotice.explanation}
                       </span>
                       <button
@@ -640,28 +678,40 @@ export function AdaptiveTaskWorkspace({
                         onClick={() =>
                           onReversibleStepBack(fadingNotice.recommendedMode)
                         }
-                        className="btn-accent shrink-0 rounded-full px-3 py-1 font-mono text-[11px] font-semibold"
+                        className="btn-accent pressable min-h-[44px] shrink-0 rounded-[6px] px-3.5 text-xs font-medium sm:min-h-[40px]"
                       >
-                        {pick(locale, "Step Back 1 Stage", "1 Stufe zurück")}
+                        {pick(locale, "Step back one stage", "Eine Stufe zurückgehen")}
                       </button>
                     </div>
                   )}
-                </motion.div>
+                </div>
               )}
             </form>
           ) : (
-            /* Argumentative / Law Profile: Atomic 4-part JSON Rubric without ghostwriting */
             <form onSubmit={handleArgumentativeSubmit} className="space-y-4">
-              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <Scale className="h-4 w-4 text-[var(--accent)]" />
+              <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                <Scales size={16} weight="regular" className="shrink-0 text-[var(--accent-primary)]" />
                 <span>
                   {pick(
                     locale,
-                    "Law / Humanities profile: atomic evaluation of Thesis, Evidence, Counterargument & Citation Anchor — strictly zero ghostwriting.",
-                    "Geistes-/Rechts-Profil: Atomare Prüfung von These, Beleg, Gegenargument & Quellenbindung — strikt ohne Ghostwriting."
+                    "Atomic 4-part evaluation (Thesis, Evidence, Counterargument, Citations) without ghostwriting.",
+                    "Atomare 4-Teile-Bewertung (These, Beleg, Gegenargument, Quellenbindung) ohne Ghostwriting."
                   )}
                 </span>
               </div>
+
+              {isOffline && (
+                <p className="flex items-center gap-1.5 text-xs text-[var(--feedback-warn)]">
+                  <WifiSlash size={15} weight="regular" />
+                  <span>
+                    {pick(
+                      locale,
+                      "Offline: AI rubric evaluation is paused until connection returns.",
+                      "Offline: KI-Rubrik-Prüfung ist pausiert, bis wieder eine Verbindung besteht."
+                    )}
+                  </span>
+                </p>
+              )}
 
               <textarea
                 rows={5}
@@ -669,45 +719,69 @@ export function AdaptiveTaskWorkspace({
                 onChange={(e) => setTransferInput(e.target.value)}
                 placeholder={pick(
                   locale,
-                  "Write your structured argument (thesis, statutory/script evidence, and a plausible counterargument)…",
-                  "Formuliere deine strukturierte Stellungnahme (These, Norm-/Skriptbeleg, mögliches Gegenargument)…"
+                  "Write your structured argument (thesis, evidence from script/statute, and counterargument)…",
+                  "Formuliere deine strukturierte Stellungnahme (These, Beleg, Gegenargument) …"
                 )}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)]"
+                className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-primary)]"
               />
 
+              {argLoading && <DelayedSkeleton lines={3} />}
+
               {argError && (
-                <p className="rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--text-primary)]">
-                  {argError}
-                </p>
+                <div
+                  role="alert"
+                  className="rounded-[6px] border border-[var(--feedback-warn)] bg-[var(--bg-canvas)] p-3.5 text-xs"
+                >
+                  <div className="flex items-start gap-2">
+                    <WarningCircle
+                      size={16}
+                      weight="fill"
+                      className="mt-0.5 shrink-0 text-[var(--feedback-warn)]"
+                    />
+                    <div className="flex-1">
+                      <p className="font-medium text-[var(--ink-primary)]">
+                        {argError}
+                      </p>
+                      <p className="mt-1 text-[var(--ink-secondary)]">
+                        {pick(
+                          locale,
+                          "Your text and study progress remain safely stored locally in this browser.",
+                          "Dein Text und bisheriger Lernstand bleiben lokal im Browser gespeichert."
+                        )}
+                      </p>
+                      {!isOffline && (
+                        <button
+                          type="button"
+                          onClick={() => void runArgumentativeEvaluation()}
+                          className="btn-secondary pressable mt-2.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium"
+                        >
+                          <ArrowCounterClockwise size={14} weight="regular" />
+                          <span>{pick(locale, "Try again", "Erneut versuchen")}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               )}
 
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={argLoading}
-                  className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 font-mono text-xs font-semibold disabled:opacity-50"
+                  disabled={argLoading || isOffline || !transferInput.trim()}
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium disabled:opacity-45 sm:min-h-[40px]"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <PaperPlaneTilt size={15} weight="fill" />
                   <span>
                     {argLoading
-                      ? pick(locale, "Evaluating rubric…", "Werte Rubrik aus…")
-                      : pick(
-                          locale,
-                          "Evaluate Against 4-Part Rubric",
-                          "Nach 4-Teile-Rubrik prüfen"
-                        )}
+                      ? pick(locale, "Evaluating rubric…", "Rubrik wird ausgewertet …")
+                      : pick(locale, "Evaluate rubric", "Nach Rubrik prüfen")}
                   </span>
                 </button>
               </div>
 
               {argResult && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={SPRING_UI}
-                  className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
-                >
-                  <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-4 border-t border-[var(--border-subtle)] pt-5">
+                  <dl className="grid gap-4 sm:grid-cols-2">
                     {(
                       [
                         {
@@ -729,7 +803,7 @@ export function AdaptiveTaskWorkspace({
                         {
                           label: pick(
                             locale,
-                            "4. Citation Anchor",
+                            "4. Citation anchor",
                             "4. Quellenbindung"
                           ),
                           item: argResult.quellenbindung,
@@ -738,25 +812,25 @@ export function AdaptiveTaskWorkspace({
                     ).map(({ label, item }) => (
                       <div
                         key={label}
-                        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+                        className="rounded-[6px] bg-[var(--bg-subtle)] p-3.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        <dt className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[var(--ink-primary)]">
                             {label}
                           </span>
                           <StatusBadge
                             variant={rubricBadgeVariant(item.erfuellt)}
                             label={rubricBadgeLabel(item.erfuellt)}
                           />
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        </dt>
+                        <dd className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
                           {item.begruendung}
-                        </p>
+                        </dd>
                       </div>
                     ))}
-                  </div>
+                  </dl>
 
-                  <p className="border-l-2 border-[var(--accent)] pl-3 font-serif text-base italic text-[var(--text-primary)]">
+                  <p className="text-base font-medium text-[var(--accent-primary)]">
                     {argResult.praeziseRueckfrage}
                   </p>
 
@@ -769,20 +843,20 @@ export function AdaptiveTaskWorkspace({
                           onClick={() =>
                             scrollToPassage(cit.passageId, course.id)
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-[var(--highlight-border)] bg-[var(--highlight)]/70 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-primary)]"
+                          className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-[4px] bg-[var(--highlight-bg)] px-2.5 font-mono text-xs font-medium text-[var(--highlight-ink)]"
                         >
                           <span>{cit.label}</span>
-                          <ArrowUpRight className="h-2.5 w-2.5" />
+                          <ArrowUpRight size={13} weight="regular" />
                         </button>
                       ))}
                     </div>
                   )}
-                </motion.div>
+                </div>
               )}
             </form>
           )}
         </div>
       )}
-    </motion.div>
+    </section>
   );
 }

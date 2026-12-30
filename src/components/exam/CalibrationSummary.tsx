@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Circle, Compass } from "lucide-react";
+import { CheckCircle, Circle, Compass } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { computeBrierScore } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
@@ -40,8 +40,8 @@ export function CalibrationSummary({
   );
   let calibrationNote = pick(
     locale,
-    "Complete your first No-AI transfer check with a confidence rating (1–5) to measure your metacognitive calibration.",
-    "Absolviere deinen ersten No-AI Transfer-Check mit Sicherheits-Einschätzung (1–5), um deine metakognitive Kalibrierung zu sehen."
+    "Complete your first No-AI transfer check with a confidence rating (1–5) to measure calibration.",
+    "Absolviere deinen ersten No-AI-Transfer-Check mit Sicherheits-Einschätzung (1–5), um deine Kalibrierung zu messen."
   );
 
   if (avgConfidenceProb !== null && actualAccuracy !== null) {
@@ -49,74 +49,67 @@ export function CalibrationSummary({
     const confPct = Math.round(avgConfidenceProb * 100);
     const accPct = Math.round(actualAccuracy * 100);
     if (Math.abs(gap) <= 0.15) {
-      calibrationLabel = pick(locale, "Well Calibrated", "Gut kalibriert");
+      calibrationLabel = pick(locale, "Well calibrated", "Gut kalibriert");
       calibrationNote = pick(
         locale,
-        `Your predicted confidence (${confPct}%) aligns closely with your actual accuracy (${accPct}%).`,
-        `Deine geschätzte Sicherheit (${confPct} %) deckt sich gut mit deiner tatsächlichen Trefferquote (${accPct} %).`
+        `Predicted confidence (${confPct}%) aligns with actual accuracy (${accPct}%).`,
+        `Geschätzte Sicherheit (${confPct} %) deckt sich mit deiner tatsächlichen Trefferquote (${accPct} %).`
       );
     } else if (gap > 0.15) {
       calibrationLabel = pick(
         locale,
-        "Overconfidence Detected",
+        "Overconfidence detected",
         "Überschätzung erkannt"
       );
       calibrationNote = pick(
         locale,
-        `Predicted confidence (${confPct}%) exceeds your actual accuracy (${accPct}%). Use unassisted recall more frequently before exams.`,
-        `Geschätzte Sicherheit (${confPct} %) liegt über deiner tatsächlichen Quote (${accPct} %). Nutze häufiger unassistierten Abruf vor Klausuren.`
+        `Predicted confidence (${confPct}%) exceeds actual accuracy (${accPct}%).`,
+        `Geschätzte Sicherheit (${confPct} %) liegt über deiner tatsächlichen Trefferquote (${accPct} %).`
       );
     } else {
       calibrationLabel = pick(
         locale,
-        "Underconfidence Detected",
+        "Underconfidence detected",
         "Unterschätzung erkannt"
       );
       calibrationNote = pick(
         locale,
-        `Your actual accuracy (${accPct}%) exceeds your self-rated confidence (${confPct}%).`,
+        `Actual accuracy (${accPct}%) exceeds self-rated confidence (${confPct}%).`,
         `Deine tatsächliche Trefferquote (${accPct} %) übertrifft dein eigenes Sicherheitsgefühl (${confPct} %).`
       );
     }
   }
 
   return (
-    <section className="grid gap-4 md:grid-cols-12">
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 md:col-span-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-          <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
+    <section className="grid gap-6 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 md:grid-cols-12">
+      <div className="md:col-span-5">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]">
+          <Compass size={15} weight="regular" className="text-[var(--accent-primary)]" />
           <span>
             {pick(
               locale,
-              "Metacognitive Calibration",
+              "Metacognitive calibration",
               "Metakognitive Kalibrierung"
             )}
           </span>
         </div>
-        <h3 className="mt-2 font-serif text-xl font-medium text-[var(--text-primary)]">
+        <h3 className="mt-2 text-lg font-semibold text-[var(--ink-primary)]">
           {calibrationLabel}
         </h3>
-        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
           {calibrationNote}
         </p>
         {attempts.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border-hairline)] pt-3 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-3 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
             <span>
               {pick(locale, "Attempts", "Versuche")}: {attempts.length}
             </span>
             <span>
-              {pick(locale, "Accuracy", "Trefferquote")}:{" "}
+              {pick(locale, "Accuracy", "Quote")}:{" "}
               {Math.round((actualAccuracy ?? 0) * 100)}%
             </span>
             {brierScore !== null && (
-              <span
-                title={pick(
-                  locale,
-                  "Brier Score: 0.00 = perfect metacognitive calibration, 0.25 = random guessing",
-                  "Brier-Score: 0.00 = perfekte metakognitive Kalibrierung, 0.25 = Zufallsniveau"
-                )}
-                className="text-[var(--accent)]"
-              >
+              <span className="font-medium text-[var(--accent-primary)]">
                 Brier: {brierScore.toFixed(3)}
               </span>
             )}
@@ -124,12 +117,12 @@ export function CalibrationSummary({
         )}
       </div>
 
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 md:col-span-7">
+      <div className="border-t border-[var(--border-subtle)] pt-4 md:col-span-7 md:border-l md:border-t-0 md:pl-6 md:pt-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <span className="text-xs font-semibold text-[var(--ink-secondary)]">
             {pick(
               locale,
-              "Competency Overview (unassisted first attempts only)",
+              "Competency overview (unassisted first attempts)",
               "Kompetenz-Übersicht (nur unassistierte Erstversuche)"
             )}
           </span>
@@ -143,51 +136,48 @@ export function CalibrationSummary({
           />
         </div>
 
-        <div className="mt-4 space-y-3">
+        <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
           {concepts.map((c) => {
             const pct = Math.round(c.pKnown * 100);
             return (
-              <div
-                key={c.conceptId}
-                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5"
-              >
+              <li key={c.conceptId} className="py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {c.mastered ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                      <CheckCircle
+                        size={16}
+                        weight="fill"
+                        className="shrink-0 text-[var(--feedback-ok)]"
+                      />
                     ) : (
-                      <Circle className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                      <Circle
+                        size={15}
+                        weight="regular"
+                        className="shrink-0 text-[var(--ink-secondary)]"
+                      />
                     )}
-                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                    <span className="text-sm font-medium text-[var(--ink-primary)]">
                       {c.conceptTitle}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                      P(known) {pct}%
-                    </span>
-                    <StatusBadge
-                      variant={c.mastered ? "mastered" : "neutral"}
-                      label={
-                        c.mastered
-                          ? pick(locale, "Mastered", "Gemeistert")
-                          : pick(locale, "Open", "Offen")
-                      }
-                    />
-                  </div>
+                  <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                    P(known) {pct}%
+                  </span>
                 </div>
 
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-[2px] bg-[var(--border-subtle)]">
                   <div
-                    className="h-full rounded-full bg-[var(--accent)] transition-all"
-                    style={{ width: `${pct}%` }}
+                    className="h-full w-full origin-left bg-[var(--accent-primary)] transition-transform duration-150"
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(1, c.pKnown))})`,
+                    }}
                   />
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 export const alt =
-  "Socratia — Evidence-Based AI Learning Workspace (Bounded-Tutor, FSRS & BKT)";
+  "Socratia — Fokussierte Lern-App für Studierende (Active Recall, FSRS & Bounded-Tutor)";
 export const size = {
   width: 1200,
   height: 630,
@@ -19,11 +19,11 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#0F1613",
-          color: "#E4E0D5",
+          backgroundColor: "#F5F7FA",
+          color: "#151A1F",
           padding: "64px 72px",
-          fontFamily: "Georgia, serif",
-          borderTop: "4px solid #D4A359",
+          fontFamily: "sans-serif",
+          borderTop: "4px solid #195677",
         }}
       >
         <div
@@ -36,73 +36,60 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <div
               style={{
-                width: "52px",
-                height: "52px",
+                width: "48px",
+                height: "48px",
                 borderRadius: "8px",
-                border: "2px solid #364C42",
-                backgroundColor: "#16201C",
+                border: "2px solid #195677",
+                backgroundColor: "#FCFDFE",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "30px",
+                fontSize: "26px",
                 fontWeight: 700,
-                color: "#E4E0D5",
+                color: "#151A1F",
               }}
             >
               S
             </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: "28px", fontWeight: 600 }}>Socratia</span>
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontFamily: "monospace",
-                  letterSpacing: "0.18em",
-                  color: "#A6AEA7",
-                }}
-              >
-                BOUNDED TUTOR · FOLIO
-              </span>
-            </div>
+            <span style={{ fontSize: "28px", fontWeight: 600 }}>Socratia</span>
           </div>
 
           <div
             style={{
-              fontSize: "14px",
+              fontSize: "15px",
               fontFamily: "monospace",
-              color: "#D4A359",
-              backgroundColor: "#262319",
-              border: "1px solid #D4A35966",
+              color: "#195677",
+              backgroundColor: "#EAEEF1",
+              border: "1px solid #D2D8DC",
               borderRadius: "6px",
               padding: "8px 16px",
             }}
           >
-            EVIDENCE-BASED LEARNING WORKSPACE
+            Active Recall · Skript-Split-View · FSRS &amp; BKT
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "56px",
-              lineHeight: 1.12,
+              fontSize: "52px",
+              lineHeight: 1.15,
               fontWeight: 600,
               maxWidth: "980px",
+              color: "#151A1F",
             }}
           >
-            Deterministic learning science governs the AI — not the other way around.
+            Konzentriert für Hochschulklausuren lernen — mit deterministischer Lernwissenschaft.
           </div>
           <div
             style={{
               fontSize: "24px",
               lineHeight: 1.45,
-              color: "#A6A49E",
-              fontFamily: "sans-serif",
+              color: "#50585E",
               maxWidth: "880px",
             }}
           >
-            Bounded-Tutor 4-stage hint ladder, answer-leak guard, FSRS
-            interleaving, inspectable BKT model, and zero-AI exam calibration.
+            4-Stufen-Hinweis-Leiter, Quellen-Vertrag, FSRS-Wiederholung, BKT-Scaffolding und KI-freier Prüfungs-Check.
           </div>
         </div>
 
@@ -110,20 +97,20 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "16px",
-            borderTop: "1px solid #25352E",
+            borderTop: "1px solid #D2D8DC",
             paddingTop: "24px",
             fontFamily: "monospace",
             fontSize: "16px",
-            color: "#A6AEA7",
+            color: "#50585E",
           }}
         >
           <span>Next.js · TypeScript</span>
           <span>·</span>
-          <span>Bounded-Tutor State Machine</span>
+          <span>Bounded-Tutor</span>
           <span>·</span>
           <span>ts-fsrs &amp; BKT</span>
           <span>·</span>
-          <span>Gemini API + KaTeX · EN | DE</span>
+          <span>Local-First IndexedDB</span>
         </div>
       </div>
     ),

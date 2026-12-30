@@ -334,5 +334,6 @@ export interface PersistedLearningState {
   fsrsSettings: FsrsSettings;
   activeCourseId: string;
   theme: "light" | "dark";
+  readingFont?: "sans" | "serif";
   locale: Locale;
 }

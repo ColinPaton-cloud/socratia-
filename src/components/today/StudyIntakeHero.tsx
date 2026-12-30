@@ -3,41 +3,43 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowCounterClockwise,
   ArrowRight,
-  ArrowUp,
   BookOpen,
   Check,
   Clock,
   Info,
-  Loader2,
-  Paperclip,
+  PaperPlaneTilt,
   Play,
-  RotateCcw,
-  Sparkles,
-  Upload,
-} from "lucide-react";
+  UploadSimple,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import {
   buildCourseCatalogSummary,
   MAX_INTAKE_QUESTIONS,
   type IntakeMessage,
   type StudyIntakePlan,
 } from "@/lib/studyIntake";
+import { DelayedSkeleton } from "@/components/shared/DelayedSkeleton";
 import type { Course } from "@/types/learning";
 
 interface StudyIntakeHeroProps {
+  compact?: boolean;
   onRequestScriptUpload?: () => void;
   onOpenArchitecture?: () => void;
 }
 
 export function StudyIntakeHero({
+  compact = false,
   onRequestScriptUpload,
   onOpenArchitecture,
 }: StudyIntakeHeroProps = {}) {
   const {
     locale,
+    isOffline,
     localizedCourses,
     addCourse,
     loadDemoCourses,
@@ -58,30 +60,8 @@ export function StudyIntakeHero({
   const [plan, setPlan] = useState<StudyIntakePlan | null>(null);
   const [loading, setLoading] = useState(false);
   const [generatingGuide, setGeneratingGuide] = useState(false);
-  const [pressedReplyIdx, setPressedReplyIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [providerLabel, setProviderLabel] = useState<string | null>(null);
-  const [dateStamp, setDateStamp] = useState<string>("");
-
-  useEffect(() => {
-    const now = new Date();
-    const formatted = now.toLocaleDateString(
-      locale === "en" ? "en-US" : "de-DE",
-      { weekday: "long", month: "short", day: "numeric" }
-    );
-    setDateStamp(formatted.toUpperCase());
-  }, [locale]);
-
-  useEffect(() => {
-    fetch("/api/tutor")
-      .then((r) => r.json())
-      .then((d) => {
-        if (typeof d.displayLabel === "string") {
-          setProviderLabel(d.displayLabel);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const [lastAction, setLastAction] = useState<(() => void) | null>(null);
 
   const catalog = useMemo(
     () => buildCourseCatalogSummary(localizedCourses),
@@ -105,8 +85,20 @@ export function StudyIntakeHero({
     nextMessages: IntakeMessage[];
     forcePlan?: boolean;
   }) => {
+    if (isOffline) {
+      setError(
+        pick(
+          locale,
+          "You are offline. Import a local script or load the example courses to study without an internet connection.",
+          "Keine Internetverbindung. Lade ein eigenes Skript oder die Beispielkurse, um lokal weiterzulernen."
+        )
+      );
+      return;
+    }
+
     setLoading(true);
     setError(null);
+    setLastAction(() => () => void callIntakeApi(params));
     try {
       const res = await fetch("/api/intake", {
         method: "POST",
@@ -125,15 +117,11 @@ export function StudyIntakeHero({
           data.error ??
             pick(
               locale,
-              "Could not reach the planner. Please try again.",
-              "Planer konnte gerade nicht erreicht werden. Bitte erneut versuchen."
+              "The session planner returned an error.",
+              "Der Lernplaner konnte die Anfrage nicht verarbeiten."
             )
         );
         return;
-      }
-
-      if (typeof data.displayLabel === "string") {
-        setProviderLabel(data.displayLabel);
       }
 
       if (data.ready && data.plan) {
@@ -157,7 +145,7 @@ export function StudyIntakeHero({
         pick(
           locale,
           "Network error while planning your session.",
-          "Netzwerkfehler bei der Lernplanung."
+          "Netzwerkfehler bei der Anfrage an den Lernplaner."
         )
       );
     } finally {
@@ -188,7 +176,7 @@ export function StudyIntakeHero({
     await callIntakeApi({ topic: activeTopic, nextMessages });
   };
 
-  // Keyboard 1-3 quick-reply delight when not typing in an input
+  // Keyboard 1–3 quick-reply selection
   useEffect(() => {
     if (!activeTopic || plan || loading || quickReplies.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,8 +190,6 @@ export function StudyIntakeHero({
       const num = Number(e.key);
       if (num >= 1 && num <= quickReplies.length) {
         e.preventDefault();
-        setPressedReplyIdx(num - 1);
-        window.setTimeout(() => setPressedReplyIdx(null), 160);
         void handleSendReply(quickReplies[num - 1]);
       }
     };
@@ -230,6 +216,7 @@ export function StudyIntakeHero({
     setReplyInput("");
     setPlan(null);
     setError(null);
+    setLastAction(null);
   };
 
   const handleLaunchPlan = () => {
@@ -245,8 +232,20 @@ export function StudyIntakeHero({
 
   const handleGenerateStarterGuideAndStart = async () => {
     if (!plan || !activeTopic || generatingGuide) return;
+    if (isOffline) {
+      setError(
+        pick(
+          locale,
+          "Offline mode active. Generating a starter script requires a network connection.",
+          "Offline-Modus aktiv. Das Erstellen eines Starter-Skripts erfordert eine Internetverbindung."
+        )
+      );
+      return;
+    }
+
     setGeneratingGuide(true);
     setError(null);
+    setLastAction(() => () => void handleGenerateStarterGuideAndStart());
     try {
       const contextSummary = messages
         .filter((m) => m.role === "user")
@@ -268,8 +267,8 @@ export function StudyIntakeHero({
           data.error ??
             pick(
               locale,
-              "Could not create starter guide. You can still import your own script.",
-              "Starter-Leitfaden konnte nicht erstellt werden. Du kannst jederzeit dein eigenes Skript hochladen."
+              "Starter script could not be generated. You can import your own script instead.",
+              "Starter-Skript konnte nicht erstellt werden. Du kannst stattdessen ein eigenes Skript importieren."
             )
         );
         return;
@@ -288,8 +287,8 @@ export function StudyIntakeHero({
       setError(
         pick(
           locale,
-          "Network error while creating starter guide.",
-          "Netzwerkfehler beim Erstellen des Starter-Leitfadens."
+          "Network error while creating the starter script.",
+          "Netzwerkfehler beim Erstellen des Starter-Skripts."
         )
       );
     } finally {
@@ -303,125 +302,100 @@ export function StudyIntakeHero({
 
   return (
     <section className="w-full">
-      <AnimatePresence mode="wait">
-        {/* STATE 1: Open-Canvas Atelier Desk (No heavy outer box!) */}
+      <AnimatePresence mode="wait" initial={false}>
+        {/* STATE 1: Calm Read-/Operate Entry */}
         {!activeTopic && (
-          <motion.div
-            key="atelier-open-canvas"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={SPRING_UI}
-            className="mx-auto flex max-w-2xl flex-col items-center text-center"
-          >
-            {/* Date & Living Status Colophon */}
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-3.5 py-1 font-mono text-[10px] tracking-[0.14em] text-[var(--text-muted)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-              <span>{dateStamp || "SOCRATIA ATELIER"}</span>
-              {providerLabel && (
-                <>
-                  <span className="opacity-40">·</span>
-                  <span className="text-[var(--text-secondary)]">
-                    {providerLabel}
-                  </span>
-                </>
-              )}
-            </div>
+          <div key="intake-entry" className="max-w-[66ch]">
+            {!compact && (
+              <>
+                <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+                  {pick(
+                    locale,
+                    "What are you studying today?",
+                    "Was möchtest du heute lernen?"
+                  )}
+                </h1>
+                <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
+                  {isEmptyWorkspace
+                    ? pick(
+                        locale,
+                        "Import a lecture script, load the example courses, or enter a topic below to structure a focused study session.",
+                        "Importiere ein Vorlesungsskript, lade die Beispielkurse oder gib ein Thema ein, um direkt eine strukturierte Lerneinheit anzulegen."
+                      )
+                    : pick(
+                        locale,
+                        "Enter a topic or exam goal. Socratia asks 2–3 targeted questions to assemble your study plan.",
+                        "Gib ein Thema oder Klausurziel ein. Socratia stellt 2–3 gezielte Rückfragen für deinen Lernplan."
+                      )}
+                </p>
+              </>
+            )}
 
-            {/* Sculptural Display Serif Prompt */}
-            <h1 className="mt-7 font-serif text-4xl font-medium leading-[1.08] tracking-[-0.028em] text-[var(--text-primary)] sm:text-[52px]">
-              {locale === "en" ? (
-                <>
-                  What would you like
-                  <br />
-                  to learn{" "}
-                  <em className="font-normal italic text-[var(--accent)]">
-                    today?
-                  </em>
-                </>
-              ) : (
-                <>
-                  Was möchtest du
-                  <br />
-                  heute{" "}
-                  <em className="font-normal italic text-[var(--accent)]">
-                    lernen?
-                  </em>
-                </>
-              )}
-            </h1>
-
-            <p className="mt-4 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-              {pick(
-                locale,
-                "Name a topic or exam goal. Socratia asks 2–3 sharp questions to craft your focused session.",
-                "Nenne dein Thema oder Ziel. Socratia stellt 2–3 gezielte Rückfragen für deine optimale Lerneinheit."
-              )}
-            </p>
-
-            {/* Signature Sculpted Matte-Ceramic Studio Composer */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void handleStartTopic();
               }}
-              className="atelier-sheet mt-8 w-full rounded-2xl p-2 text-left transition-colors focus-within:border-[var(--accent)]/60"
+              className={`${compact ? "" : "mt-6"} rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2`}
             >
+              <label htmlFor="study-topic-input" className="sr-only">
+                {pick(
+                  locale,
+                  "Topic you want to study today",
+                  "Thema für deine heutige Lerneinheit"
+                )}
+              </label>
               <input
+                id="study-topic-input"
                 type="text"
                 value={topicInput}
                 onChange={(e) => setTopicInput(e.target.value)}
                 placeholder={pick(
                   locale,
-                  "Cellular respiration, Linear Algebra, Contract law, Python…",
-                  "Zellatmung, Lineare Algebra, Vertragsrecht, Mikroökonomik …"
+                  "e.g. Microeconomics elasticity, Linear Algebra, Contract law…",
+                  "z. B. Preiselastizität, Lineare Algebra, Vertragsrecht …"
                 )}
-                aria-label={pick(
-                  locale,
-                  "Topic you want to learn today",
-                  "Thema, das du heute lernen möchtest"
-                )}
-                className="w-full bg-transparent px-4 pb-3 pt-3.5 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="min-h-[44px] w-full bg-transparent px-3 py-2 text-base text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)] focus:outline-none"
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 px-2.5 pb-1 pt-2">
-                <div className="flex items-center gap-1.5">
-                  {onRequestScriptUpload && (
-                    <button
-                      type="button"
-                      onClick={onRequestScriptUpload}
-                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                    >
-                      <Paperclip className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      <span>
-                        {pick(locale, "Attach Script", "Skript anhängen")}
-                      </span>
-                    </button>
-                  )}
-                </div>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-2 pt-2">
+                {onRequestScriptUpload ? (
+                  <button
+                    type="button"
+                    onClick={onRequestScriptUpload}
+                    className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-[4px] px-3 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+                  >
+                    <UploadSimple size={16} weight="regular" />
+                    <span>
+                      {pick(locale, "Import script", "Skript importieren")}
+                    </span>
+                  </button>
+                ) : (
+                  <span />
+                )}
 
-                <motion.button
+                <button
                   type="submit"
-                  whileTap={{ scale: 0.95 }}
                   disabled={topicInput.trim().length < 2 || loading}
-                  aria-label={pick(locale, "Plan Session", "Starten")}
-                  className="btn-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-xs font-semibold disabled:opacity-35"
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[4px] px-4 text-sm font-medium disabled:opacity-40 sm:min-h-[40px]"
                 >
-                  <span>{pick(locale, "Begin", "Starten")}</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </motion.button>
+                  <span>
+                    {pick(locale, "Plan session", "Lerneinheit planen")}
+                  </span>
+                  <PaperPlaneTilt size={15} weight="fill" />
+                </button>
               </div>
             </form>
 
-            {/* Starter Chips if user already has courses loaded */}
+            {/* Starter chips if courses exist */}
             {starterSuggestions.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 {starterSuggestions.map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => void handleStartTopic(item)}
-                    className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 px-3.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--text-primary)]"
+                    className="btn-secondary pressable min-h-[44px] rounded-[6px] px-3 text-sm sm:min-h-[40px]"
                   >
                     {item}
                   </button>
@@ -429,284 +403,213 @@ export function StudyIntakeHero({
               </div>
             )}
 
-            {/* 3 Sculptural Editorial Quick-Doors with Stagger Choreography */}
-            {isEmptyWorkspace && (
-              <div className="mt-10 grid w-full gap-3 text-left sm:grid-cols-3">
-                {onRequestScriptUpload && (
-                  <motion.button
-                    type="button"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileHover={{ y: -3 }}
-                    whileTap={{ scale: 0.985 }}
-                    transition={{ ...SPRING_UI, delay: 0.04 }}
-                    onClick={onRequestScriptUpload}
-                    className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-muted)]">
-                      <span>01</span>
-                      <Upload className="h-3.5 w-3.5 text-[var(--accent)] transition-transform group-hover:-translate-y-0.5" />
-                    </div>
-                    <div className="mt-3 font-serif text-[16px] font-medium text-[var(--text-primary)]">
-                      {pick(locale, "Import Script", "Skript importieren")}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {pick(
-                        locale,
-                        "Drop PDFs or notes for grounded cards & tutor.",
-                        "PDF oder Notizen für Karten & Tutor hochladen."
-                      )}
-                    </p>
-                  </motion.button>
-                )}
-
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.985 }}
-                  transition={{ ...SPRING_UI, delay: 0.09 }}
-                  onClick={loadDemoCourses}
-                  className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
-                >
-                  <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-muted)]">
-                    <span>02</span>
-                    <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  </div>
-                  <div className="mt-3 font-serif text-[16px] font-medium text-[var(--text-primary)]">
-                    {pick(locale, "Example Courses", "Beispielkurse")}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {pick(
-                      locale,
-                      "Try interactive SVG models & Socratic demos.",
-                      "Interaktive SVG-Modelle & Tutor direkt testen."
-                    )}
-                  </p>
-                </motion.button>
-
-                {onOpenArchitecture && (
-                  <motion.button
-                    type="button"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileHover={{ y: -3 }}
-                    whileTap={{ scale: 0.985 }}
-                    transition={{ ...SPRING_UI, delay: 0.14 }}
-                    onClick={onOpenArchitecture}
-                    className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-muted)]">
-                      <span>03</span>
-                      <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    </div>
-                    <div className="mt-3 font-serif text-[16px] font-medium text-[var(--text-primary)]">
-                      {pick(locale, "How It Works", "Architektur-Tour")}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {pick(
-                        locale,
-                        "60-second look at FSRS, BKT & guardrails.",
-                        "60-Sekunden-Überblick über FSRS, BKT & Tutor."
-                      )}
-                    </p>
-                  </motion.button>
-                )}
-              </div>
-            )}
-          </motion.div>
-        )}
-
-        {/* STATE 2: Socratic Vertical Thread Folio (Context Interview) */}
-        {activeTopic && !plan && (
-          <motion.div
-            key="atelier-thread"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={SPRING_UI}
-            className="mx-auto max-w-2xl"
-          >
-            {/* Top Thread Control Strip */}
-            <div className="flex items-center justify-between gap-3 pb-6">
-              <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--text-muted)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-                <span>
+            {/* Empty State Direct Actions (flat row, NO 3-col card grid) */}
+            {isEmptyWorkspace && !compact && (
+              <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
+                <p className="text-sm text-[var(--ink-secondary)]">
                   {pick(
                     locale,
-                    `STEP ${Math.min(questionsAsked || 1, MAX_INTAKE_QUESTIONS)} OF ${MAX_INTAKE_QUESTIONS}`,
-                    `SCHRITT ${Math.min(questionsAsked || 1, MAX_INTAKE_QUESTIONS)} VON ${MAX_INTAKE_QUESTIONS}`
+                    "No scripts saved locally yet. Start with your own file or test Socratia with two ready-made university courses.",
+                    "Es sind noch keine Skripte lokal gespeichert. Starte mit einer eigenen Datei oder teste Socratia mit zwei vollständigen Beispielkursen."
+                  )}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  {onRequestScriptUpload && (
+                    <button
+                      type="button"
+                      onClick={onRequestScriptUpload}
+                      className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                    >
+                      <UploadSimple size={16} weight="regular" />
+                      <span>
+                        {pick(locale, "Import script", "Skript importieren")}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={loadDemoCourses}
+                    className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                  >
+                    <BookOpen size={16} weight="regular" />
+                    <span>
+                      {pick(locale, "Load example courses", "Beispielkurse laden")}
+                    </span>
+                  </button>
+
+                  {onOpenArchitecture && (
+                    <button
+                      type="button"
+                      onClick={onOpenArchitecture}
+                      className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+                    >
+                      <Info size={16} weight="regular" />
+                      <span>
+                        {pick(locale, "View architecture", "Architektur ansehen")}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STATE 2: Context Interview */}
+        {activeTopic && !plan && (
+          <motion.div
+            key="intake-thread"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={MOTION_OPEN}
+            className="max-w-[66ch] space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                <span className="font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+                  {pick(
+                    locale,
+                    `Question ${Math.min(questionsAsked || 1, MAX_INTAKE_QUESTIONS)} of ${MAX_INTAKE_QUESTIONS}`,
+                    `Rückfrage ${Math.min(questionsAsked || 1, MAX_INTAKE_QUESTIONS)} von ${MAX_INTAKE_QUESTIONS}`
                   )}
                 </span>
-                {providerLabel && (
-                  <>
-                    <span>·</span>
-                    <span>{providerLabel}</span>
-                  </>
-                )}
+                <span>·</span>
+                <span className="break-words font-medium text-[var(--ink-primary)]">
+                  {activeTopic}
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-2.5 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
               >
-                <RotateCcw className="h-3 w-3" />
-                <span>{pick(locale, "Start over", "Neu starten")}</span>
+                <ArrowCounterClockwise size={14} weight="regular" />
+                <span>{pick(locale, "Reset topic", "Thema zurücksetzen")}</span>
               </button>
             </div>
 
-            {/* Vertical Terracotta Spine Thread */}
-            <div className="relative border-l border-[var(--border-strong)] pl-6 sm:pl-8">
-              {/* Captured Topic & Context Chips */}
-              <div className="flex flex-wrap items-center gap-2 pb-6">
-                <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-1 font-serif text-sm font-medium text-[var(--text-primary)]">
-                  {activeTopic}
-                </span>
+            {userAnswers.length > 0 && (
+              <div className="flex flex-wrap gap-2">
                 {userAnswers.map((ans, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-secondary)]"
+                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs text-[var(--ink-secondary)]"
                   >
-                    <Check className="h-3 w-3 text-[var(--accent)]" />
-                    <span className="max-w-[240px] truncate">{ans.content}</span>
+                    <Check size={13} weight="bold" className="text-[var(--feedback-ok)]" />
+                    <span className="max-w-[260px] truncate">{ans.content}</span>
                   </span>
                 ))}
               </div>
+            )}
 
-              {loading ? (
-                <div className="flex items-center gap-3 py-8 text-sm text-[var(--text-secondary)]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
-                  <span className="font-serif text-lg italic">
-                    {pick(
-                      locale,
-                      "Shaping your next question…",
-                      "Formuliere die nächste Kontextfrage …"
+            {loading ? (
+              <DelayedSkeleton lines={3} className="py-2" />
+            ) : (
+              currentQuestion && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)]">
+                      {currentQuestion}
+                    </h2>
+                    {currentRationale && (
+                      <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
+                        {currentRationale}
+                      </p>
                     )}
-                  </span>
-                </div>
-              ) : (
-                currentQuestion && (
-                  <div className="space-y-6">
-                    <div>
-                      <h2 className="font-serif text-2xl font-medium leading-[1.22] tracking-[-0.015em] text-[var(--text-primary)] sm:text-[30px]">
-                        {currentQuestion}
-                      </h2>
-                      {currentRationale && (
-                        <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                          {currentRationale}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Tactile Keyboard-Numbered Quick-Reply Cards with Stagger */}
-                    {quickReplies.length > 0 && (
-                      <div className="grid gap-2.5 sm:grid-cols-1">
-                        {quickReplies.map((option, idx) => (
-                          <motion.button
-                            key={option}
-                            type="button"
-                            initial={{ opacity: 0, y: 6 }}
-                            animate={{
-                              opacity: 1,
-                              y: 0,
-                              scale: pressedReplyIdx === idx ? 0.985 : 1,
-                            }}
-                            whileHover={{ x: 3 }}
-                            whileTap={{ scale: 0.985 }}
-                            transition={{ ...SPRING_UI, delay: idx * 0.045 }}
-                            onClick={() => void handleSendReply(option)}
-                            className={`atelier-sheet group flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:border-[var(--accent)]/60 ${
-                              pressedReplyIdx === idx
-                                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                                : ""
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <kbd className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono text-[10px] text-[var(--text-muted)] group-hover:border-[var(--accent)]/50 group-hover:text-[var(--accent)]">
-                                {idx + 1}
-                              </kbd>
-                              <span className="text-sm text-[var(--text-primary)]">
-                                {option}
-                              </span>
-                            </div>
-                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
-                          </motion.button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Free-Text Answer Composer */}
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void handleSendReply();
-                      }}
-                      className="atelier-sheet flex items-center gap-2 rounded-full p-1.5 pl-4 focus-within:border-[var(--accent)]/60"
-                    >
-                      <input
-                        type="text"
-                        value={replyInput}
-                        onChange={(e) => setReplyInput(e.target.value)}
-                        placeholder={pick(
-                          locale,
-                          "Or type your own answer (or press 1–3)…",
-                          "Oder frei antworten (oder Taste 1–3 drücken) …"
-                        )}
-                        className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleForcePlan()}
-                        className="rounded-full px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                      >
-                        {pick(locale, "Skip to plan", "Direkt planen")}
-                      </button>
-                      <motion.button
-                        type="submit"
-                        whileTap={{ scale: 0.95 }}
-                        disabled={!replyInput.trim() || loading}
-                        className="btn-accent inline-flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-35"
-                        aria-label={pick(locale, "Send answer", "Antwort senden")}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </motion.button>
-                    </form>
                   </div>
-                )
-              )}
-            </div>
+
+                  {quickReplies.length > 0 && (
+                    <div className="space-y-2">
+                      {quickReplies.map((option, idx) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => void handleSendReply(option)}
+                          className="pressable flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-left hover:bg-[var(--bg-subtle)]"
+                        >
+                          <div className="flex items-center gap-3">
+                            <kbd className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                              {idx + 1}
+                            </kbd>
+                            <span className="text-sm text-[var(--ink-primary)]">
+                              {option}
+                            </span>
+                          </div>
+                          <ArrowRight
+                            size={15}
+                            weight="regular"
+                            className="shrink-0 text-[var(--ink-secondary)]"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void handleSendReply();
+                    }}
+                    className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5"
+                  >
+                    <input
+                      type="text"
+                      value={replyInput}
+                      onChange={(e) => setReplyInput(e.target.value)}
+                      placeholder={pick(
+                        locale,
+                        "Type your own answer (or press 1–3)…",
+                        "Eigene Antwort eingeben (oder Taste 1–3) …"
+                      )}
+                      className="min-h-[44px] flex-1 bg-transparent px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)] focus:outline-none sm:min-h-[40px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleForcePlan()}
+                      className="btn-secondary pressable min-h-[44px] rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px]"
+                    >
+                      {pick(locale, "Create plan now", "Plan erstellen")}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!replyInput.trim() || loading}
+                      className="btn-accent pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] px-3 disabled:opacity-40 sm:min-h-[40px] sm:min-w-[40px]"
+                      aria-label={pick(locale, "Send answer", "Antwort senden")}
+                    >
+                      <PaperPlaneTilt size={16} weight="fill" />
+                    </button>
+                  </form>
+                </div>
+              )
+            )}
           </motion.div>
         )}
 
-        {/* STATE 3: Sculpted Session Blueprint Folio */}
+        {/* STATE 3: Session Plan */}
         {plan && (
           <motion.div
-            key="atelier-blueprint"
-            initial={{ opacity: 0, y: 8 }}
+            key="intake-plan"
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={SPRING_UI}
-            className="atelier-sheet mx-auto max-w-2xl rounded-2xl p-6 sm:p-8"
+            exit={{ opacity: 0, y: -4 }}
+            transition={MOTION_OPEN}
+            className="max-w-[66ch] rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
               <div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                  <Clock size={14} weight="regular" className="text-[var(--accent-primary)]" />
                   <span>
-                    {pick(locale, "Session Blueprint", "Dein Lernplan")}
-                  </span>
-                  <span className="text-[var(--text-muted)]">·</span>
-                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                    <Clock className="h-3 w-3" />
                     {plan.totalMinutes} {pick(locale, "min", "Min.")}
                   </span>
                 </div>
-                <h2 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                <h2 className="mt-1.5 text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)]">
                   {plan.title}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {plan.summary}
                 </p>
               </div>
@@ -714,73 +617,56 @@ export function StudyIntakeHero({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-2.5 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
               >
-                <RotateCcw className="h-3 w-3" />
-                <span>{pick(locale, "New", "Neu")}</span>
+                <ArrowCounterClockwise size={14} weight="regular" />
+                <span>{pick(locale, "New topic", "Neues Thema")}</span>
               </button>
             </div>
 
-            {/* Proportional Time Ribbon (GPU scaleX reveal) */}
-            <motion.div
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={SPRING_UI}
-              style={{ transformOrigin: "left" }}
-              className="mt-5 flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]"
-            >
+            <ol className="mt-4 divide-y divide-[var(--border-subtle)]">
               {plan.phases.map((phase, idx) => (
-                <div
-                  key={`${phase.id}-bar-${idx}`}
-                  style={{
-                    width: `${(phase.durationMinutes / Math.max(1, plan.totalMinutes)) * 100}%`,
-                    opacity: 0.45 + idx * 0.18,
-                  }}
-                  className="h-full border-r border-[var(--bg-surface)] bg-[var(--accent)] last:border-r-0"
-                />
-              ))}
-            </motion.div>
-
-            <ol className="mt-5 divide-y divide-[var(--border-hairline)]">
-              {plan.phases.map((phase, idx) => (
-                <motion.li
+                <li
                   key={`${phase.id}-${idx}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...SPRING_UI, delay: idx * 0.045 }}
-                  className="flex items-start justify-between gap-4 py-3.5 first:pt-1 last:pb-1"
+                  className="flex items-start justify-between gap-4 py-3"
                 >
-                  <div className="flex items-start gap-3.5">
-                    <span className="mt-0.5 font-mono text-xs font-semibold text-[var(--accent)]">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--accent-primary)]">
                       0{idx + 1}
                     </span>
                     <div>
-                      <div className="font-serif text-[17px] font-medium text-[var(--text-primary)]">
+                      <div className="text-sm font-semibold text-[var(--ink-primary)]">
                         {phase.label}
                       </div>
-                      <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="mt-0.5 text-sm text-[var(--ink-secondary)]">
                         {phase.description}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                    {phase.durationMinutes}m
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                    {phase.durationMinutes} min
                   </span>
-                </motion.li>
+                </li>
               ))}
             </ol>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-5">
+            {generatingGuide && (
+              <div className="mt-4">
+                <DelayedSkeleton lines={2} />
+              </div>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <div className="flex flex-wrap items-center gap-2">
                 {plan.needsScriptUpload && onRequestScriptUpload && (
                   <button
                     type="button"
                     onClick={onRequestScriptUpload}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                    className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
                   >
-                    <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <UploadSimple size={16} weight="regular" />
                     <span>
-                      {pick(locale, "Import Script", "Skript importieren")}
+                      {pick(locale, "Import own script", "Eigenes Skript importieren")}
                     </span>
                   </button>
                 )}
@@ -795,52 +681,41 @@ export function StudyIntakeHero({
                         plan.matchedCourseId!
                       );
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
                   >
                     <span>
-                      {pick(locale, "Open Passage", "Skriptstelle öffnen")}
+                      {pick(locale, "Open script passage", "Skriptstelle öffnen")}
                     </span>
-                    <ArrowRight className="h-3 w-3" />
+                    <ArrowRight size={15} weight="regular" />
                   </button>
                 )}
               </div>
 
               {plan.needsScriptUpload && !plan.matchedCourseId ? (
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.97 }}
                   disabled={generatingGuide}
                   onClick={() => void handleGenerateStarterGuideAndStart()}
-                  className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold disabled:opacity-60"
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium disabled:opacity-50 sm:min-h-[40px]"
                 >
-                  {generatingGuide ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>
-                        {pick(
+                  <BookOpen size={16} weight="regular" />
+                  <span>
+                    {generatingGuide
+                      ? pick(
                           locale,
-                          "Creating Starter Guide…",
-                          "Erstelle Starter-Skript …"
-                        )}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>
-                        {pick(
+                          "Creating starter script…",
+                          "Starter-Skript wird erstellt …"
+                        )
+                      : pick(
                           locale,
-                          "Generate Starter Guide & Start",
-                          "KI-Starter-Skript erstellen & starten"
+                          "Create starter script & start",
+                          "Starter-Skript erstellen & starten"
                         )}
-                      </span>
-                    </>
-                  )}
-                </motion.button>
+                  </span>
+                </button>
               ) : (
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     handleLaunchPlan();
                     if (plan.recommendedLabSubMode) {
@@ -850,26 +725,53 @@ export function StudyIntakeHero({
                       setActiveTab(plan.recommendedStartTab);
                     }
                   }}
-                  className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <Play size={16} weight="fill" />
                   <span>
-                    {pick(locale, "Start My Session", "Lerneinheit starten")}
+                    {pick(locale, "Start study session", "Lerneinheit starten")}
                   </span>
-                </motion.button>
+                </button>
               )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Error State (Cause + Local Data Safety Notice + Retry) */}
       {error && (
-        <p
-          className="mt-4 text-center text-xs text-[var(--accent)]"
+        <div
           role="alert"
+          className="mt-4 max-w-[66ch] rounded-[8px] border border-[var(--feedback-warn)] bg-[var(--bg-surface)] p-4 text-sm"
         >
-          {error}
-        </p>
+          <div className="flex items-start gap-2.5">
+            <WarningCircle
+              size={18}
+              weight="fill"
+              className="mt-0.5 shrink-0 text-[var(--feedback-warn)]"
+            />
+            <div className="flex-1">
+              <p className="font-medium text-[var(--ink-primary)]">{error}</p>
+              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                {pick(
+                  locale,
+                  "Your study progress remains safely stored locally in this browser.",
+                  "Dein bisheriger Lernstand bleibt lokal im Browser gespeichert."
+                )}
+              </p>
+              {lastAction && (
+                <button
+                  type="button"
+                  onClick={() => lastAction()}
+                  className="btn-secondary pressable mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px]"
+                >
+                  <ArrowCounterClockwise size={14} weight="regular" />
+                  <span>{pick(locale, "Try again", "Erneut versuchen")}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

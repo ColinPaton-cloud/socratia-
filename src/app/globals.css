@@ -1,221 +1,245 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", "Noto Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Alegreya", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* ==========================================================================
+   OKLCH Farbsystem: Archival Mineral & Prussian Ink (100 % sRGB In-Gamut)
+   ========================================================================== */
+
 :root {
-  /* Light Mode: Warm Archival Parchment & Antique Brass (Oxford Botanical Study) */
-  --bg-canvas: #F8F6EF;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #F1EDE2;
-  --bg-subtle: #EDE9DC;
-  --border-hairline: #DDD8C8;
-  --border-strong: #C5BEB0;
-  --text-primary: #17211C;
-  --text-secondary: #4E5A53;
-  --text-muted: #69756E;
-  --accent: #94651E;
-  --accent-hover: #7A5216;
-  --accent-soft: #F4ECDB;
-  --highlight: #E5EFE7;
-  --highlight-border: #8FB29B;
-  --prose-weight: 400;
-  --prose-leading: 1.62;
-  --grain-opacity: 0.024;
-  --dot-color: rgba(23, 33, 28, 0.06);
-  --specular: rgba(255, 255, 255, 0.92);
-  --shadow-soft: rgba(15, 22, 19, 0.08);
-  --dock-bg: rgba(248, 246, 239, 0.88);
+  --bg-canvas: oklch(0.976 0.004 240);      /* #F5F7FA */
+  --bg-surface: oklch(0.994 0.002 240);     /* #FCFDFE */
+  --bg-subtle: oklch(0.946 0.006 240);      /* #EAEEF1 */
+  --border-subtle: oklch(0.878 0.008 240);  /* #D2D8DC */
+  --ink-primary: oklch(0.215 0.012 245);    /* #151A1F */
+  --ink-secondary: oklch(0.455 0.014 245);  /* #50585E */
+  --accent-primary: oklch(0.430 0.082 238); /* #195677 */
+  --accent-btn-bg: oklch(0.430 0.082 238);  /* #195677 */
+  --accent-on: oklch(0.985 0.002 240);      /* #F9FAFB */
+  --feedback-warn: oklch(0.495 0.100 62);   /* #8A531B */
+  --feedback-ok: oklch(0.440 0.085 162);    /* #196144 */
+  --highlight-bg: oklch(0.938 0.062 95);    /* #F7EBBC */
+  --highlight-ink: oklch(0.215 0.012 245);  /* #151A1F */
+
+  /* Semantische Kompatibilitäts-Aliase */
+  --bg-elevated: var(--bg-subtle);
+  --border-hairline: var(--border-subtle);
+  --border-strong: var(--border-subtle);
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-secondary);
+  --text-muted: var(--ink-secondary);
+  --accent: var(--accent-primary);
+  --accent-hover: oklch(0.375 0.082 238);
+  --accent-soft: var(--bg-subtle);
+  --highlight: var(--highlight-bg);
+  --highlight-border: var(--border-subtle);
 }
 
-.dark {
-  /* Signature Dark Mode: Oxford Botanical Study (Deep Pine Slate & Brushed Antique Brass) */
-  --bg-canvas: #0F1613;
-  --bg-surface: #16201C;
-  --bg-elevated: #1D2A25;
-  --bg-subtle: #131C18;
-  --border-hairline: #25352E;
-  --border-strong: #364C42;
-  --text-primary: #E4E0D5;
-  --text-secondary: #A6AEA7;
-  --text-muted: #7A857D;
-  --accent: #D4A359;
-  --accent-hover: #E2B571;
-  --accent-soft: #262319;
-  --highlight: #26362C;
-  --highlight-border: #557460;
-  /* Dark Mode readability adjustment: 400 -> 500 weight, +12% line-height */
-  --prose-weight: 500;
-  --prose-leading: 1.79;
-  --grain-opacity: 0.028;
-  --dot-color: rgba(212, 163, 89, 0.085);
-  --specular: rgba(228, 224, 213, 0.065);
-  --shadow-soft: rgba(4, 8, 6, 0.55);
-  --dock-bg: rgba(18, 27, 23, 0.86);
+[data-theme="dark"] {
+  /* Anti-Glare Dark Mode: Body < APCA Lc -90, Secondary >= Lc -60, Elevation NUR über Flächen */
+  --bg-canvas: oklch(0.185 0.008 245);      /* #101316 */
+  --bg-surface: oklch(0.228 0.009 245);     /* #191D20 */
+  --bg-subtle: oklch(0.268 0.010 245);      /* #22272B */
+  --border-subtle: oklch(0.325 0.011 245);  /* #303539 */
+  --ink-primary: oklch(0.892 0.006 245);    /* #D8DCDF */
+  --ink-secondary: oklch(0.775 0.010 245);  /* #B1B7BC */
+  --accent-primary: oklch(0.780 0.090 232); /* #79C2E7 */
+  --accent-btn-bg: oklch(0.450 0.085 238);  /* #1D5B7F */
+  --accent-on: oklch(0.982 0.002 240);      /* #F8F9FA */
+  --feedback-warn: oklch(0.795 0.105 72);   /* #E6B16E */
+  --feedback-ok: oklch(0.775 0.095 162);    /* #7BC9A3 */
+  --highlight-bg: oklch(0.350 0.042 92);    /* #423A20 */
+  --highlight-ink: oklch(0.915 0.008 95);   /* #E4E3DD */
+
+  --bg-elevated: var(--bg-subtle);
+  --border-hairline: var(--border-subtle);
+  --border-strong: var(--border-subtle);
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-secondary);
+  --text-muted: var(--ink-secondary);
+  --accent: var(--accent-primary);
+  --accent-hover: oklch(0.510 0.085 238);
+  --accent-soft: var(--bg-subtle);
+  --highlight: var(--highlight-bg);
+  --highlight-border: var(--border-subtle);
 }
 
 html {
   background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  color: var(--ink-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: 72px;
 }
 
 body {
   background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
-  position: relative;
-  transition: background-color 0.2s ease, color 0.2s ease;
-  /* Fine archival dot-grid notebook texture — zero gradients, tactile scholar desk */
-  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-  background-size: 28px 28px;
+  overflow-x: clip;
 }
 
-/* Tactile Matte-Ceramic Studio Sheet (subtle 1px top specular light, soft desk shadow) */
-.atelier-sheet {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  box-shadow:
-    inset 0 1px 0 var(--specular),
-    0 18px 42px -22px var(--shadow-soft);
+/* ==========================================================================
+   Typografie (1,25 Major Third, max. 66ch, linksbündig, WCAG 1.4.12 tauglich)
+   ========================================================================== */
+
+.editorial-prose,
+.study-prose {
+  font-family: var(--font-sans);
+  font-size: 1.125rem; /* 18px */
+  line-height: 1.6;
+  max-width: min(56ch, 36rem);
+  color: var(--ink-primary);
+  text-align: left;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
-/* Sculpted Floating Bottom Navigation Dock */
-.atelier-dock {
-  background-color: var(--dock-bg);
-  border: 1px solid var(--border-strong);
-  box-shadow:
-    inset 0 1px 0 var(--specular),
-    0 20px 50px -12px var(--shadow-soft);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-/* Tactile fine cotton-paper grain overlay — zero gradients, pure archival texture */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 60;
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Editorial lecture prose strictly constrained to 55ch–68ch, 18px base, 1.62 / 1.79 leading */
-.editorial-prose {
+[data-reading-font="serif"] .editorial-prose,
+[data-reading-font="serif"] .study-prose {
   font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: var(--prose-leading);
-  font-weight: var(--prose-weight);
-  max-width: 64ch;
-  color: var(--text-primary);
-  letter-spacing: -0.004em;
 }
 
-.editorial-prose p + p {
-  margin-top: 1.05em;
+.editorial-prose p + p,
+.study-prose p + p {
+  margin-top: 1em;
 }
 
-.editorial-prose strong {
+.editorial-prose strong,
+.study-prose strong {
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--ink-primary);
 }
 
-/* Signature Editorial Double Rule */
-.folio-rule {
-  border-top: 1px solid var(--border-strong);
-  position: relative;
-}
-
-.folio-rule::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: var(--border-hairline);
-}
-
-/* Accent Short Monograph Rule */
-.accent-rule {
-  display: inline-block;
-  width: 28px;
-  height: 2px;
-  background-color: var(--accent);
-  vertical-align: middle;
-}
-
-.editorial-highlight {
-  background-color: var(--highlight);
-  border-bottom: 1px solid var(--highlight-border);
-  border-radius: 2px;
-  padding: 0.04em 0.18em;
-}
-
-/* KaTeX Calm Editorial manuscript equation plate */
-.katex-display {
-  margin: 1.35em 0 !important;
-  padding: 1rem 1.25rem;
-  border-radius: 4px;
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
-  border-left: 2px solid var(--accent);
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.katex {
-  font-size: 1.03em;
-  color: var(--text-primary);
+.font-mono,
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
 }
 
 .tabular-nums {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Contrast-calibrated primary Antique Brass button: white ink in Light (#94651E -> 4.85:1), deep pine ink in Dark (#D4A359 -> 8.1:1 WCAG AAA) */
+/* Textmarker */
+.editorial-highlight {
+  background-color: var(--highlight-bg);
+  color: var(--highlight-ink);
+  border-radius: 3px;
+  padding: 0.05em 0.2em;
+}
+
+/* KaTeX Formeln: lokaler horizontaler Scroll, keine dicken Seitenstreifen */
+.katex-display {
+  margin: 1.25em 0 !important;
+  padding: 0.875rem 1rem;
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.katex {
+  font-size: 1em;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Interaktive Flächen, Primär-Buttons, Fokus & Motion
+   ========================================================================== */
+
 .btn-accent {
-  background-color: var(--accent);
-  color: #ffffff;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  background-color: var(--accent-btn-bg);
+  color: var(--accent-on);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-accent:hover {
-  background-color: var(--accent-hover);
+.btn-accent:hover:not(:disabled) {
+  opacity: 0.92;
 }
 
-.dark .btn-accent {
-  color: #0F1613;
+.btn-accent:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
-/* Single organic pale-yellow highlighter selection */
-::selection {
-  background-color: var(--highlight);
-  color: var(--text-primary);
+.btn-secondary {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Crisp focus ring in single Terracotta accent */
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.study-pressable,
+.pressable {
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.study-pressable:active:not(:disabled),
+.pressable:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Pflicht-Fokus-Ring & Scroll-Margin */
+a,
+button,
+input,
+textarea,
+select,
+[tabindex],
+[id^="passage-"] {
+  scroll-margin-top: 72px;
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-/* Minimal scrollbar */
+::selection {
+  background-color: var(--highlight-bg);
+  color: var(--highlight-ink);
+}
+
+/* Dezente Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+/* Strikte Beachtung von prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

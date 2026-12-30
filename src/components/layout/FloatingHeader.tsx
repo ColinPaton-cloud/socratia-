@@ -1,65 +1,56 @@
 "use client";
 
-import React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ArrowsIn,
+  ArrowsOut,
   BookOpen,
-  Command,
-  Compass,
-  FlaskConical,
+  Cards,
+  Flask,
   Info,
-  Maximize2,
-  Minimize2,
+  MagnifyingGlass,
   Moon,
-  RotateCcw,
   ShieldCheck,
   Sun,
-} from "lucide-react";
+  TextAa,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
+import { buildInterleavedQueue } from "@/lib/fsrsScheduler";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
 import type { Locale, NavigationTab } from "@/types/learning";
 
 interface FloatingHeaderProps {
   onOpenArchitecture?: () => void;
 }
 
-function getDockItems(locale: Locale): Array<{
+function getNavItems(locale: Locale): Array<{
   id: NavigationTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: boolean }>;
 }> {
   return [
-    {
-      id: "today",
-      label: pick(locale, "Today", "Heute"),
-      icon: Compass,
-    },
-    {
-      id: "courses",
-      label: pick(locale, "Scripts", "Skripte"),
-      icon: BookOpen,
-    },
-    {
-      id: "lab",
-      label: pick(locale, "Lab", "Labor"),
-      icon: FlaskConical,
-    },
-    {
-      id: "exam",
-      label: pick(locale, "Exam", "Prüfung"),
-      icon: ShieldCheck,
-    },
+    { id: "today", label: pick(locale, "Today", "Heute"), icon: Cards },
+    { id: "courses", label: pick(locale, "Scripts", "Skripte"), icon: BookOpen },
+    { id: "lab", label: pick(locale, "Lab", "Labor"), icon: Flask },
+    { id: "exam", label: pick(locale, "Exam", "Prüfung"), icon: ShieldCheck },
   ];
 }
 
+/**
+ * Solide, ruhige 48px-Werkzeugleiste im Read-/Operate-Modus:
+ * - Kein Glassmorphism / kein Blur, kein schwebendes Bottom-Dock
+ * - Klickflächen >= 40px (Desktop) / >= 44px (Mobile)
+ * - Phosphor Icons (regular inaktiv, fill aktiv)
+ * - Einziges Signatur-Detail direkt darunter: 2px Fortschrittsindex + Tabular-Zählwerk
+ */
 export function FloatingHeader({
   onOpenArchitecture,
 }: FloatingHeaderProps = {}) {
   const {
     locale,
     setLocale,
-    localizedCourses,
+    localizedCards,
+    activeCourse,
     activeTab,
     setActiveTab,
     focusMode,
@@ -67,262 +58,279 @@ export function FloatingHeader({
     setCommandPaletteOpen,
     state,
     toggleTheme,
-    clearWorkspace,
+    readingFont,
+    toggleReadingFont,
   } = useLearning();
 
-  const dockItems = getDockItems(locale);
+  const navItems = getNavItems(locale);
+  const [nowDate, setNowDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNowDate(new Date());
+  }, []);
+
+  const dueCount = useMemo(
+    () =>
+      buildInterleavedQueue(
+        localizedCards,
+        state.fsrsSettings,
+        nowDate ?? new Date("2099-01-05T12:00:00.000Z")
+      ).cards.length,
+    [localizedCards, state.fsrsSettings, nowDate]
+  );
+
+  // Signatur-Detail: Unterbrechbarer, präziser Fortschritts-Anteil (0..1)
+  const progressRatio = useMemo(() => {
+    if (activeTab === "today") {
+      if (localizedCards.length === 0) return 0;
+      const done = Math.max(0, localizedCards.length - dueCount);
+      return Math.min(1, done / localizedCards.length);
+    }
+    if (activeTab === "exam" && activeCourse) {
+      const total = activeCourse.concepts.length || 1;
+      const mastered = activeCourse.concepts.filter(
+        (c) => state.bktStates[c.id]?.mastered
+      ).length;
+      return Math.min(1, mastered / total);
+    }
+    return 0;
+  }, [activeTab, activeCourse, localizedCards.length, dueCount, state.bktStates]);
+
+  if (focusMode) {
+    return (
+      <div className="fixed right-4 top-3 z-50">
+        <button
+          type="button"
+          onClick={toggleFocusMode}
+          className="study-pressable inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--ink-primary)] sm:min-h-[40px]"
+        >
+          <ArrowsIn size={16} weight="regular" aria-hidden="true" />
+          <span>{pick(locale, "Exit focus", "Fokus beenden")}</span>
+          <kbd className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]">
+            Esc
+          </kbd>
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <>
-      {/* Whisper-Quiet Corner Chrome (No heavy top SaaS bar!) */}
-      <AnimatePresence initial={false}>
-        {!focusMode && (
-          <motion.header
-            key="atelier-corners"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={SPRING_UI}
-            className="sticky top-0 z-40 pointer-events-none"
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+        {/* Links: Wortmarke + Desktop 4 Kernbereiche */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("today")}
+            className="study-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 pr-1 text-base font-semibold tracking-tight text-[var(--ink-primary)] sm:min-h-[48px]"
           >
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-              {/* Top-Left Minimalist Folio Seal */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("today")}
-                className="pointer-events-auto group flex items-center gap-2.5 rounded-full py-1 pr-2 text-left transition-opacity hover:opacity-90"
-              >
-                <span
-                  aria-hidden="true"
-                  className="atelier-sheet relative flex h-8 w-8 items-center justify-center rounded-full font-serif text-[17px] font-semibold text-[var(--text-primary)] transition-transform group-hover:scale-[1.03]"
-                >
-                  S
-                  <span className="absolute right-0 top-0 h-2 w-2 rounded-full border border-[var(--bg-canvas)] bg-[var(--accent)]" />
-                </span>
-                <span className="hidden font-serif text-[18px] font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:inline">
-                  Socratia
-                </span>
-              </button>
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-[var(--accent-primary)] bg-[var(--bg-canvas)] font-serif text-sm font-semibold text-[var(--ink-primary)]"
+            >
+              S
+            </span>
+            <span>Socratia</span>
+          </button>
 
-              {/* Top-Right Quiet Floating Instrument Pill */}
-              <div className="atelier-sheet pointer-events-auto flex items-center gap-0.5 rounded-full px-1.5 py-1">
-                <div
-                  role="group"
-                  aria-label={pick(locale, "Language switcher", "Sprachauswahl")}
-                  className="mr-0.5 flex items-center rounded-full bg-[var(--bg-canvas)] p-0.5 font-mono text-[10px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setLocale("en")}
-                    aria-pressed={locale === "en"}
-                    className={`rounded-full px-2 py-0.5 transition-colors ${
-                      locale === "en"
-                        ? "bg-[var(--bg-elevated)] font-semibold text-[var(--accent)]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLocale("de")}
-                    aria-pressed={locale === "de"}
-                    className={`rounded-full px-2 py-0.5 transition-colors ${
-                      locale === "de"
-                        ? "bg-[var(--bg-elevated)] font-semibold text-[var(--accent)]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    DE
-                  </button>
-                </div>
-
+          <nav
+            aria-label={pick(locale, "Primary navigation", "Hauptnavigation")}
+            className="hidden items-center gap-0.5 sm:flex"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => setCommandPaletteOpen(true)}
-                  title="Command Palette (⌘K / Ctrl+K)"
-                  aria-label="Command Palette"
-                  className="flex items-center gap-1 rounded-full px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`study-pressable relative inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium ${
+                    isActive
+                      ? "text-[var(--accent-primary)]"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
                 >
-                  <Command className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">K</span>
-                </button>
-
-                {onOpenArchitecture && (
-                  <button
-                    type="button"
-                    onClick={onOpenArchitecture}
-                    title={pick(
-                      locale,
-                      "Architecture & 60-Second Tour",
-                      "Architektur & 60-Sekunden-Tour"
-                    )}
-                    aria-label={pick(
-                      locale,
-                      "Open architecture and tour",
-                      "Architektur und Tour öffnen"
-                    )}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
-                {localizedCourses.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => void clearWorkspace()}
-                    title={pick(locale, "Clear Workspace", "Arbeitsbereich leeren")}
-                    aria-label={pick(locale, "Clear Workspace", "Arbeitsbereich leeren")}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={
-                    state.theme === "light"
-                      ? pick(
-                          locale,
-                          "Switch to Dark Mode (Anti-Halation)",
-                          "Zu Dark Mode (Anti-Halation) wechseln"
-                        )
-                      : pick(
-                          locale,
-                          "Switch to Light Mode (Warm Paper)",
-                          "Zu Light Mode (Warm Paper) wechseln"
-                        )
-                  }
-                  title={
-                    state.theme === "light"
-                      ? "Dark Mode (Anti-Halation)"
-                      : "Light Mode (Warm Paper)"
-                  }
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                >
-                  {state.theme === "light" ? (
-                    <Moon className="h-3.5 w-3.5" />
-                  ) : (
-                    <Sun className="h-3.5 w-3.5" />
+                  <Icon
+                    size={16}
+                    weight={isActive ? "fill" : "regular"}
+                    aria-hidden={true}
+                  />
+                  <span>{item.label}</span>
+                  {item.id === "today" && dueCount > 0 && (
+                    <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                      {dueCount}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
+                    />
                   )}
                 </button>
-              </div>
-            </div>
-          </motion.header>
-        )}
-      </AnimatePresence>
+              );
+            })}
+          </nav>
+        </div>
 
-      {/* Signature Sculpted Floating Bottom Dock */}
-      <AnimatePresence initial={false}>
-        {!focusMode && (
-          <motion.nav
-            key="atelier-bottom-dock"
-            aria-label={pick(locale, "Primary Navigation", "Hauptnavigation")}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={SPRING_UI}
-            className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2"
+        {/* Rechts: Werkzeuge (>= 40px Desktop / 44px Mobile) */}
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            aria-label={pick(locale, "Search and commands (/)", "Suche und Befehle (/)")}
+            title={pick(locale, "Search (/)", "Suche (/)")}
+            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] px-2 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] sm:px-2.5"
           >
-            <div className="atelier-dock flex items-center gap-1 rounded-full p-1.5">
-              {dockItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const hasCoursesDot =
-                  item.id === "courses" && localizedCourses.length > 0 && !isActive;
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.95 }}
-                    transition={SPRING_UI}
-                    onPointerDown={() => setActiveTab(item.id)}
-                    onClick={() => setActiveTab(item.id)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`relative flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium transition-colors sm:px-4 ${
-                      isActive
-                        ? "text-[var(--text-primary)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="active-dock-pill"
-                        transition={SPRING_UI}
-                        className="absolute inset-0 rounded-full border border-[var(--accent)]/45 bg-[var(--bg-elevated)]"
-                      />
-                    )}
-                    <Icon
-                      className={`relative z-10 h-3.5 w-3.5 ${
-                        isActive ? "text-[var(--accent)]" : ""
-                      }`}
-                    />
-                    <span className="relative z-10">{item.label}</span>
-                    {hasCoursesDot && (
-                      <span
-                        aria-hidden="true"
-                        className="relative z-10 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
-                      />
-                    )}
-                  </motion.button>
-                );
-              })}
+            <MagnifyingGlass size={18} weight="regular" aria-hidden="true" />
+            <kbd className="hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)] md:inline">
+              /
+            </kbd>
+          </button>
 
-              <span
-                aria-hidden="true"
-                className="mx-1 h-4 w-px bg-[var(--border-hairline)]"
-              />
-
-              <button
-                type="button"
-                onClick={toggleFocusMode}
-                title={pick(
-                  locale,
-                  "Toggle Focus Mode (F key)",
-                  "Fokusmodus umschalten (Taste F)"
-                )}
-                aria-label={pick(
-                  locale,
-                  "Toggle Focus Mode",
-                  "Fokusmodus umschalten"
-                )}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-
-      {/* Calm Floating Pill when Focus Mode is enabled */}
-      <AnimatePresence>
-        {focusMode && (
-          <motion.div
-            key="focus-exit-pill"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={SPRING_UI}
-            className="fixed right-5 top-4 z-50 flex items-center gap-2"
+          <button
+            type="button"
+            onClick={toggleReadingFont}
+            aria-pressed={readingFont === "serif"}
+            aria-label={pick(
+              locale,
+              "Toggle reading serif font (Alegreya)",
+              "Leseschrift umschalten (Sans / Alegreya Serif)"
+            )}
+            title={
+              readingFont === "serif"
+                ? "Leseschrift: Alegreya (Serif)"
+                : "Leseschrift: Atkinson Hyperlegible (Sans)"
+            }
+            className={`study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] px-2 text-sm sm:inline-flex ${
+              readingFont === "serif"
+                ? "bg-[var(--bg-subtle)] text-[var(--accent-primary)]"
+                : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+            }`}
           >
+            <TextAa
+              size={18}
+              weight={readingFont === "serif" ? "fill" : "regular"}
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "de" ? "en" : "de")}
+            aria-label={pick(locale, "Switch language to German", "Sprache auf Englisch wechseln")}
+            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] px-2 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] md:inline-flex"
+          >
+            {locale.toUpperCase()}
+          </button>
+
+          {onOpenArchitecture && (
             <button
               type="button"
-              onClick={toggleFocusMode}
-              className="atelier-dock flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+              onClick={onOpenArchitecture}
+              aria-label={pick(
+                locale,
+                "System overview and tour",
+                "Systemübersicht und Rundgang"
+              )}
+              title={pick(locale, "System overview", "Systemübersicht")}
+              className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
             >
-              <Minimize2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>{pick(locale, "Exit Focus", "Fokus beenden")}</span>
-              <kbd className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                F
-              </kbd>
+              <Info size={18} weight="regular" aria-hidden="true" />
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleFocusMode}
+            aria-label={pick(locale, "Focus mode (F)", "Fokusmodus (Taste F)")}
+            title={pick(locale, "Focus mode (F)", "Fokusmodus (F)")}
+            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
+          >
+            <ArrowsOut size={18} weight="regular" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              state.theme === "light"
+                ? pick(locale, "Switch to dark mode", "Dunkelmodus aktivieren")
+                : pick(locale, "Switch to light mode", "Hellmodus aktivieren")
+            }
+            title={
+              state.theme === "light"
+                ? pick(locale, "Dark mode", "Dunkelmodus")
+                : pick(locale, "Light mode", "Hellmodus")
+            }
+            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px]"
+          >
+            {state.theme === "light" ? (
+              <Moon size={18} weight="regular" aria-hidden="true" />
+            ) : (
+              <Sun size={18} weight="fill" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile 4-Spalten-Navigation ohne Clipping oder Scrollbalken (< 640px) */}
+      <nav
+        aria-label={pick(locale, "Mobile navigation", "Mobile Navigation")}
+        className="grid grid-cols-4 border-t border-[var(--border-subtle)] sm:hidden"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={`m-${item.id}`}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              aria-current={isActive ? "page" : undefined}
+              className={`study-pressable relative flex min-h-[44px] items-center justify-center gap-1 px-1 text-xs font-medium ${
+                isActive
+                  ? "text-[var(--accent-primary)]"
+                  : "text-[var(--ink-secondary)]"
+              }`}
+            >
+              <Icon
+                size={15}
+                weight={isActive ? "fill" : "regular"}
+                aria-hidden={true}
+              />
+              <span className="truncate">{item.label}</span>
+              {item.id === "today" && dueCount > 0 && (
+                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-secondary)]">
+                  {dueCount}
+                </span>
+              )}
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
+                />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Einziges Signatur-Detail: Unterbrechbare 2px-Fortschrittslinie (nur transform: scaleX) */}
+      <div
+        aria-hidden="true"
+        className="h-[2px] w-full bg-transparent"
+      >
+        <div
+          className="h-full w-full origin-left bg-[var(--accent-primary)]"
+          style={{
+            transform: `scaleX(${progressRatio})`,
+            transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)",
+          }}
+        />
+      </div>
+    </header>
   );
 }

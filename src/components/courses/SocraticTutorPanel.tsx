@@ -3,20 +3,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  AlertTriangle,
+  ArrowCounterClockwise,
   ArrowUpRight,
-  Lock,
-  RotateCcw,
-  Send,
-  ShieldAlert,
-} from "lucide-react";
+  LockSimple,
+  PaperPlaneTilt,
+  ShieldWarning,
+  WarningCircle,
+  WifiSlash,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
 import {
   createInitialTutorSession,
   getHintLevelMeta,
 } from "@/lib/tutorStateMachine";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
+import { DelayedSkeleton } from "@/components/shared/DelayedSkeleton";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type {
@@ -37,7 +39,8 @@ export function SocraticTutorPanel({
   activeTask,
   onSelectTask,
 }: SocraticTutorPanelProps) {
-  const { locale, scrollToPassage, recordBktEvidence } = useLearning();
+  const { locale, isOffline, scrollToPassage, recordBktEvidence } =
+    useLearning();
 
   const [session, setSession] = useState<TutorSessionState>(() =>
     createInitialTutorSession({
@@ -48,9 +51,11 @@ export function SocraticTutorPanel({
   );
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [backendMode, setBackendMode] = useState<
-    "gemini" | "ollama" | "openai-compatible" | "demo-fallback"
-  >("demo-fallback");
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [lastPayload, setLastPayload] = useState<{
+    message: string;
+    requestNextHint: boolean;
+  } | null>(null);
   const [backendLabel, setBackendLabel] = useState<string | null>(null);
   const threadContainerRef = useRef<HTMLDivElement>(null);
 
@@ -59,9 +64,8 @@ export function SocraticTutorPanel({
     if (el) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     }
-  }, [session.messages.length]);
+  }, [session.messages.length, loading]);
 
-  // Reset deterministic session cleanly when task changes
   useEffect(() => {
     setSession(
       createInitialTutorSession({
@@ -71,23 +75,16 @@ export function SocraticTutorPanel({
       })
     );
     setInput("");
+    setRequestError(null);
+    setLastPayload(null);
   }, [activeTask.id, activeTask.conceptId, course.id]);
 
-  // Query server once to display honest active LLM provider badge
   useEffect(() => {
     fetch("/api/tutor")
       .then((r) => r.json())
       .then((d) => {
-        if (
-          d.mode === "gemini" ||
-          d.mode === "ollama" ||
-          d.mode === "openai-compatible" ||
-          d.mode === "demo-fallback"
-        ) {
-          setBackendMode(d.mode);
-          if (typeof d.displayLabel === "string") {
-            setBackendLabel(d.displayLabel);
-          }
+        if (typeof d.displayLabel === "string") {
+          setBackendLabel(d.displayLabel);
         }
       })
       .catch(() => {});
@@ -95,8 +92,11 @@ export function SocraticTutorPanel({
 
   const hintMeta = getHintLevelMeta(session.hintLevel, locale);
 
-  const sendAttempt = async (requestNextHint = false) => {
-    const trimmed = input.trim();
+  const sendAttempt = async (
+    requestNextHint = false,
+    retryMessage?: string
+  ) => {
+    const trimmed = (retryMessage ?? input).trim();
     const messageToSend =
       trimmed ||
       (requestNextHint
@@ -109,20 +109,37 @@ export function SocraticTutorPanel({
 
     if (!messageToSend || loading) return;
 
-    const studentMsg: TutorMessage = {
-      id: `msg-s-${Date.now()}`,
-      role: "student",
-      content: messageToSend,
-      hintLevel: session.hintLevel,
-      citations: [],
-      timestamp: new Date().toISOString(),
-    };
+    if (isOffline) {
+      setRequestError(
+        pick(
+          locale,
+          "You are offline. Socratic AI hints require a connection, while script reading and FSRS recall stay fully available.",
+          "Offline-Modus aktiv. Sokratische KI-Hinweise benötigen eine Verbindung; Skript, FSRS-Karten und Prüfungs-Check bleiben lokal nutzbar."
+        )
+      );
+      return;
+    }
 
-    setSession((prev) => ({
-      ...prev,
-      messages: [...prev.messages, studentMsg],
-    }));
-    setInput("");
+    setRequestError(null);
+    setLastPayload({ message: messageToSend, requestNextHint });
+
+    if (!retryMessage) {
+      const studentMsg: TutorMessage = {
+        id: `msg-s-${Date.now()}`,
+        role: "student",
+        content: messageToSend,
+        hintLevel: session.hintLevel,
+        citations: [],
+        timestamp: new Date().toISOString(),
+      };
+
+      setSession((prev) => ({
+        ...prev,
+        messages: [...prev.messages, studentMsg],
+      }));
+      setInput("");
+    }
+
     setLoading(true);
 
     try {
@@ -139,13 +156,8 @@ export function SocraticTutorPanel({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Fehler");
+      if (!res.ok) throw new Error(data.error || "Request failed");
 
-      if (data.reply?.mode === "gemini" || data.reply?.mode === "demo-fallback") {
-        setBackendMode(data.reply.mode);
-      }
-
-      // Only unassisted first attempts update BKT (enforced by both State Machine & BKT Model)
       if (data.eligibleForBktUpdate && typeof data.bktCorrect === "boolean") {
         recordBktEvidence(activeTask.conceptId, {
           correct: data.bktCorrect,
@@ -176,56 +188,43 @@ export function SocraticTutorPanel({
         ...data.nextSession,
         messages: [...prev.messages, tutorMsg],
       }));
-    } catch {
-      const fallbackMsg: TutorMessage = {
-        id: `msg-err-${Date.now()}`,
-        role: "tutor",
-        content:
-          "Die Anfrage konnte gerade nicht verarbeitet werden. Prüfe deinen letzten Schritt direkt anhand des Skripts links.",
-        hintLevel: session.hintLevel,
-        citations: [],
-        timestamp: new Date().toISOString(),
-      };
-      setSession((prev) => ({
-        ...prev,
-        messages: [...prev.messages, fallbackMsg],
-      }));
+      setLastPayload(null);
+    } catch (err) {
+      setRequestError(
+        err instanceof Error
+          ? err.message
+          : pick(
+              locale,
+              "Network error while checking your attempt.",
+              "Netzwerkfehler beim Prüfen deines Ansatzes."
+            )
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <aside className="flex h-full flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-      {/* Calm 4-Step Hint-Ladder Indicator at Top (AGENTS.md §1) */}
-      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-            {pick(
-              locale,
-              "Socratic Tutor · Bounded",
-              "Sokratischer Tutor · Bounded"
-            )}
-          </span>
-          <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-            {backendMode === "demo-fallback"
-              ? pick(locale, "Demo Mode · Local", "Demo-Modus · Lokal")
-              : backendLabel ??
-                (backendMode === "ollama"
-                  ? pick(locale, "Ollama (Local)", "Ollama (Lokal)")
-                  : backendMode === "openai-compatible"
-                    ? pick(locale, "Custom LLM", "Eigenes LLM")
-                    : pick(locale, "Gemini active", "Gemini aktiv"))}
-          </span>
+    <aside className="flex h-full flex-col overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      {/* Deterministic 4-Stage Hint-Ladder Header */}
+      <div className="border-b border-[var(--border-subtle)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+            {pick(locale, "Socratic Tutor", "Sokratischer Tutor")}
+          </h2>
+          {backendLabel && (
+            <span className="font-mono text-[11px] text-[var(--ink-secondary)]">
+              {backendLabel}
+            </span>
+          )}
         </div>
 
-        {/* 4-Step Deterministic Ladder Progress */}
         <div className="mt-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[var(--text-primary)]">
+            <span className="font-medium text-[var(--ink-primary)]">
               {hintMeta.title}
             </span>
-            <span className="font-mono text-[11px] text-[var(--accent)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--accent-primary)]">
               {session.hintLevel === 0
                 ? "Attempt-Gate"
                 : pick(
@@ -237,7 +236,7 @@ export function SocraticTutorPanel({
           </div>
 
           <div
-            className="mt-2.5 grid grid-cols-4 gap-1.5"
+            className="mt-2 grid grid-cols-4 gap-1.5"
             aria-label={pick(
               locale,
               `Hint level ${session.hintLevel} of 4`,
@@ -249,20 +248,20 @@ export function SocraticTutorPanel({
               const isCurrent = session.hintLevel === step;
               return (
                 <div key={step} className="space-y-1">
-                  <div className="h-1.5 overflow-hidden rounded-[2px] bg-[var(--border-strong)]/50">
+                  <div className="h-1.5 overflow-hidden rounded-[2px] bg-[var(--bg-subtle)]">
                     <motion.div
                       initial={false}
                       animate={{ scaleX: reached ? 1 : 0 }}
-                      transition={SPRING_UI}
+                      transition={MOTION_OPEN}
                       style={{ transformOrigin: "left" }}
-                      className="h-full w-full rounded-[2px] bg-[var(--accent)]"
+                      className="h-full w-full bg-[var(--accent-primary)]"
                     />
                   </div>
                   <div
-                    className={`font-mono text-[9px] transition-colors ${
+                    className={`font-mono text-[10px] tabular-nums ${
                       isCurrent
-                        ? "font-semibold text-[var(--accent)]"
-                        : "text-[var(--text-muted)]"
+                        ? "font-semibold text-[var(--accent-primary)]"
+                        : "text-[var(--ink-secondary)]"
                     }`}
                   >
                     0{step}
@@ -271,12 +270,12 @@ export function SocraticTutorPanel({
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
             {hintMeta.description}
           </p>
         </div>
 
-        {/* Task Switcher & Reset within Course */}
+        {/* Task Selector & Session Reset */}
         <div className="mt-3 flex items-center gap-2">
           {course.tasks.length > 1 ? (
             <select
@@ -287,7 +286,7 @@ export function SocraticTutorPanel({
               )}
               value={activeTask.id}
               onChange={(e) => onSelectTask(e.target.value)}
-              className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+              className="min-h-[44px] w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--ink-primary)] sm:min-h-[40px]"
             >
               {course.tasks.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -296,7 +295,7 @@ export function SocraticTutorPanel({
               ))}
             </select>
           ) : (
-            <span className="w-full truncate font-mono text-[11px] text-[var(--text-secondary)]">
+            <span className="w-full truncate text-xs font-medium text-[var(--ink-secondary)]">
               {activeTask.title}
             </span>
           )}
@@ -308,27 +307,28 @@ export function SocraticTutorPanel({
               "Reset tutor session",
               "Tutor-Sitzung zurücksetzen"
             )}
-            onClick={() =>
+            onClick={() => {
               setSession(
                 createInitialTutorSession({
                   taskId: activeTask.id,
                   courseId: course.id,
                   conceptId: activeTask.conceptId,
                 })
-              )
-            }
-            className="shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              );
+              setRequestError(null);
+            }}
+            className="btn-secondary pressable inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[6px] sm:min-h-[40px] sm:min-w-[40px]"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <ArrowCounterClockwise size={16} weight="regular" />
           </button>
         </div>
       </div>
 
-      {/* Active Task Context Card */}
-      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 px-4 py-3">
+      {/* Active Task Context */}
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-            {pick(locale, "Active Task", "Aktive Aufgabe")} ·{" "}
+          <span className="text-xs font-medium text-[var(--ink-secondary)]">
+            {pick(locale, "Active task", "Aktive Aufgabe")} ·{" "}
             {activeTask.profile === "quantitative"
               ? pick(locale, "STEM / Quantitative", "MINT / Quantitativ")
               : pick(locale, "Argumentative / Law", "Argumentativ / Recht")}
@@ -340,44 +340,38 @@ export function SocraticTutorPanel({
             />
           )}
         </div>
-        <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)]">
+        <div className="mt-1.5 text-sm leading-relaxed text-[var(--ink-primary)]">
           <MathText text={activeTask.prompt} />
         </div>
 
-        {/* Mandatory Transfer Control Task Banner after Level 4 Bottom-Out */}
         {session.requiresTransferCheck && !session.transferCheckPassed && (
-          <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={SPRING_UI}
-            className="mt-3 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-3"
-          >
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--accent)]">
-              <Lock className="h-3.5 w-3.5" />
+          <div className="mt-3 rounded-[6px] border border-[var(--feedback-warn)] bg-[var(--bg-surface)] p-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--feedback-warn)]">
+              <LockSimple size={14} weight="fill" />
               <span>
                 {pick(
                   locale,
-                  "Mandatory Transfer Control Task (Level 4)",
+                  "Mandatory transfer control task (Level 4)",
                   "Verpflichtende Transfer-Kontrollaufgabe (Stufe 4)"
                 )}
               </span>
             </div>
-            <div className="mt-1 text-xs leading-relaxed text-[var(--text-primary)]">
+            <div className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
               <MathText text={activeTask.transferControlTask.prompt} />
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
 
-      {/* Conversation Thread */}
+      {/* Conversation Thread (flat dividers, no nested cards) */}
       <div
         ref={threadContainerRef}
-        className="flex-1 space-y-3 overflow-y-auto p-4"
+        className="flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4"
       >
         {session.messages.length === 0 ? (
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-              <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <div className="py-5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+            <div className="flex items-center gap-2 font-medium text-[var(--ink-primary)]">
+              <LockSimple size={16} weight="regular" className="text-[var(--accent-primary)]" />
               <span>
                 {pick(
                   locale,
@@ -386,37 +380,30 @@ export function SocraticTutorPanel({
                 )}
               </span>
             </div>
-            <p className="mt-1.5">
+            <p className="mt-1.5 text-xs leading-relaxed">
               {pick(
                 locale,
-                "Submit your own initial calculation, intermediate step, or thesis first. Direct solution requests are blocked deterministically; hints unlock step-by-step from Level 1 to 4.",
-                "Schreibe zuerst deinen eigenen Rechenansatz, ein Zwischenergebnis oder eine begründete These. Direkte Lösungsanfragen werden deterministisch abgewiesen; Hinweise schalten sich schrittweise von Stufe 1 bis 4 frei."
+                "Submit your own initial step, calculation, or thesis first. Direct solution requests are blocked deterministically; hints unlock step-by-step from Level 1 to 4.",
+                "Gib zuerst einen eigenen Rechenansatz, ein Zwischenergebnis oder eine These ein. Direkte Lösungsanfragen werden deterministisch abgewiesen; Hinweise folgen schrittweise von Stufe 1 bis 4."
               )}
             </p>
           </div>
         ) : (
           session.messages.map((msg) => (
-            <motion.div
+            <div
               key={msg.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={SPRING_UI}
-              className={`rounded-xl border p-3.5 text-xs leading-relaxed ${
-                msg.role === "student"
-                  ? "ml-6 border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
-                  : msg.abstained
-                    ? "border-[var(--accent)]/40 bg-[var(--highlight)]/45 text-[var(--text-primary)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+              className={`py-4 text-sm leading-relaxed ${
+                msg.role === "student" ? "pl-4" : ""
               }`}
             >
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 font-mono text-[10px] text-[var(--text-secondary)]">
-                <span>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--ink-secondary)]">
+                <span className="font-medium text-[var(--ink-primary)]">
                   {msg.role === "student"
-                    ? pick(locale, "Your Attempt", "Dein Versuch")
+                    ? pick(locale, "Your attempt", "Dein Versuch")
                     : msg.abstained
                       ? pick(
                           locale,
-                          "Abstention · Not in Script",
+                          "Abstention · Not in script",
                           "Abstention · Nicht im Skript"
                         )
                       : pick(
@@ -426,58 +413,102 @@ export function SocraticTutorPanel({
                         )}
                 </span>
                 {msg.leakFiltered && (
-                  <span className="inline-flex items-center gap-1 text-[var(--accent)]">
-                    <ShieldAlert className="h-3 w-3" />{" "}
-                    {pick(locale, "Leak guard active", "Leak-Filter aktiv")}
+                  <span className="inline-flex items-center gap-1 text-[var(--feedback-warn)]">
+                    <ShieldWarning size={14} weight="fill" />
+                    <span>
+                      {pick(locale, "Leak guard active", "Leak-Filter aktiv")}
+                    </span>
                   </span>
                 )}
               </div>
 
               {msg.abstained && (
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--feedback-warn)]">
+                  <WarningCircle size={15} weight="fill" className="shrink-0" />
                   <span>
                     {pick(
                       locale,
-                      "No supporting evidence in uploaded script",
+                      "No supporting passage in loaded script",
                       "Kein Quellenbeleg im geladenen Skript"
                     )}
                   </span>
                 </div>
               )}
 
-              <MathText text={msg.content} className="text-[13px] leading-relaxed" />
+              <div className="break-words text-sm leading-relaxed text-[var(--ink-primary)]">
+                <MathText text={msg.content} />
+              </div>
 
               {msg.nextStepHint && (
-                <div className="mt-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-secondary)]">
+                <div className="mt-2.5 rounded-[6px] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--ink-primary)]">
                   <MathText text={msg.nextStepHint} />
                 </div>
               )}
 
               {msg.guidingQuestion && (
-                <p className="mt-2.5 border-l-2 border-[var(--accent)] pl-2.5 font-serif text-[14px] italic text-[var(--text-primary)]">
+                <p className="mt-2.5 text-sm font-medium text-[var(--accent-primary)]">
                   {msg.guidingQuestion}
                 </p>
               )}
 
-              {/* Clickable Citation Chips -> smooth scroll & highlight in left script column */}
               {msg.citations.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5 pt-1">
+                <div className="mt-3 flex flex-wrap gap-1.5">
                   {msg.citations.map((cit) => (
                     <button
                       key={`${msg.id}-${cit.passageId}`}
                       type="button"
                       onClick={() => scrollToPassage(cit.passageId, course.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[var(--highlight-border)] bg-[var(--highlight)]/70 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--highlight)]"
+                      className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-[4px] bg-[var(--highlight-bg)] px-2.5 font-mono text-xs font-medium text-[var(--highlight-ink)]"
                     >
                       <span>{cit.label}</span>
-                      <ArrowUpRight className="h-2.5 w-2.5" />
+                      <ArrowUpRight size={13} weight="regular" />
                     </button>
                   ))}
                 </div>
               )}
-            </motion.div>
+            </div>
           ))
+        )}
+
+        {loading && (
+          <div className="py-4">
+            <DelayedSkeleton lines={2} />
+          </div>
+        )}
+
+        {requestError && (
+          <div role="alert" className="py-4 text-xs">
+            <div className="flex items-start gap-2 text-[var(--feedback-warn)]">
+              <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0" />
+              <div className="flex-1">
+                <p className="font-medium text-[var(--ink-primary)]">
+                  {requestError}
+                </p>
+                <p className="mt-1 text-[var(--ink-secondary)]">
+                  {pick(
+                    locale,
+                    "Your study progress remains safely stored locally in this browser.",
+                    "Dein bisheriger Lernstand bleibt lokal im Browser gespeichert."
+                  )}
+                </p>
+                {lastPayload && !isOffline && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void sendAttempt(
+                        lastPayload.requestNextHint,
+                        lastPayload.message
+                      )
+                    }
+                    className="btn-secondary pressable mt-2.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium"
+                  >
+                    <ArrowCounterClockwise size={14} weight="regular" />
+                    <span>{pick(locale, "Try again", "Erneut versuchen")}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
@@ -487,8 +518,21 @@ export function SocraticTutorPanel({
           e.preventDefault();
           void sendAttempt(false);
         }}
-        className="border-t border-[var(--border-hairline)] p-3.5"
+        className="border-t border-[var(--border-subtle)] p-3.5"
       >
+        {isOffline && (
+          <p className="mb-2 flex items-center gap-1.5 text-xs text-[var(--feedback-warn)]">
+            <WifiSlash size={14} weight="regular" />
+            <span>
+              {pick(
+                locale,
+                "Offline: AI hints paused, script & local recall active.",
+                "Offline: KI-Hinweise pausiert, Skript & Abruf bleiben aktiv."
+              )}
+            </span>
+          </p>
+        )}
+
         <textarea
           rows={2}
           value={input}
@@ -504,21 +548,21 @@ export function SocraticTutorPanel({
               ? pick(
                   locale,
                   "Enter your solution to the transfer control task…",
-                  "Deine Lösung zur Transfer-Kontrollaufgabe eingeben…"
+                  "Lösung zur Transfer-Kontrollaufgabe eingeben …"
                 )
               : session.hintLevel === 0
                 ? pick(
                     locale,
-                    "Your initial attempt (e.g. formula, value with unit, or thesis)…",
-                    "Dein erster eigener Ansatz (z. B. Formel, Wert mit Einheit oder These)…"
+                    "Your initial step (formula, numeric value, or thesis)…",
+                    "Eigener Ansatz (Formel, Rechenwert oder These) …"
                   )
                 : pick(
                     locale,
-                    "Revised step or follow-up to the hint…",
-                    "Korrigierter Schritt oder Rückfrage zum Hinweis…"
+                    "Revised step or follow-up question…",
+                    "Korrigierter Schritt oder Rückfrage …"
                   )
           }
-          className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+          className="w-full resize-none rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -527,18 +571,18 @@ export function SocraticTutorPanel({
           !session.solved ? (
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || isOffline}
               onClick={() => void sendAttempt(true)}
-              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-50"
+              className="btn-secondary pressable min-h-[44px] rounded-[6px] px-3 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
             >
               {pick(
                 locale,
-                `Request Level ${session.hintLevel + 1}`,
+                `Request level ${session.hintLevel + 1}`,
                 `Stufe ${session.hintLevel + 1} anfordern`
               )}
             </button>
           ) : (
-            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+            <span className="font-mono text-[11px] text-[var(--ink-secondary)]">
               {pick(
                 locale,
                 "Enter to send · Shift+Enter newline",
@@ -549,14 +593,14 @@ export function SocraticTutorPanel({
 
           <button
             type="submit"
-            disabled={loading || !input.trim()}
-            className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-1.5 font-mono text-xs font-semibold disabled:opacity-45"
+            disabled={loading || !input.trim() || isOffline}
+            className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] px-4 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
           >
-            <Send className="h-3.5 w-3.5" />
+            <PaperPlaneTilt size={15} weight="fill" />
             <span>
               {loading
-                ? pick(locale, "Checking…", "Prüfe…")
-                : pick(locale, "Check Attempt", "Ansatz prüfen")}
+                ? pick(locale, "Checking…", "Prüfe …")
+                : pick(locale, "Check attempt", "Ansatz prüfen")}
             </span>
           </button>
         </div>

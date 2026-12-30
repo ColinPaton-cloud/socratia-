@@ -135,6 +135,9 @@ interface LearningContextValue {
   activeLabSubMode: "scaffolding" | "feynman";
   setActiveLabSubMode: (mode: "scaffolding" | "feynman") => void;
   toggleTheme: () => void;
+  readingFont: "sans" | "serif";
+  toggleReadingFont: () => void;
+  isOffline: boolean;
   // FSRS actions
   rateCard: (cardId: string, rating: FsrsRatingKey) => void;
   addRecallCard: (input: {
@@ -202,6 +205,19 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const [customStudyPhases, setCustomStudyPhases] = useState<
     StudySessionPhase[] | null
   >(null);
+  const [isOffline, setIsOffline] = useState(false);
+
+  // Track live browser offline/online state (Mandatory Offline State)
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(!navigator.onLine);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
   // Hydrate once from IndexedDB / LocalStorage on mount
   useEffect(() => {
@@ -220,16 +236,16 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
             const clean = createEmptyLearningState();
             setState({
               ...clean,
-              theme: loaded.theme ?? "dark",
-              locale: loaded.locale === "de" ? "de" : "en",
+              locale: loaded.locale === "en" ? "en" : "de",
             });
           } else {
-            const needsV2ThemeUpgrade = (loaded.version ?? 1) < 2;
+            const needsV4LightUpgrade = (loaded.version ?? 1) < 4;
             setState({
               ...loaded,
-              version: 3,
-              theme: needsV2ThemeUpgrade ? "dark" : loaded.theme,
-              locale: loaded.locale === "de" ? "de" : "en",
+              version: 4,
+              theme: needsV4LightUpgrade ? "light" : loaded.theme,
+              readingFont: loaded.readingFont === "serif" ? "serif" : "sans",
+              locale: loaded.locale === "en" ? "en" : "de",
             });
           }
         }
@@ -251,21 +267,22 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [state, hydrated]);
 
-  // Apply Light / Dark Anti-Halation class and document language on <html>
+  // Apply OKLCH Light/Dark data-theme, optional Alegreya reading font & lang on <html>
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.theme = state.theme === "dark" ? "dark" : "light";
+    root.dataset.readingFont = state.readingFont === "serif" ? "serif" : "sans";
     if (state.theme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
-    root.lang = state.locale ?? "en";
-  }, [state.theme, state.locale]);
+    root.lang = state.locale ?? "de";
+  }, [state.theme, state.readingFont, state.locale]);
 
-  // Global keyboard shortcuts: F (Focus Mode) & Cmd/Ctrl+K (Command Palette)
+  // Global keyboard shortcuts: / or Cmd/Ctrl+K (Search/Command), F (Focus Mode), Esc
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Cmd/Ctrl+K toggles Command Palette anywhere
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
@@ -283,7 +300,6 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Skip single-key 'F' when typing inside an input/textarea/contentEditable
       const target = e.target as HTMLElement | null;
       const isTyping =
         target &&
@@ -292,15 +308,16 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
           target.tagName === "SELECT" ||
           target.isContentEditable);
 
-      if (
-        !isTyping &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        e.key.toLowerCase() === "f"
-      ) {
-        e.preventDefault();
-        setFocusMode((prev) => !prev);
+      if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === "/") {
+          e.preventDefault();
+          setCommandPaletteOpen(true);
+          return;
+        }
+        if (e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          setFocusMode((prev) => !prev);
+        }
       }
     };
 
@@ -308,7 +325,16 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [commandPaletteOpen, focusMode]);
 
-  const locale: Locale = state.locale ?? "en";
+  const locale: Locale = state.locale ?? "de";
+  const readingFont: "sans" | "serif" =
+    state.readingFont === "serif" ? "serif" : "sans";
+
+  const toggleReadingFont = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      readingFont: prev.readingFont === "serif" ? "sans" : "serif",
+    }));
+  }, []);
 
   const setLocale = useCallback((nextLocale: Locale) => {
     setState((prev) => ({ ...prev, locale: nextLocale }));
@@ -796,6 +822,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     activeLabSubMode,
     setActiveLabSubMode,
     toggleTheme,
+    readingFont,
+    toggleReadingFont,
+    isOffline,
     rateCard,
     addRecallCard,
     updateFsrsSettings,

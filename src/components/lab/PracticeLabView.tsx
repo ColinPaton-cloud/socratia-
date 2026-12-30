@@ -1,18 +1,17 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import {
   BookOpen,
   Brain,
-  FlaskConical,
-  MessageSquareQuote,
-  Upload,
-} from "lucide-react";
+  ChatCenteredText,
+  Flask,
+  UploadSimple,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { createInitialBktState, selectScaffoldingMode } from "@/lib/bktModel";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
 import { ScriptUploadModal } from "@/components/courses/ScriptUploadModal";
 import { BktInspectorDrawer } from "./BktInspectorDrawer";
 import { AdaptiveTaskWorkspace } from "./AdaptiveTaskWorkspace";
@@ -36,9 +35,9 @@ export function PracticeLabView() {
   const [selectedConceptId, setSelectedConceptId] = useState<string>(
     activeCourse?.concepts[0]?.id ?? ""
   );
-  const [manualOverride, setManualOverride] = useState<ScaffoldingMode | "auto">(
-    "auto"
-  );
+  const [manualOverride, setManualOverride] = useState<
+    ScaffoldingMode | "auto"
+  >("auto");
 
   useEffect(() => {
     if (!activeCourse) {
@@ -65,42 +64,39 @@ export function PracticeLabView() {
 
   if (!activeCourse) {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-xl flex-col justify-center px-4 py-10 sm:px-6">
-        <section className="atelier-sheet rounded-2xl p-8 text-center sm:p-10">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
-            {pick(locale, "Practice Lab · Scaffolding & Feynman", "Übungslabor · Scaffolding & Feynman")}
-          </p>
-          <h1 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <section className="max-w-[66ch]">
+          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
             {pick(
               locale,
-              "Add a script to start practicing",
-              "Importiere ein Skript zum Üben"
+              "Import a script to start practicing",
+              "Skript importieren, um im Übungslabor zu starten"
             )}
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
             {pick(
               locale,
-              "Once a script is loaded, Socratia adapts between Worked Examples, Completion tasks, and Feynman checks grounded in your material.",
-              "Sobald ein Skript geladen ist, passt sich Socratia zwischen Worked Examples, Lücken-Übungen und Feynman-Checks an dein Vorwissen an."
+              "Once a script is loaded, Socratia adapts between Worked Examples, Completion tasks, free transfer, and Feynman rubric checks based on your BKT mastery state.",
+              "Sobald ein Skript geladen ist, passt sich das Übungslabor über das BKT-Wissensmodell an dein Vorwissen an (Worked Example, Completion, Transfer und Feynman-Rubrik)."
             )}
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
+              className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{pick(locale, "Import Script", "Skript importieren")}</span>
+              <UploadSimple size={16} weight="regular" />
+              <span>{pick(locale, "Import script", "Skript importieren")}</span>
             </button>
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <BookOpen size={16} weight="regular" />
               <span>
-                {pick(locale, "Load Example Courses", "Beispielkurse laden")}
+                {pick(locale, "Load example courses", "Beispielkurse laden")}
               </span>
             </button>
           </div>
@@ -134,34 +130,33 @@ export function PracticeLabView() {
     manualOverride === "auto" ? computedMode : manualOverride;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-      {/* Calm, Focused Header */}
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            {pick(locale, "03 · Practice Lab", "03 · Übungslabor")}
-          </p>
-          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
-            {locale === "en" ? (
-              <>
-                Practice <em className="font-normal italic text-[var(--accent)]">Lab</em>
-              </>
-            ) : (
-              <>
-                Übungs<em className="font-normal italic text-[var(--accent)]">labor</em>
-              </>
-            )}
+          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+            {pick(locale, "Practice Lab", "Übungslabor")}
           </h1>
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+            {pick(
+              locale,
+              "Adaptive scaffolding driven by BKT P(known) and structured Feynman checks.",
+              "Adaptives Scaffolding nach BKT P(known) und strukturierte Feynman-Prüfung."
+            )}
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setInspectorOpen((prev) => !prev)}
           aria-expanded={inspectorOpen}
-          className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+          className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
         >
-          <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span className="tabular-nums">
+          <Brain
+            size={16}
+            weight={inspectorOpen ? "fill" : "regular"}
+            className="text-[var(--accent-primary)]"
+          />
+          <span className="font-mono text-xs tabular-nums">
             BKT · {Math.round((selectedBkt?.pKnown ?? 0) * 100)}%
           </span>
         </button>
@@ -175,10 +170,10 @@ export function PracticeLabView() {
               key={course.id}
               type="button"
               onClick={() => setActiveCourseId(course.id)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`pressable min-h-[44px] rounded-[6px] border px-3.5 text-sm font-medium sm:min-h-[40px] ${
                 course.id === activeCourse.id
-                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
               {course.title}
@@ -186,22 +181,22 @@ export function PracticeLabView() {
           ))}
         </div>
 
-        <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1">
+        <div className="inline-flex rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
           {(
             [
               {
                 id: "scaffolding",
                 label: pick(
                   locale,
-                  "Adaptive Scaffolding",
+                  "Adaptive scaffolding",
                   "Adaptives Scaffolding"
                 ),
-                icon: FlaskConical,
+                icon: Flask,
               },
               {
                 id: "feynman",
-                label: pick(locale, "Feynman Mode", "Feynman-Erklärmodus"),
-                icon: MessageSquareQuote,
+                label: pick(locale, "Feynman mode", "Feynman-Modus"),
+                icon: ChatCenteredText,
               },
             ] as const
           ).map((tab) => {
@@ -212,29 +207,26 @@ export function PracticeLabView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveLabSubMode(tab.id)}
-                className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px] ${
                   active
-                    ? "text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="lab-submode-indicator"
-                    transition={SPRING_UI}
-                    className="absolute inset-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
-                  />
-                )}
-                <Icon className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">{tab.label}</span>
+                <Icon
+                  size={15}
+                  weight={active ? "fill" : "regular"}
+                  className={active ? "text-[var(--accent-primary)]" : ""}
+                />
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Transparent BKT Inspector Drawer */}
-      <AnimatePresence>
+      {/* Inspectable BKT Drawer */}
+      <AnimatePresence initial={false}>
         {inspectorOpen && (
           <BktInspectorDrawer
             concepts={courseBktStates}

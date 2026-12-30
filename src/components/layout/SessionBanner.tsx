@@ -1,17 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  ChevronRight,
-  Clock,
-  Pause,
-  Play,
-  X,
-} from "lucide-react";
+import { CaretRight, Clock, Pause, Play, X } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
 
 export function SessionBanner() {
   const {
@@ -37,6 +29,8 @@ export function SessionBanner() {
   if (!studySession) return null;
 
   const currentPhase = studyPhases[studySession.phaseIndex];
+  if (!currentPhase) return null;
+
   const totalPhaseMs = currentPhase.durationMinutes * 60 * 1000;
   const rawElapsedMs = studySession.paused
     ? studySession.elapsedBeforePauseMs
@@ -48,89 +42,83 @@ export function SessionBanner() {
   const formattedTime = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={SPRING_UI}
-        className="mx-auto mt-3 max-w-6xl px-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--accent)]">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{formattedTime}</span>
-            </span>
+    <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 font-mono text-sm font-medium tabular-nums text-[var(--accent-primary)]">
+            <Clock size={16} weight="regular" aria-hidden="true" />
+            <span>{formattedTime}</span>
+          </span>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {studyPhases.map((phase, idx) => {
-                const isCurrent = idx === studySession.phaseIndex;
-                const isPast = idx < studySession.phaseIndex;
-                return (
-                  <button
-                    key={phase.id}
-                    type="button"
-                    onClick={() => jumpToStudyPhase(idx)}
-                    className={`rounded-md px-2 py-1 text-xs transition-colors ${
-                      isCurrent
-                        ? "bg-[var(--highlight)] font-medium text-[var(--text-primary)]"
-                        : isPast
-                          ? "text-[var(--text-secondary)] line-through opacity-75 hover:opacity-100"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <span className="font-mono text-[10px] mr-1">
-                      {phase.durationMinutes}m
-                    </span>
-                    {phase.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={togglePauseStudySession}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
-            >
-              {studySession.paused ? (
-                <>
-                  <Play className="h-3 w-3" /> {pick(locale, "Resume", "Weiter")}
-                </>
-              ) : (
-                <>
-                  <Pause className="h-3 w-3" /> Pause
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={advanceStudyPhase}
-              className="btn-accent inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1 font-mono text-xs font-semibold"
-            >
-              <span>
-                {studySession.phaseIndex < studyPhases.length - 1
-                  ? pick(locale, "Next Phase", "Nächste Phase")
-                  : pick(locale, "Finish Session", "Einheit abschließen")}
-              </span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={endStudySession}
-              aria-label="Lerneinheit beenden"
-              className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+          <div className="flex flex-wrap items-center gap-1">
+            {studyPhases.map((phase, idx) => {
+              const isCurrent = idx === studySession.phaseIndex;
+              const isPast = idx < studySession.phaseIndex;
+              return (
+                <button
+                  key={`${phase.id}-${idx}`}
+                  type="button"
+                  onClick={() => jumpToStudyPhase(idx)}
+                  className={`study-pressable min-h-[40px] rounded-[6px] px-2.5 text-xs ${
+                    isCurrent
+                      ? "bg-[var(--highlight-bg)] font-semibold text-[var(--highlight-ink)]"
+                      : isPast
+                        ? "text-[var(--ink-secondary)] line-through"
+                        : "text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <span className="mr-1 font-mono tabular-nums">
+                    {phase.durationMinutes}m
+                  </span>
+                  {phase.label}
+                </button>
+              );
+            })}
           </div>
         </div>
-      </motion.div>
-    </AnimatePresence>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={togglePauseStudySession}
+            className="study-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)]"
+          >
+            {studySession.paused ? (
+              <>
+                <Play size={14} weight="fill" aria-hidden="true" />
+                <span>{pick(locale, "Resume", "Fortsetzen")}</span>
+              </>
+            ) : (
+              <>
+                <Pause size={14} weight="regular" aria-hidden="true" />
+                <span>{pick(locale, "Pause", "Pausieren")}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={advanceStudyPhase}
+            className="btn-accent inline-flex min-h-[40px] items-center gap-1 rounded-[6px] px-3 text-xs font-medium"
+          >
+            <span>
+              {studySession.phaseIndex < studyPhases.length - 1
+                ? pick(locale, "Next phase", "Nächste Phase")
+                : pick(locale, "End session", "Sitzung beenden")}
+            </span>
+            <CaretRight size={14} weight="regular" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={endStudySession}
+            aria-label={pick(locale, "End session", "Sitzung beenden")}
+            className="study-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+          >
+            <X size={16} weight="regular" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

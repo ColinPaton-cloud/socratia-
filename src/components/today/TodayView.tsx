@@ -3,11 +3,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ChevronDown,
-  Download,
-  Layers,
+  CaretDown,
+  Compass,
+  DownloadSimple,
+  Play,
   SlidersHorizontal,
-} from "lucide-react";
+  UploadSimple,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import {
   buildAnkiCsv,
@@ -16,7 +18,7 @@ import {
 } from "@/lib/exportCards";
 import { buildInterleavedQueue } from "@/lib/fsrsScheduler";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import { ScriptUploadModal } from "@/components/courses/ScriptUploadModal";
 import { FlashcardDeck } from "./FlashcardDeck";
 import { ForgettingCurveCard } from "./ForgettingCurveCard";
@@ -35,9 +37,10 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
     localizedCourses,
     localizedCards,
     updateFsrsSettings,
+    startStudySession,
   } = useLearning();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [recallOpen, setRecallOpen] = useState(false);
+  const [plannerOpen, setPlannerOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const handleExportAnki = () => {
@@ -104,224 +107,248 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
   };
 
   const retentionPercent = Math.round(state.fsrsSettings.desiredRetention * 100);
-
   const isEmptyWorkspace =
     localizedCourses.length === 0 && localizedCards.length === 0;
 
   return (
-    <div
-      className={`mx-auto max-w-3xl px-4 sm:px-6 ${
-        isEmptyWorkspace
-          ? "flex min-h-[calc(100vh-11rem)] flex-col justify-center py-8"
-          : "space-y-6 py-8 sm:py-12"
-      }`}
-    >
-      {/* Open-Canvas Atelier Study Intake Studio */}
-      <StudyIntakeHero
-        onRequestScriptUpload={() => setUploadOpen(true)}
-        onOpenArchitecture={onOpenArchitecture}
-      />
-
-      {/* Secondary Active Recall & Forgetting Curve Strips (only when workspace has cards/courses) */}
-      {!isEmptyWorkspace && (
-        <div className="mx-auto w-full max-w-2xl space-y-4 pt-4">
-          <section className="atelier-sheet rounded-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <button
-            type="button"
-            onClick={() => setRecallOpen((prev) => !prev)}
-            aria-expanded={recallOpen}
-            className="flex flex-1 flex-wrap items-center gap-2.5 text-left"
-          >
-            <Layers className="h-4 w-4 text-[var(--accent)]" />
-            <span className="font-serif text-base font-medium text-[var(--text-primary)]">
-              {pick(locale, "Due Active-Recall Cards", "Fällige Active-Recall-Karten")}
-            </span>
-            <StatusBadge
-              variant="accent"
-              label={pick(
-                locale,
-                `${queue.cards.length} due`,
-                `${queue.cards.length} fällig`
-              )}
-            />
-            {queue.isEasyDayToday && (
-              <StatusBadge
-                variant="highlight"
-                label={pick(
-                  locale,
-                  `Easy Day (${queue.deferredByEasyDayCount} deferred)`,
-                  `Easy Day (${queue.deferredByEasyDayCount} verschoben)`
-                )}
-              />
-            )}
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((prev) => !prev)}
-              aria-expanded={settingsOpen}
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-            >
-              <SlidersHorizontal className="h-3 w-3 text-[var(--accent)]" />
-              <span className="tabular-nums">FSRS · {retentionPercent}%</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRecallOpen((prev) => !prev)}
-              aria-expanded={recallOpen}
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <span>
-                {recallOpen
-                  ? pick(locale, "Hide", "Ausblenden")
-                  : pick(locale, "Review", "Abrufen")}
-              </span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform ${
-                  recallOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* Collapsible FSRS Settings & Export Drawer */}
-        <AnimatePresence initial={false}>
-          {settingsOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={SPRING_UI}
-              className="space-y-5 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 p-5 sm:p-6"
-            >
-              <div className="grid gap-6 sm:grid-cols-2">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="retention-slider"
-                      className="font-mono text-xs uppercase tracking-wider text-[var(--text-primary)]"
-                    >
-                      Desired Retention
-                    </label>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-[var(--accent)]">
-                      {retentionPercent}%
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {pick(
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      {isEmptyWorkspace ? (
+        <StudyIntakeHero
+          onRequestScriptUpload={() => setUploadOpen(true)}
+          onOpenArchitecture={onOpenArchitecture}
+        />
+      ) : (
+        <div className="space-y-8">
+          {/* Calm Header Strip with Single Primary Focus (Active Recall) */}
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+            <div>
+              <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+                {pick(locale, "Active Recall", "Aktiver Abruf")}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  variant="accent"
+                  label={pick(
+                    locale,
+                    `${queue.cards.length} due`,
+                    `${queue.cards.length} fällig`
+                  )}
+                />
+                {queue.isEasyDayToday && (
+                  <StatusBadge
+                    variant="highlight"
+                    label={pick(
                       locale,
-                      "Target recall probability (70–97%). 88–92% is ideal for exams.",
-                      "Ziel-Behaltenswahrscheinlichkeit (70–97 %). 88–92 % ist optimal."
+                      `Easy Day (${queue.deferredByEasyDayCount} deferred)`,
+                      `Easy Day (${queue.deferredByEasyDayCount} verschoben)`
                     )}
-                  </p>
-                  <input
-                    id="retention-slider"
-                    type="range"
-                    min={70}
-                    max={97}
-                    step={1}
-                    value={retentionPercent}
-                    onChange={(e) =>
-                      updateFsrsSettings({
-                        desiredRetention: Number(e.target.value) / 100,
-                      })
-                    }
-                    className="mt-3 w-full accent-[var(--accent)]"
                   />
-                  <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--text-muted)]">
-                    <span>70%</span>
-                    <span>90%</span>
-                    <span>97%</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={startStudySession}
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm font-medium sm:min-h-[40px]"
+              >
+                <Play size={16} weight="fill" className="text-[var(--accent-primary)]" />
+                <span>
+                  {pick(locale, "Start 25-min session", "25-Min.-Einheit starten")}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((prev) => !prev)}
+                aria-expanded={settingsOpen}
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
+              >
+                <SlidersHorizontal size={16} weight="regular" />
+                <span className="font-mono text-xs tabular-nums">
+                  FSRS · {retentionPercent}%
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Progressive Disclosure: FSRS Settings & Export */}
+          <AnimatePresence initial={false}>
+            {settingsOpen && (
+              <motion.section
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={MOTION_OPEN}
+                className="space-y-5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+              >
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="retention-slider"
+                        className="text-sm font-semibold text-[var(--ink-primary)]"
+                      >
+                        {pick(locale, "Desired Retention", "Ziel-Behaltensquote")}
+                      </label>
+                      <span className="font-mono text-sm font-semibold tabular-nums text-[var(--accent-primary)]">
+                        {retentionPercent}%
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                      {pick(
+                        locale,
+                        "Target recall probability (70–97%). 88–92% works well for exams.",
+                        "Ziel-Abrufwahrscheinlichkeit (70–97 %). Für Klausuren bewähren sich 88–92 %."
+                      )}
+                    </p>
+                    <input
+                      id="retention-slider"
+                      type="range"
+                      min={70}
+                      max={97}
+                      step={1}
+                      value={retentionPercent}
+                      onChange={(e) =>
+                        updateFsrsSettings({
+                          desiredRetention: Number(e.target.value) / 100,
+                        })
+                      }
+                      className="mt-3 min-h-[40px] w-full accent-[var(--accent-primary)]"
+                    />
+                    <div className="flex justify-between font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                      <span>70%</span>
+                      <span>90%</span>
+                      <span>97%</span>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[var(--border-subtle)] pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                      Easy Days
+                    </span>
+                    <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                      {pick(
+                        locale,
+                        "Defer multi-day cards on lighter weekdays.",
+                        "Verschiebt mehrtägige Wiederholungen an ruhigeren Wochentagen."
+                      )}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {weekdays.map((w) => {
+                        const active = state.fsrsSettings.easyDays.includes(w.day);
+                        return (
+                          <button
+                            key={w.day}
+                            type="button"
+                            onClick={() => toggleEasyDay(w.day)}
+                            aria-pressed={active}
+                            className={`pressable min-h-[44px] min-w-[44px] rounded-[4px] border px-2.5 font-mono text-xs sm:min-h-[40px] sm:min-w-[40px] ${
+                              active
+                                ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                            }`}
+                          >
+                            {w.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
-                <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-6">
-                  <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-primary)]">
-                    Easy Days
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                  <span className="text-sm font-medium text-[var(--ink-secondary)]">
+                    {pick(locale, "Export & import", "Export & Skript-Import")}
                   </span>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setUploadOpen(true)}
+                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm sm:min-h-[40px]"
+                    >
+                      <UploadSimple size={16} weight="regular" />
+                      <span>{pick(locale, "Import script", "Skript importieren")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportAnki}
+                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                    >
+                      <DownloadSimple size={15} weight="regular" />
+                      <span>Anki .csv</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportHandout}
+                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                    >
+                      <DownloadSimple size={15} weight="regular" />
+                      <span>Handout .md</span>
+                    </button>
+                  </div>
+                </div>
+              </motion.section>
+            )}
+          </AnimatePresence>
+
+          {/* Primary Focal Point: Active Recall Card Deck */}
+          <FlashcardDeck
+            cards={queue.cards}
+            isInterleaved={queue.isInterleaved}
+            interleavedConceptCount={queue.interleavedConceptCount}
+          />
+
+          {/* Secondary Progressive Disclosure: Topic Planner & 14-Day Forecast */}
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
+            <section className="border-b border-[var(--border-subtle)] pb-4">
+              <button
+                type="button"
+                onClick={() => setPlannerOpen((prev) => !prev)}
+                aria-expanded={plannerOpen}
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left sm:min-h-[40px]"
+              >
+                <span className="flex items-center gap-2.5 text-sm font-medium text-[var(--ink-primary)]">
+                  <Compass size={18} weight={plannerOpen ? "fill" : "regular"} className="text-[var(--accent-primary)]" />
+                  <span>
                     {pick(
                       locale,
-                      "Defer multi-day reviews on lighter weekdays.",
-                      "Verschiebt mehrtägige Karten an ruhigeren Wochentagen."
+                      "Plan new topic or generate starter script",
+                      "Neues Thema planen oder Starter-Skript erstellen"
                     )}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {weekdays.map((w) => {
-                      const active = state.fsrsSettings.easyDays.includes(w.day);
-                      return (
-                        <button
-                          key={w.day}
-                          type="button"
-                          onClick={() => toggleEasyDay(w.day)}
-                          aria-pressed={active}
-                          className={`rounded-[4px] border px-2.5 py-1 font-mono text-xs transition-colors ${
-                            active
-                              ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                          }`}
-                        >
-                          {w.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {pick(locale, "Export & Portability", "Export & Mitnahme")}
+                  </span>
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExportAnki}
-                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                  >
-                    <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span>Anki .csv</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportHandout}
-                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Handout .md</span>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <CaretDown
+                  size={16}
+                  weight="regular"
+                  className={`text-[var(--ink-secondary)] transition-transform duration-150 ${
+                    plannerOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-        {/* Active Recall Deck */}
-        <AnimatePresence initial={false}>
-          {recallOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={SPRING_UI}
-              className="border-t border-[var(--border-hairline)] p-5 sm:p-6"
-            >
-              <FlashcardDeck
-                cards={queue.cards}
-                isInterleaved={queue.isInterleaved}
-                interleavedConceptCount={queue.interleavedConceptCount}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
+              <AnimatePresence initial={false}>
+                {plannerOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={MOTION_OPEN}
+                    className="pt-4"
+                  >
+                    <StudyIntakeHero
+                      compact
+                      onRequestScriptUpload={() => setUploadOpen(true)}
+                      onOpenArchitecture={onOpenArchitecture}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
 
-      {/* Collapsible 14-Day FSRS Forgetting Curve */}
-      <ForgettingCurveCard defaultOpen={false} />
+            <ForgettingCurveCard defaultOpen={false} />
+          </div>
         </div>
       )}
 

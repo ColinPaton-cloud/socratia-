@@ -1,30 +1,43 @@
-# Projekt-Verfassung: Evidenzbasierte Studierenden-Lern-App
+# Projekt-Verfassung: Socratia – Fokussierte Lern-App für Studierende
 
-## 1. Unveränderliche Didaktik- & Architektur-Regeln (Bounded-Tutor)
-- **Kein reiner Systemprompt-Tutor:** Pädagogische Steuerung, Fortschritt und Antwortsperren gehören zwingend in deterministischen TypeScript-Code (`src/lib/`), niemals nur in den LLM-Prompt.
-- **Attempt-before-Help & 4-Stufen-Hint-Ladder:** Der Tutor darf niemals direkt eine Komplettlösung ausgeben. Eine deterministische State-Machine verwaltet die Hinweis-Stufen 0 bis 4:
-  - Stufe 0: Eigener Lösungsversuch erforderlich (Eingabefeld/Attempt-Gate).
-  - Stufe 1: Konzeptueller Anstoß + Verweis auf die passende Skript-Stelle.
-  - Stufe 2: Fehlerlokalisierung im eigenen Denkweg + Methodenhinweis.
-  - Stufe 3: Konkreter nächster Teilschritt oder analoges Mini-Beispiel.
-  - Stufe 4 (Bottom-Out): Vollständige Lösungsbrücke nach Blockade/Frustration, gekoppelt an eine verpflichtende, leicht abgewandelte Transfer-Kontrollaufgabe.
-- **Schutz vor Answer Leakage:** Auf den Stufen 0 bis 2 darf die Musterlösung NICHT im LLM-Prompt-Kontext stehen. Ein nachgeschalteter deterministischer Filter verwirft jede Antwort, die das Endergebnis vorwegnimmt.
-- **Strikter Quellen-Vertrag (Anti-Halluzination):** Jede LLM-Ausgabe erfolgt als strikt typisiertes JSON-Schema mit referenzierten Passage-IDs aus dem hochgeladenen Skript. Ist das Quellen-Array leer, greift zwingend ein Abstention-Pfad (Hinweis, dass die Information nicht im Skript steht).
-- **Anti-Sycophancy (Sozial-epistemischer Mut):** Der Tutor nutzt niemals schmeichelnde Floskeln ("Tolle Frage!", "Da hast du absolut recht!", "Super Ansatz!"). Tonfall: ruhig, respektvoll, psychologisch sicher, aber sachlich unnachgiebig bei Denkfehlern – selbst wenn der Nutzer selbstbewusst Fachjargon verwendet.
-- **Inspektierbares Lernmodell außerhalb des LLM:** Spaced Repetition läuft deterministisch über `ts-fsrs` (DSR-Modell). Das Wissensmodell (BKT / Beherrschungsgrad `P(known)`) wird ausschließlich durch unassistierte Erstversuche aktualisiert.
+## 1. Produkt-Modus (Read- / Operate-Instrument)
+- **Strikter Read-/Operate-Modus:** Socratia ist ein ruhiges, präzises Arbeitswerkzeug für konzentrierte 45-Minuten-Klausurvorbereitung (dichte Fachtexte, Formeln/Code, aktive Abfrage per Tastatur).
+- **Kernprinzipien:** Maximale Lesbarkeit, Tastatur-First (`Space`, `1–4`, `/`, `Esc`), Local-First/Offline-Toleranz (IndexedDB), keinerlei „produktive Prokrastination“ durch überladene Dashboards oder Gamification-Ablenkung.
+- **Unveränderliche Didaktik (Bounded-Tutor):**
+  - Pädagogische Steuerung, Fortschritt, Antwort-Sperren (4-Stufen-Hint-Ladder + Attempt-Gate), Leak-Filter, Quellen-Vertrag (Zod + Abstention), `ts-fsrs` und `BKT` (`P(known)` nur bei unassistierten Erstversuchen) laufen deterministisch in TypeScript (`src/lib/`), niemals nur im LLM-Prompt.
+  - **Anti-Sycophancy:** Niemals schmeichelnde Floskeln; sachlich präzise, respektvoll und fachlich unnachgiebig bei Denkfehlern.
 
-## 2. Design-Verfassung ("Calm Editorial" – Anti-KI-Design)
-- **Explizit verboten:** Keine lila/blauen Farbverläufe, keine Neon-Glows, keine generischen Dashboard-Boxen mit harten Rahmen, keine permanenten überladenen Sidebars, keine dekorativen Maskottchen, kein Konfetti, keine Gamification-Dark-Patterns.
-- **Farbsystem Light Mode (Warm Archival Parchment):** Hintergrund `#F8F6EF`, erhöhte Flächen `#FFFFFF` mit sehr feiner Haarlinie (`#DDD8C8`), Haupttext tiefes Tintengrün-Anthrazit `#17211C`, Sekundärtext `#4E5A53`.
-- **Farbsystem Dark Mode (Oxford Botanical Study – Anti-Halation):** Hintergrund tiefes Bibliotheks-Grünschwarz `#0F1613` (niemals `#000000`), erhöhte Flächen Wald-Schiefer `#16201C`, Text warmes Pergament `#E4E0D5` (niemals `#FFFFFF`). Im Dark Mode Schriftgewicht für Fließtext leicht anheben (`400` -> `500`) und Zeilenhöhe um ~12 % erhöhen.
-- **Signaling-Disziplin:** Genau EINE organische Akzentfarbe für Hauptaktionen (Mattes Antikes Messing `#D4A359` im Dark Mode, `#94651E` im Light Mode) und genau EINE sanfte Textmarker-Farbe (Sanftes Salbei `#26362C` Dark / `#E5EFE7` Light) für Schlüsselstellen. Niemals Status nur über Farbe kodieren (immer + Icon/Form).
-- **Typografie & Cognitive Load:** Serifenschrift (z. B. Newsreader oder Source Serif 4) für Vorlesungstexte, klare Sans-Serif (Inter / Plus Jakarta Sans) für UI-Chrome, JetBrains Mono für Formeln/Tastenkürzel/Badges. Lesetexte strikt auf `55ch–68ch` Breite, `18px` Basisgröße und `1.6` Zeilenhöhe begrenzen. WCAG-Kontrast mindestens 4.5:1.
-- **Split-Attention vermeiden:** Skript, Markierungen, interaktive Diagramme, Inline-Abrufkarten und sokratisches Feedback bleiben räumlich verbunden in einer maximal 2-spaltigen Ansicht (keine Fenster- oder Tab-Sprünge).
+## 2. Absolute Anti-Slop-Verbote (Match-and-Refuse)
+Jede UI-Änderung, die gegen eines dieser Verbote verstößt, wird sofort verworfen und korrigiert:
 
-## 3. Motion-Verfassung (Fluid Spring Physics)
-- **Nur funktionale Bewegung:** Keine rein dekorativen Animationen. Jede Bewegung muss räumliche Kontinuität oder direktes Feedback vermitteln.
-- **Framer Motion mit Federphysik:** Keine starren `ease-in-out`-Dauern für interaktive UI-Elemente.
-  - Standard-UI (Tabs, Drawer, Tutor-Panel, Karten-Aufklappen): Kritisch gedämpft (`damping: 30, stiffness: 380` bzw. `bounce: 0`), sanftes Einrasten ohne Spielzeug-Wackeln.
-  - Gesten (z. B. Wischen/Bewerten von FSRS-Karten): Subtiler Bounce (`bounce: 0.15–0.2`) nur bei echter Nutzer-Bewegung.
-- **Shared-Element-Kontinuität:** Nutze `layoutId` für gleitende Tab-Indikatoren und das Morphen einer Textmarkierung in eine Inline-Abrufkarte.
-- **Performance & Barrierefreiheit:** Ausschließlich GPU-kompositierte `transform`- und `opacity`-Werte animieren (niemals `width`/`height`). Alle Übergänge müssen jederzeit unterbrechbar sein, auf `pointer-down` reagieren und `prefers-reduced-motion` strikt respektieren (Fallback auf kurze Opacity-Blenden).
+- **Kein Gen-1-AI-Slop:**
+  - Keine Violett-, Indigo- oder Pink-Verläufe.
+  - Keine Neon-Glows auf Schwarz.
+  - Keine radialen Hintergrund-Halos oder Cursor-Spotlights.
+  - Kein Glassmorphism (`backdrop-filter: blur`) auf Arbeitsflächen oder Navigationselementen.
+  - Kein Gradient-Text.
+- **Kein Gen-2-AI-Slop:**
+  - Kein reflexartiges Creme/Beige-Schema mit kursiver Display-Serife + Terrakotta-Button.
+  - Kein Schwarz + Giftgrün und keine künstliche „Vintage-Bücher“-Deko (kein Punktraster, kein Rausch-Grain-Overlay).
+- **Kein Layout-Slop:**
+  - Keine identischen 3- oder 4-Spalten-Kartenraster.
+  - **NIEMALS** verschachtelte Karten (*Cards inside Cards*).
+  - Keine dicken farbigen Seitenstreifen (`border-l-2`/`border-l-4`) an abgerundeten Karten.
+  - Keine erfundenen Demo-Metriken, Fake-Streaks oder Fake-Testimonials.
+- **Kein Typo- & Icon-Slop:**
+  - Kein `Inter` oder `Roboto` als Allzweck-Standard (nutze `Atkinson Hyperlegible Next`, optional `Alegreya` im Lese-Modus, `JetBrains Mono` auf `0.94em`).
+  - Keine Großbuchstaben-Eyebrow-Labels (`UPPERCASE TRACKING`) oder Pill-Badges über Überschriften.
+  - Keine einzeln farblich oder kursiv hervorgehobenen Wörter in Headlines (z. B. *„lernen?“* in Akzentfarbe).
+  - Kein Blocksatz (`text-justify`) – Fließtext stets linksbündig bei maximal `66ch`.
+  - **KEINE** Emojis als UI-Icons.
+  - **Kein `Sparkles`-Icon** irgendwo in der Oberfläche.
+- **Kein Motion-Slop:**
+  - Keine Scroll-Fade-ins oder Initial-Mount-Einblendungen beim Laden.
+  - Keine pulsierenden oder animierten Statuspunkte.
+  - Kein Bounce- oder Elastic-Easing.
+  - Kein `transition: all` (ausschließlich `transform` und `opacity` gezielt animieren).
+
+## 3. Verknüpfte Detail-Regeln & Prüf-Skill
+- Design-System & Tokens: `.agents/rules/design-system-study-ui.md`
+- UX-Copy & 5-Zustands-Matrix: `.agents/rules/ux-copy-and-edge-cases.md`
+- Visueller & statischer Audit-Skill: `.agents/skills/study-ui-audit/SKILL.md`

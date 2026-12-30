@@ -3,18 +3,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertTriangle,
   ArrowUpRight,
-  BookmarkPlus,
+  BookmarkSimple,
   BookOpen,
-  CheckCircle2,
-  ChevronDown,
+  CaretDown,
+  CheckCircle,
   Compass,
-  Lock,
+  LockSimple,
   ShieldCheck,
-  ShieldOff,
-  Upload,
-} from "lucide-react";
+  ShieldSlash,
+  UploadSimple,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { createInitialBktState } from "@/lib/bktModel";
 import {
@@ -23,7 +23,7 @@ import {
 } from "@/lib/domainValidators";
 import { computeBrierScore } from "@/lib/forgettingCurve";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import { ScriptUploadModal } from "@/components/courses/ScriptUploadModal";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -38,12 +38,6 @@ const CONFIDENCE_LABELS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> = [
   { value: 5, label: "5 · Sehr sicher" },
 ];
 
-/**
- * Area 4: Prüfungs-Check (No-AI).
- * Strictly isolated from ALL AI/LLM endpoints — deterministic grading only.
- * Requires Confidence Rating (1-5) before submission for metacognitive calibration.
- * ONLY an unassisted, correct first attempt marks a concept as "Gemeistert".
- */
 export function ExamCheckView() {
   const {
     locale,
@@ -61,7 +55,9 @@ export function ExamCheckView() {
   const [calibrationOpen, setCalibrationOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const confidenceLabels = useMemo<Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }>>(
+  const confidenceLabels = useMemo<
+    Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }>
+  >(
     () =>
       locale === "en"
         ? [
@@ -140,42 +136,39 @@ export function ExamCheckView() {
 
   if (!activeCourse) {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-xl flex-col justify-center px-4 py-10 sm:px-6">
-        <section className="atelier-sheet rounded-2xl p-8 text-center sm:p-10">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
-            {pick(locale, "Exam Check · 100% No-AI", "Prüfungs-Check · 100 % No-AI")}
-          </p>
-          <h1 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <section className="max-w-[66ch]">
+          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
             {pick(
               locale,
-              "No exam checks ready yet",
+              "No exam checks loaded yet",
               "Noch keine Prüfungsfragen geladen"
             )}
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
             {pick(
               locale,
-              "Import your lecture script to generate unassisted transfer questions with confidence calibration and Brier-score tracking.",
-              "Importiere dein Vorlesungsskript, um KI-freie Transferfragen mit Sicherheits-Kalibrierung und Brier-Score zu erstellen."
+              "Import a lecture script or load the example courses to complete unassisted No-AI transfer checks with confidence calibration and Brier-score tracking.",
+              "Importiere ein Vorlesungsskript oder lade die Beispielkurse, um KI-freie Transferfragen mit Sicherheits-Kalibrierung und Brier-Score zu bearbeiten."
             )}
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
+              className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{pick(locale, "Import Script", "Skript importieren")}</span>
+              <UploadSimple size={16} weight="regular" />
+              <span>{pick(locale, "Import script", "Skript importieren")}</span>
             </button>
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <BookOpen size={16} weight="regular" />
               <span>
-                {pick(locale, "Load Example Courses", "Beispielkurse laden")}
+                {pick(locale, "Load example courses", "Beispielkurse laden")}
               </span>
             </button>
           </div>
@@ -250,43 +243,34 @@ export function ExamCheckView() {
   const brierScore = computeBrierScore(courseAttempts);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-      {/* Calm, Focused Header with No-AI Signet */}
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <div className="flex items-center gap-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              {pick(locale, "04 · Exam Check", "04 · Prüfungs-Check")}
-            </p>
-            <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
-              <ShieldOff className="h-3 w-3 text-[var(--accent)]" />
-              <span>No-AI</span>
-            </span>
-          </div>
-          <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
-            {locale === "en" ? (
-              <>
-                Exam Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
-              </>
-            ) : (
-              <>
-                Prüfungs-Check <em className="font-normal italic text-[var(--accent)]">(No-AI)</em>
-              </>
-            )}
+          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+            {pick(locale, "Exam Check (No-AI)", "Prüfungs-Check (No-AI)")}
           </h1>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--ink-secondary)]">
+            <ShieldSlash size={15} weight="regular" className="text-[var(--accent-primary)]" />
+            <span>
+              {pick(
+                locale,
+                "Deterministic grading without AI; works fully offline.",
+                "Deterministische Auswertung ohne KI; vollständig offline nutzbar."
+              )}
+            </span>
+          </p>
         </div>
 
-        {/* Course Switcher */}
         <div className="flex flex-wrap items-center gap-2">
           {localizedCourses.map((course) => (
             <button
               key={course.id}
               type="button"
               onClick={() => setActiveCourseId(course.id)}
-              className={`rounded-[6px] border px-3 py-1.5 font-serif text-sm font-medium transition-colors ${
+              className={`pressable min-h-[44px] rounded-[6px] border px-3.5 text-sm font-medium sm:min-h-[40px] ${
                 course.id === activeCourse.id
-                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  : "border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
               {course.title}
@@ -295,47 +279,46 @@ export function ExamCheckView() {
         </div>
       </section>
 
-      {/* Compact Single-Row Calibration Strip (expands on click or after submit) */}
-      <div className="space-y-3">
+      {/* Calibration Disclosure Strip */}
+      <div className="border-b border-[var(--border-subtle)] pb-4">
         <button
           type="button"
           onClick={() => setCalibrationOpen((prev) => !prev)}
           aria-expanded={calibrationOpen}
-          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-left transition-colors hover:border-[var(--border-strong)]"
+          className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-3 text-left sm:min-h-[40px]"
         >
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
-              <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+            <span className="inline-flex items-center gap-2 font-sans text-sm font-medium text-[var(--ink-primary)]">
+              <Compass
+                size={17}
+                weight={calibrationOpen ? "fill" : "regular"}
+                className="text-[var(--accent-primary)]"
+              />
               <span>
-                {pick(locale, "Calibration & Mastery", "Kalibrierung & Mastery")}
+                {pick(locale, "Calibration & mastery", "Kalibrierung & Mastery")}
               </span>
             </span>
-            <span className="text-[var(--text-muted)]">·</span>
-            <span className="tabular-nums">
+            <span>·</span>
+            <span>
               {masteredCount}/{courseBktStates.length}{" "}
               {pick(locale, "mastered", "gemeistert")}
             </span>
             {brierScore !== null && (
               <>
-                <span className="text-[var(--text-muted)]">·</span>
-                <span className="tabular-nums text-[var(--accent)]">
+                <span>·</span>
+                <span className="text-[var(--accent-primary)]">
                   Brier {brierScore.toFixed(3)}
                 </span>
               </>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)]">
-            <span>
-              {calibrationOpen
-                ? pick(locale, "Hide", "Ausblenden")
-                : pick(locale, "Details", "Details")}
-            </span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${
-                calibrationOpen ? "rotate-180" : ""
-              }`}
-            />
-          </span>
+          <CaretDown
+            size={16}
+            weight="regular"
+            className={`text-[var(--ink-secondary)] transition-transform duration-150 ${
+              calibrationOpen ? "rotate-180" : ""
+            }`}
+          />
         </button>
 
         <AnimatePresence initial={false}>
@@ -344,7 +327,8 @@ export function ExamCheckView() {
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={SPRING_UI}
+              transition={MOTION_OPEN}
+              className="mt-4"
             >
               <CalibrationSummary
                 concepts={courseBktStates}
@@ -370,38 +354,37 @@ export function ExamCheckView() {
                 setConfidence(null);
                 setLastOutcome(null);
               }}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
+              className={`pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border px-3.5 text-xs font-medium sm:min-h-[40px] ${
                 selected
-                  ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
-              <span className="font-mono text-[10px]">0{idx + 1}</span>
+              <span className="font-mono text-[11px] tabular-nums">
+                0{idx + 1}
+              </span>
               <span>{q.conceptTitle}</span>
               {conceptBkt?.mastered && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <CheckCircle
+                  size={15}
+                  weight="fill"
+                  className="text-[var(--feedback-ok)]"
+                />
               )}
             </button>
           );
         })}
       </div>
 
-      {/* Active No-AI Exam Card */}
+      {/* Active No-AI Exam Surface */}
       {activeQuestion && (
-        <motion.section
-          key={activeQuestion.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_UI}
-          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
+        <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
             <div>
-              <h2 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+              <h2 className="text-[1.25rem] font-semibold text-[var(--ink-primary)] sm:text-[1.563rem]">
                 {activeQuestion.title}
               </h2>
-              <p className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                {pick(locale, "Concept", "Konzept")}:{" "}
+              <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
                 {activeQuestion.conceptTitle} ·{" "}
                 {priorAttemptsForQuestion.length === 0
                   ? pick(
@@ -411,8 +394,8 @@ export function ExamCheckView() {
                     )
                   : pick(
                       locale,
-                      `${priorAttemptsForQuestion.length} prior attempt(s) — retries do not change BKT`,
-                      `Bereits ${priorAttemptsForQuestion.length} Versuch(e) — Wiederholung verändert BKT nicht`
+                      `${priorAttemptsForQuestion.length} prior attempt(s) · retries leave BKT unchanged`,
+                      `${priorAttemptsForQuestion.length} vorherige(r) Versuch(e) · Wiederholung verändert BKT nicht`
                     )}
               </p>
             </div>
@@ -422,7 +405,7 @@ export function ExamCheckView() {
             />
           </div>
 
-          <div className="editorial-prose mt-5">
+          <div className="study-prose mt-5">
             <MathText text={activeQuestion.prompt} />
           </div>
 
@@ -430,7 +413,7 @@ export function ExamCheckView() {
             <div>
               <label
                 htmlFor="exam-answer-input"
-                className="block text-xs font-medium text-[var(--text-primary)]"
+                className="block text-sm font-medium text-[var(--ink-primary)]"
               >
                 {pick(
                   locale,
@@ -447,35 +430,31 @@ export function ExamCheckView() {
                   activeQuestion.profile === "quantitative"
                     ? pick(
                         locale,
-                        "Enter your numerical answer (with sign and € unit if required) and brief steps…",
-                        "Gib dein Ergebnis (inkl. Vorzeichen und ggf. Einheit €) und deinen kurzen Rechenweg ein…"
+                        "Enter your numerical answer (including sign and unit if required) and brief steps…",
+                        "Ergebnis (inkl. Vorzeichen und ggf. Einheit €) und kurzen Rechenweg eingeben …"
                       )
                     : pick(
                         locale,
-                        "Write your exam-ready answer covering the core statutory elements and legal consequences…",
-                        "Formuliere deine prüfungsreife Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen…"
+                        "Write your answer covering the core statutory elements and legal consequences…",
+                        "Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen formulieren …"
                       )
                 }
-                className="mt-1.5 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+                className="mt-1.5 w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
               />
             </div>
 
-            {/* Mandatory Metacognitive Confidence Rating (1-5) before submitting */}
-            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+            {/* Confidence Rating 1–5 (flat subtle area, >=44px/40px targets) */}
+            <div className="rounded-[8px] bg-[var(--bg-subtle)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <span className="text-xs font-semibold text-[var(--ink-primary)]">
                   {pick(
                     locale,
-                    "Confidence rating before submitting (Required · 1–5)",
-                    "Sicherheits-Einschätzung vor dem Absenden (Pflicht · 1–5)"
+                    "Confidence rating before submitting (1–5)",
+                    "Sicherheits-Einschätzung vor dem Absenden (1–5)"
                   )}
                 </span>
-                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                  {pick(
-                    locale,
-                    "For metacognitive calibration",
-                    "Für metakognitive Kalibrierung"
-                  )}
+                <span className="font-mono text-xs text-[var(--ink-secondary)]">
+                  {pick(locale, "Metacognitive calibration", "Metakognitive Kalibrierung")}
                 </span>
               </div>
 
@@ -488,10 +467,10 @@ export function ExamCheckView() {
                       type="button"
                       onClick={() => setConfidence(item.value)}
                       aria-pressed={selected}
-                      className={`rounded-xl border px-3 py-2 text-center font-mono text-xs transition-colors ${
+                      className={`pressable min-h-[44px] rounded-[6px] border px-2.5 text-center font-mono text-xs sm:min-h-[40px] ${
                         selected
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
                       {item.label}
@@ -502,13 +481,13 @@ export function ExamCheckView() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--ink-secondary)]">
+                <LockSimple size={15} weight="regular" className="text-[var(--accent-primary)]" />
                 <span>
                   {pick(
                     locale,
                     "Deterministic grading · 0 AI requests",
-                    "Deterministische Auswertung · 0 KI-Anfragen"
+                    "Deterministische Prüfung · 0 KI-Anfragen"
                   )}
                 </span>
               </span>
@@ -516,11 +495,11 @@ export function ExamCheckView() {
               <button
                 type="submit"
                 disabled={!answer.trim() || confidence === null}
-                className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold disabled:opacity-45"
+                className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-5 text-sm font-medium disabled:opacity-45 sm:min-h-[40px]"
               >
-                <ShieldCheck className="h-4 w-4" />
+                <ShieldCheck size={17} weight="fill" />
                 <span>
-                  {pick(locale, "Submit Answer", "Antwort verbindlich prüfen")}
+                  {pick(locale, "Submit answer", "Antwort prüfen")}
                 </span>
               </button>
             </div>
@@ -528,20 +507,23 @@ export function ExamCheckView() {
 
           {/* Deterministic Grading Result */}
           {lastOutcome && lastOutcome.questionId === activeQuestion.id && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={SPRING_UI}
-              className="mt-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
-            >
+            <div className="mt-6 space-y-4 border-t border-[var(--border-subtle)] pt-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {lastOutcome.isCorrect ? (
-                    <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />
+                    <CheckCircle
+                      size={20}
+                      weight="fill"
+                      className="text-[var(--feedback-ok)]"
+                    />
                   ) : (
-                    <AlertTriangle className="h-5 w-5 text-[var(--accent)]" />
+                    <WarningCircle
+                      size={20}
+                      weight="fill"
+                      className="text-[var(--feedback-warn)]"
+                    />
                   )}
-                  <span className="font-serif text-lg font-medium text-[var(--text-primary)]">
+                  <span className="text-base font-semibold text-[var(--ink-primary)]">
                     {lastOutcome.isCorrect
                       ? lastOutcome.isFirstAttempt
                         ? pick(
@@ -576,27 +558,26 @@ export function ExamCheckView() {
                 />
               </div>
 
-              <p className="mt-2.5 text-sm text-[var(--text-primary)]">
+              <p className="text-sm text-[var(--ink-primary)]">
                 {lastOutcome.diagnosticNote}
               </p>
 
-              <div className="mt-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  {pick(locale, "Reference Explanation", "Referenz-Erläuterung")}
+              <div className="rounded-[6px] bg-[var(--bg-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--ink-secondary)]">
+                  {pick(locale, "Reference explanation", "Referenz-Erläuterung")}
                 </p>
-                <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <div className="mt-1.5 text-sm leading-relaxed text-[var(--ink-primary)]">
                   <MathText text={lastOutcome.referenceExplanation} />
                 </div>
               </div>
 
-              {/* Closed-Loop Learning Action when Exam Answer Missed */}
               {!lastOutcome.isCorrect && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-3">
-                  <span className="text-xs text-[var(--text-primary)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                  <span className="text-xs text-[var(--ink-secondary)]">
                     {pick(
                       locale,
-                      "Close the gap: anchor this miss as an FSRS recall card and revisit the script passage.",
-                      "Lernschleife schließen: Sichere diese Lücke als FSRS-Karte und kläre sie direkt am Skript."
+                      "Save this gap as an FSRS recall card and revisit the script passage.",
+                      "Sichere diese Lücke als FSRS-Abrufkarte und kläre sie direkt im Skript."
                     )}
                   </span>
                   <button
@@ -617,27 +598,30 @@ export function ExamCheckView() {
                         });
                         setSavedErrorCardId(activeQuestion.id);
                       }
-                      scrollToPassage(activeQuestion.passageId, activeCourse.id);
+                      scrollToPassage(
+                        activeQuestion.passageId,
+                        activeCourse.id
+                      );
                     }}
-                    className="btn-accent inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-mono text-[11px] font-semibold"
+                    className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] px-3.5 text-xs font-medium sm:min-h-[40px]"
                   >
-                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <BookmarkSimple size={15} weight="fill" />
                     <span>
                       {savedErrorCardId === activeQuestion.id
-                        ? pick(locale, "Open Script & Tutor", "Skript & Tutor öffnen")
+                        ? pick(locale, "Open script & tutor", "Skript & Tutor öffnen")
                         : pick(
                             locale,
-                            "Save FSRS Card & Review Passage",
-                            "FSRS-Karte sichern & im Skript klären"
+                            "Save FSRS card & open passage",
+                            "FSRS-Karte sichern & Skript öffnen"
                           )}
                     </span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight size={14} weight="regular" />
                   </button>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
-        </motion.section>
+        </section>
       )}
     </div>
   );

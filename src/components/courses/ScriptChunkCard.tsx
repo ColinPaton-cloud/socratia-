@@ -3,20 +3,19 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  BookmarkPlus,
+  BookmarkSimple,
+  ChatCenteredText,
   Check,
   Eye,
-  EyeOff,
+  EyeSlash,
   GitBranch,
-  HelpCircle,
-  Highlighter,
-  MessageSquarePlus,
-  Sliders,
-  Sparkles,
-} from "lucide-react";
+  HighlighterCircle,
+  Question,
+  SlidersHorizontal,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { StructureViewCard } from "@/components/shared/StructureViewCard";
@@ -38,15 +37,14 @@ export function ScriptChunkCard({
 }: ScriptChunkCardProps) {
   const { locale, state, addRecallCard } = useLearning();
   const [showStructure, setShowStructure] = useState(false);
-  const [showModel, setShowModel] = useState(false);
+  const hasInteractiveModel =
+    chunk.id === "mikro-p2" || chunk.id === "mikro-p3";
+  // Learning-relevant interactive diagrams stay visible directly with their passage
+  const [showModel, setShowModel] = useState(hasInteractiveModel);
   const [showSelfTest, setShowSelfTest] = useState(false);
   const [showInlineAnswer, setShowInlineAnswer] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
-  const hasInteractiveModel =
-    chunk.id === "mikro-p2" || chunk.id === "mikro-p3";
-
-  // Highlight-to-FSRS-card state with layoutId shared-element morphing
   const [selectedExcerpt, setSelectedExcerpt] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [cardFront, setCardFront] = useState("");
@@ -72,8 +70,8 @@ export function ScriptChunkCard({
     setCardFront(
       pick(
         locale,
-        `Explain in the context of "${chunk.conceptTitle}": What does this highlighted passage mean and what consequence follows?`,
-        `Erkläre im Kontext von „${chunk.conceptTitle}“: Was bedeutet die markierte Passage und welche Folge hat sie?`
+        `Explain in the context of "${chunk.conceptTitle}": What does this passage state and what follows from it?`,
+        `Erkläre im Kontext von „${chunk.conceptTitle}“: Was sagt diese Passage aus und welche Folge ergibt sich daraus?`
       )
     );
     setCardBack(excerpt);
@@ -98,41 +96,17 @@ export function ScriptChunkCard({
     setSelectedExcerpt(null);
   };
 
-  const morphLayoutId = `highlight-to-card-${chunk.id}`;
-
   return (
-    <motion.article
+    <article
       id={`passage-${chunk.id}`}
-      animate={
-        isHighlighted
-          ? { scale: [1, 1.006, 1] }
-          : { scale: 1 }
-      }
-      transition={SPRING_UI}
-      className={`atelier-sheet relative overflow-hidden rounded-xl border border-l-2 p-6 transition-colors sm:p-8 ${
-        isHighlighted
-          ? "border-[var(--highlight-border)] border-l-[var(--accent)] bg-[var(--highlight)]/35"
-          : "border-[var(--border-hairline)] border-l-[var(--border-strong)] bg-[var(--bg-surface)]"
+      className={`py-7 scroll-mt-[72px] ${
+        isHighlighted ? "rounded-[8px] bg-[var(--highlight-bg)] px-4" : ""
       }`}
     >
-      {/* Animated citation bookmark bar on Tutor/Exam jump */}
-      <AnimatePresence>
-        {isHighlighted && (
-          <motion.span
-            aria-hidden="true"
-            initial={{ scaleY: 0, opacity: 0 }}
-            animate={{ scaleY: 1, opacity: 1 }}
-            exit={{ scaleY: 0, opacity: 0 }}
-            transition={SPRING_UI}
-            style={{ transformOrigin: "top" }}
-            className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] bg-[var(--accent)]"
-          />
-        )}
-      </AnimatePresence>
-      {/* Minimal Section Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <div className="flex items-center gap-2.5 font-mono text-[11px] text-[var(--text-muted)]">
-          <span className="font-semibold tabular-nums text-[var(--accent)]">
+      {/* Passage Meta Header */}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+          <span className="font-semibold text-[var(--accent-primary)]">
             § 0{chunk.order}
           </span>
           <span>·</span>
@@ -142,40 +116,44 @@ export function ScriptChunkCard({
         <button
           type="button"
           onClick={() => onAskTutorAboutChunk(chunk)}
-          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
+          className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-medium text-[var(--accent-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px]"
         >
-          <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>{pick(locale, "Ask Tutor", "Im Tutor üben")}</span>
+          <ChatCenteredText size={15} weight="regular" />
+          <span>{pick(locale, "Practice with tutor", "Mit Tutor üben")}</span>
         </button>
       </header>
 
-      {/* Chunk Heading & Warm-Paper Prose (strictly 55ch-68ch, 18px, 1.6/1.79 leading) */}
-      <div className="mt-1" onMouseUp={handleTextSelection}>
-        <h3 className="font-serif text-2xl font-medium tracking-tight text-[var(--text-primary)]">
+      {/* Passage Heading & Left-Aligned 66ch Prose */}
+      <div className="mt-2" onMouseUp={handleTextSelection}>
+        <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
           {chunk.heading}
-        </h3>
+        </h2>
 
-        <div className="editorial-prose mt-4">
+        <div className="study-prose mt-3.5">
           <MathText text={chunk.content} />
         </div>
       </div>
 
-      {/* Quiet Progressive-Disclosure Action Bar */}
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-4">
+      {/* Inline Learning Controls */}
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         {hasInteractiveModel && (
           <button
             type="button"
             onClick={() => setShowModel((prev) => !prev)}
             aria-expanded={showModel}
-            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
               showModel
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+                ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <Sliders className="h-3 w-3 text-[var(--accent)]" />
+            <SlidersHorizontal
+              size={15}
+              weight={showModel ? "fill" : "regular"}
+              className="text-[var(--accent-primary)]"
+            />
             <span>
-              {pick(locale, "Interactive Model", "Interaktives Modell")}
+              {pick(locale, "Interactive diagram", "Interaktives Diagramm")}
             </span>
           </button>
         )}
@@ -185,14 +163,14 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowSelfTest((prev) => !prev)}
             aria-expanded={showSelfTest}
-            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
               showSelfTest
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <HelpCircle className="h-3 w-3" />
-            <span>{pick(locale, "Self-Test", "Selbsttest")}</span>
+            <Question size={15} weight={showSelfTest ? "fill" : "regular"} />
+            <span>{pick(locale, "Self-check", "Selbsttest")}</span>
           </button>
         )}
 
@@ -201,14 +179,14 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowStructure((prev) => !prev)}
             aria-expanded={showStructure}
-            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
               showStructure
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <GitBranch className="h-3 w-3" />
-            <span>{pick(locale, "Structure", "Struktur")}</span>
+            <GitBranch size={15} weight={showStructure ? "fill" : "regular"} />
+            <span>{pick(locale, "Structure view", "Struktur-Blick")}</span>
           </button>
         )}
 
@@ -217,33 +195,36 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowTerms((prev) => !prev)}
             aria-expanded={showTerms}
-            className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
               showTerms
-                ? "border-[var(--highlight-border)] bg-[var(--highlight)] text-[var(--text-primary)]"
-                : "border-transparent px-2 text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                ? "border-[var(--accent-primary)] bg-[var(--highlight-bg)] text-[var(--highlight-ink)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <Highlighter className="h-3 w-3" />
-            <span>
+            <HighlighterCircle
+              size={15}
+              weight={showTerms ? "fill" : "regular"}
+            />
+            <span className="tabular-nums">
               {pick(
                 locale,
-                `Key Terms (${chunk.keyTerms.length})`,
-                `Begriffe (${chunk.keyTerms.length})`
+                `Key terms (${chunk.keyTerms.length})`,
+                `Schlüsselbegriffe (${chunk.keyTerms.length})`
               )}
             </span>
           </button>
         )}
       </div>
 
-      {/* Expandable Key Terms Strip */}
-      <AnimatePresence>
+      {/* Expandable Key Terms */}
+      <AnimatePresence initial={false}>
         {showTerms && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={SPRING_UI}
-            className="mt-3 flex flex-wrap items-center gap-1.5"
+            transition={MOTION_OPEN}
+            className="mt-3 flex flex-wrap items-center gap-2"
           >
             {chunk.keyTerms.map((term) => (
               <button
@@ -260,12 +241,12 @@ export function ScriptChunkCard({
                 }
                 title={pick(
                   locale,
-                  "Anchor as context-bound FSRS recall card",
-                  "Als kontextverankerte FSRS-Abrufkarte anlegen"
+                  "Create context-anchored FSRS card",
+                  "Als kontextverankerte FSRS-Karte anlegen"
                 )}
-                className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--highlight-border)] hover:bg-[var(--highlight)] hover:text-[var(--text-primary)]"
+                className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--ink-primary)] hover:bg-[var(--highlight-bg)] hover:text-[var(--highlight-ink)] sm:min-h-[40px]"
               >
-                <Highlighter className="h-3 w-3 text-[var(--accent)]" />
+                <HighlighterCircle size={14} weight="regular" />
                 <span>{term}</span>
               </button>
             ))}
@@ -273,50 +254,43 @@ export function ScriptChunkCard({
         )}
       </AnimatePresence>
 
-      {/* Floating Highlight Pill morphing into Context-Anchored FSRS Card via layoutId */}
-      <AnimatePresence mode="wait">
+      {/* Text-Selection Highlight -> Active Recall Card Composer */}
+      <AnimatePresence mode="wait" initial={false}>
         {selectedExcerpt && !composerOpen && (
           <motion.div
-            key="highlight-pill"
-            layoutId={morphLayoutId}
-            initial={{ opacity: 0, y: 6 }}
+            key="highlight-bar"
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={SPRING_UI}
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--highlight-border)] bg-[var(--highlight)] px-4 py-2.5"
+            exit={{ opacity: 0, y: 4 }}
+            transition={MOTION_OPEN}
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-[var(--highlight-bg)] px-4 py-3 text-[var(--highlight-ink)]"
           >
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-xs font-medium">
                 {pick(
                   locale,
-                  "Highlighted passage (no passive highlighting)",
-                  "Markierte Textstelle (kein passives Highlight)"
+                  "Highlighted passage (turn into active recall)",
+                  "Markierte Textstelle (in Abrufkarte umwandeln)"
                 )}
               </p>
-              <p className="truncate font-serif text-sm italic text-[var(--text-primary)]">
-                „{selectedExcerpt}“
-              </p>
+              <p className="mt-0.5 truncate text-sm">„{selectedExcerpt}“</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedExcerpt(null)}
-                className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="pressable min-h-[44px] rounded-[4px] px-3 text-xs font-medium hover:underline sm:min-h-[40px]"
               >
                 {pick(locale, "Dismiss", "Verwerfen")}
               </button>
               <button
                 type="button"
                 onClick={() => openHighlightComposer(selectedExcerpt)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px]"
               >
-                <BookmarkPlus className="h-3.5 w-3.5" />
+                <BookmarkSimple size={15} weight="fill" />
                 <span>
-                  {pick(
-                    locale,
-                    "Turn into Recall Card",
-                    "In Abrufkarte umwandeln"
-                  )}
+                  {pick(locale, "Create recall card", "Abrufkarte erstellen")}
                 </span>
               </button>
             </div>
@@ -326,21 +300,20 @@ export function ScriptChunkCard({
         {composerOpen && (
           <motion.form
             key="highlight-composer"
-            layoutId={morphLayoutId}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={SPRING_UI}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={MOTION_OPEN}
             onSubmit={handleCreateAnchoredCard}
-            className="mt-4 space-y-3 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-canvas)] p-4"
+            className="mt-4 space-y-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <StatusBadge
                 variant="highlight"
                 label={pick(
                   locale,
-                  `Context-Anchored FSRS Card · ${chunk.sectionLabel}`,
-                  `Kontextverankerte FSRS-Karte · ${chunk.sectionLabel}`
+                  `Anchored FSRS card · ${chunk.sectionLabel}`,
+                  `Verankerte FSRS-Karte · ${chunk.sectionLabel}`
                 )}
               />
               <button
@@ -349,54 +322,58 @@ export function ScriptChunkCard({
                   setComposerOpen(false);
                   setSelectedExcerpt(null);
                 }}
-                className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="pressable min-h-[44px] rounded-[4px] px-2.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
               >
                 {pick(locale, "Cancel", "Abbrechen")}
               </button>
             </div>
 
             {selectedExcerpt && (
-              <p className="rounded-lg bg-[var(--highlight)]/65 px-3 py-1.5 font-serif text-xs italic text-[var(--text-primary)]">
+              <p className="rounded-[4px] bg-[var(--highlight-bg)] px-3 py-2 text-xs text-[var(--highlight-ink)]">
                 „{selectedExcerpt}“
               </p>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-primary)]">
-                {pick(locale, "Recall prompt (Front)", "Abruffrage (Vorderseite)")}
+              <label
+                htmlFor={`card-front-${chunk.id}`}
+                className="block text-xs font-medium text-[var(--ink-primary)]"
+              >
+                {pick(locale, "Recall prompt (front)", "Abruffrage (Vorderseite)")}
               </label>
               <input
+                id={`card-front-${chunk.id}`}
                 type="text"
                 value={cardFront}
                 onChange={(e) => setCardFront(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="mt-1 min-h-[44px] w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--ink-primary)] sm:min-h-[40px]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-primary)]">
-                {pick(locale, "Expected answer (Back)", "Erwartete Antwort (Rückseite)")}
+              <label
+                htmlFor={`card-back-${chunk.id}`}
+                className="block text-xs font-medium text-[var(--ink-primary)]"
+              >
+                {pick(locale, "Expected answer (back)", "Erwartete Antwort (Rückseite)")}
               </label>
               <textarea
+                id={`card-back-${chunk.id}`}
                 rows={2}
                 value={cardBack}
                 onChange={(e) => setCardBack(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="mt-1 w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)]"
               />
             </div>
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] px-4 text-xs font-medium sm:min-h-[40px]"
               >
-                <Check className="h-3.5 w-3.5" />
+                <Check size={15} weight="bold" />
                 <span>
-                  {pick(
-                    locale,
-                    "Anchor in FSRS Deck",
-                    "Im FSRS-Deck verankern"
-                  )}
+                  {pick(locale, "Save to FSRS deck", "Im FSRS-Deck speichern")}
                 </span>
               </button>
             </div>
@@ -404,106 +381,97 @@ export function ScriptChunkCard({
         )}
       </AnimatePresence>
 
-      {/* Context-anchored FSRS cards created directly under this paragraph */}
+      {/* Context-Anchored FSRS Cards */}
       {anchoredCards.length > 0 && (
         <div className="mt-4 space-y-2">
           {anchoredCards.map((card) => (
-            <motion.div
+            <div
               key={card.id}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={SPRING_UI}
-              className="rounded-xl border border-[var(--highlight-border)] bg-[var(--highlight)]/30 px-4 py-3"
+              className="rounded-[6px] bg-[var(--highlight-bg)] px-4 py-3 text-[var(--highlight-ink)]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-                  <Sparkles className="h-3 w-3 text-[var(--accent)]" />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <BookmarkSimple size={14} weight="fill" />
                   <span>
                     {pick(
                       locale,
-                      "Anchored FSRS Recall Card",
+                      "Anchored FSRS recall card",
                       "Verankerte FSRS-Abrufkarte"
                     )}
                   </span>
                 </span>
-                <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                  {pick(
-                    locale,
-                    'Scheduled in "Today"',
-                    "Im Deck „Heute“ eingeplant"
-                  )}
+                <span className="font-mono text-[11px]">
+                  {pick(locale, 'Queued in "Today"', "Im Deck „Heute“")}
                 </span>
               </div>
-              <p className="mt-1.5 text-sm font-medium text-[var(--text-primary)]">
-                {card.front}
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              <p className="mt-1.5 text-sm font-medium">{card.front}</p>
+              <p className="mt-1 text-xs opacity-90">
                 {pick(locale, "Answer", "Antwort")}: {card.back}
               </p>
-            </motion.div>
+            </div>
           ))}
         </div>
       )}
 
-      {/* Toggleable Structure View (Mayer's Knowledge Structures) */}
-      <AnimatePresence>
-        {showStructure && chunk.structureView && (
-          <StructureViewCard view={chunk.structureView} />
-        )}
-      </AnimatePresence>
-
-      {/* Dual-Coding Interactive SVG Models (expand on demand for calm reading) */}
-      <AnimatePresence>
+      {/* Dual-Coding Interactive Diagram (Integrated directly below passage) */}
+      <AnimatePresence initial={false}>
         {showModel && hasInteractiveModel && (
           <InteractiveModelCard passageId={chunk.id} />
         )}
       </AnimatePresence>
 
-      {/* Embedded Inline Recall Card (expands cleanly on demand) */}
-      <AnimatePresence>
+      {/* Mayer Structure View */}
+      <AnimatePresence initial={false}>
+        {showStructure && chunk.structureView && (
+          <StructureViewCard view={chunk.structureView} />
+        )}
+      </AnimatePresence>
+
+      {/* Embedded Inline Self-Check (flat --bg-subtle panel, no card-in-card, no left stripe) */}
+      <AnimatePresence initial={false}>
         {showSelfTest && chunk.inlineRecall && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={SPRING_UI}
-            className="mt-5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-canvas)] p-4 sm:p-5"
+            transition={MOTION_OPEN}
+            className="mt-5 rounded-[8px] bg-[var(--bg-subtle)] p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                {pick(locale, "Inline Self-Test", "Inline-Selbsttest")}
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+                {pick(locale, "Inline self-check", "Inline-Selbsttest")}
               </span>
               <button
                 type="button"
                 onClick={() => setShowInlineAnswer((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px]"
               >
                 {showInlineAnswer ? (
                   <>
-                    <EyeOff className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span>{pick(locale, "Hide", "Verbergen")}</span>
+                    <EyeSlash size={15} weight="regular" />
+                    <span>{pick(locale, "Hide answer", "Antwort verbergen")}</span>
                   </>
                 ) : (
                   <>
-                    <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
+                    <Eye size={15} weight="regular" />
+                    <span>{pick(locale, "Check answer", "Antwort prüfen")}</span>
                   </>
                 )}
               </button>
             </div>
 
-            <div className="mt-2.5 font-serif text-[16px] leading-relaxed text-[var(--text-primary)]">
+            <div className="study-prose mt-2.5 text-base font-medium">
               <MathText text={chunk.inlineRecall.question} />
             </div>
 
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {showInlineAnswer && (
                 <motion.div
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={SPRING_UI}
-                  className="mt-3 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+                  transition={MOTION_OPEN}
+                  className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
                 >
                   <MathText text={chunk.inlineRecall.answer} />
                 </motion.div>
@@ -512,6 +480,6 @@ export function ScriptChunkCard({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.article>
+    </article>
   );
 }

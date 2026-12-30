@@ -2,14 +2,14 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Brain, CheckCircle2, Info, Lock } from "lucide-react";
+import { Brain, CheckCircle, Info, LockSimple } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import {
   getScaffoldingModeLabel,
   selectScaffoldingMode,
 } from "@/lib/bktModel";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { BktConceptState, ScaffoldingMode } from "@/types/learning";
 
@@ -34,51 +34,34 @@ export function BktInspectorDrawer({
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: -6 }}
+      initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={SPRING_UI}
-      className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+      exit={{ opacity: 0, y: -4 }}
+      transition={MOTION_OPEN}
+      className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div>
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-            <Brain className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+            <Brain size={17} weight="regular" className="text-[var(--accent-primary)]" />
             <span>
               {pick(
                 locale,
-                "Inspectable BKT Knowledge Model (outside the LLM)",
+                "Inspectable BKT knowledge model (outside the LLM)",
                 "Inspektierbares BKT-Wissensmodell (außerhalb des LLM)"
               )}
             </span>
           </div>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            {locale === "en" ? (
-              <>
-                P(known) is updated exclusively by{" "}
-                <strong className="font-medium text-[var(--text-primary)]">
-                  unassisted first attempts
-                </strong>
-                . Hints or AI assistance never trigger a mastery update.
-              </>
-            ) : (
-              <>
-                P(known) wird ausschließlich durch{" "}
-                <strong className="font-medium text-[var(--text-primary)]">
-                  unassistierte Erstversuche
-                </strong>{" "}
-                aktualisiert. Hinweise oder KI-Hilfe lösen niemals ein Update
-                aus.
-              </>
+          <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-[var(--ink-secondary)]">
+            {pick(
+              locale,
+              "P(known) updates exclusively on unassisted first attempts. Hints or AI support never change mastery.",
+              "P(known) aktualisiert sich ausschließlich durch unassistierte Erstversuche. Hinweise oder KI-Hilfe lösen niemals ein Update aus."
             )}
           </p>
         </div>
 
-        {/* Manual Test Override for Scaffolding Modes */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-            {pick(locale, "Test Override:", "Test-Modus:")}
-          </span>
           {(
             [
               { id: "auto", label: "Auto (BKT)" },
@@ -91,10 +74,10 @@ export function BktInspectorDrawer({
               key={opt.id}
               type="button"
               onClick={() => onChangeManualOverride(opt.id)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              className={`pressable min-h-[44px] rounded-[4px] border px-2.5 font-mono text-xs sm:min-h-[40px] ${
                 manualModeOverride === opt.id
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
               {opt.label}
@@ -103,8 +86,8 @@ export function BktInspectorDrawer({
         </div>
       </div>
 
-      {/* Per-Concept P(known) Cards */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      {/* Concept List (flat divided list, no 3-col nested cards) */}
+      <div className="mt-4 divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
         {concepts.map((c) => {
           const pct = Math.round(c.pKnown * 100);
           const autoMode = selectScaffoldingMode(c.pKnown);
@@ -116,73 +99,67 @@ export function BktInspectorDrawer({
               key={c.conceptId}
               type="button"
               onClick={() => onSelectConcept(c.conceptId)}
-              className={`rounded-xl border p-3.5 text-left transition-colors ${
-                isSelected
-                  ? "border-[var(--accent)] bg-[var(--bg-canvas)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-canvas)]/50 hover:border-[var(--text-secondary)]/50"
+              className={`pressable flex min-h-[56px] w-full flex-col gap-2 px-3 py-3 text-left ${
+                isSelected ? "bg-[var(--bg-subtle)]" : "hover:bg-[var(--bg-subtle)]"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {c.conceptTitle}
-                </span>
-                {c.mastered ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                ) : (
-                  <span className="font-mono text-xs font-medium text-[var(--text-primary)]">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {c.mastered && (
+                    <CheckCircle
+                      size={16}
+                      weight="fill"
+                      className="shrink-0 text-[var(--feedback-ok)]"
+                    />
+                  )}
+                  <span className="text-sm font-medium text-[var(--ink-primary)]">
+                    {c.conceptTitle}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                  <span>{modeMeta.badge}</span>
+                  <span className="font-semibold text-[var(--ink-primary)]">
                     {pct}%
                   </span>
-                )}
+                </div>
               </div>
 
-      {/* Precision BKT Mastery Track with 40% (Completion) & 75% (Transfer) Threshold Ticks */}
-      <div className="relative mt-2.5 h-2 w-full overflow-hidden rounded-[2px] bg-[var(--border-hairline)]">
-        <div
-          className="h-full bg-[var(--accent)] transition-all"
-          style={{ width: `${pct}%` }}
-        />
-        <span
-          aria-hidden="true"
-          title="40% Completion threshold"
-          className="absolute bottom-0 top-0 left-[40%] w-[1px] bg-[var(--bg-canvas)]/80"
-        />
-        <span
-          aria-hidden="true"
-          title="75% Transfer threshold"
-          className="absolute bottom-0 top-0 left-[75%] w-[1px] bg-[var(--bg-canvas)]/80"
-        />
-      </div>
-
-              <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-secondary)]">
-                <span>{modeMeta.badge}</span>
-                <span>
-                  {c.mastered
-                    ? pick(locale, "Mastered", "Gemeistert")
-                    : `P=${c.pKnown.toFixed(2)}`}
-                </span>
+              <div className="relative h-1.5 w-full overflow-hidden rounded-[2px] bg-[var(--border-subtle)]">
+                <div
+                  className="h-full w-full origin-left bg-[var(--accent-primary)] transition-transform duration-150"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, c.pKnown))})` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-[40%] top-0 w-[1px] bg-[var(--bg-surface)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-[75%] top-0 w-[1px] bg-[var(--bg-surface)]"
+                />
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Parameter & Audit Log for Selected Concept */}
+      {/* Selected Concept Parameters & Audit Log */}
       {selected && (
-        <div className="mt-4 grid gap-4 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-              <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-[var(--ink-primary)]">
+              <Info size={15} weight="regular" className="text-[var(--accent-primary)]" />
               <span>
-                {pick(locale, "BKT Parameters", "BKT-Parameter")} ·{" "}
+                {pick(locale, "BKT parameters", "BKT-Parameter")} ·{" "}
                 {selected.conceptTitle}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+            <div className="grid grid-cols-2 gap-1.5 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
               <span>P(known): {selected.pKnown.toFixed(3)}</span>
               <span>P(init): {selected.pInit.toFixed(2)}</span>
               <span>P(transit): {selected.pTransit.toFixed(2)}</span>
               <span>
-                P(slip) / P(guess): {selected.pSlip} / {selected.pGuess}
+                Slip / Guess: {selected.pSlip} / {selected.pGuess}
               </span>
             </div>
             <div className="pt-1">
@@ -201,49 +178,45 @@ export function BktInspectorDrawer({
                   label={pick(
                     locale,
                     "Mastery requires unassisted No-AI first attempt",
-                    "Mastery erst durch unassistierten No-AI Erstversuch"
+                    "Mastery erst durch unassistierten No-AI-Erstversuch"
                   )}
                 />
               )}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-              <Lock className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-primary)]">
+              <LockSimple size={15} weight="regular" className="text-[var(--accent-primary)]" />
               <span>
-                {pick(
-                  locale,
-                  "Recent BKT Audit Log",
-                  "Letzte BKT-Audit-Einträge"
-                )}
+                {pick(locale, "Recent BKT audit log", "Letzte BKT-Audit-Einträge")}
               </span>
             </div>
             {selected.history.length === 0 ? (
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--ink-secondary)]">
                 {pick(
                   locale,
-                  "No observations logged yet. Submit an unassisted attempt in the Lab or No-AI Exam Check.",
+                  "No observations logged yet. Submit an unassisted attempt in the Lab or Exam Check.",
                   "Noch keine Beobachtungen protokolliert. Starte einen unassistierten Versuch im Labor oder Prüfungs-Check."
                 )}
               </p>
             ) : (
-              <ul className="max-h-24 space-y-1 overflow-y-auto text-[11px]">
+              <ul className="max-h-24 space-y-1 overflow-y-auto text-xs">
                 {selected.history.slice(0, 4).map((entry) => (
                   <li
                     key={entry.id}
-                    className="flex items-center justify-between gap-2 rounded-md bg-[var(--bg-subtle)] px-2.5 py-1 font-mono"
+                    className="flex items-center justify-between gap-2 rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono tabular-nums"
                   >
-                    <span className="truncate text-[var(--text-primary)]">
+                    <span className="truncate text-[var(--ink-primary)]">
                       {entry.applied
-                        ? `${entry.source}: ${entry.previousPKnown.toFixed(2)} → ${entry.newPKnown.toFixed(2)}`
+                        ? `${entry.source}: ${entry.previousPKnown.toFixed(2)} -> ${entry.newPKnown.toFixed(2)}`
                         : pick(
                             locale,
                             `Skipped (${entry.skippedReason})`,
                             `Übersprungen (${entry.skippedReason})`
                           )}
                     </span>
-                    <span className="shrink-0 text-[var(--text-secondary)]">
+                    <span className="shrink-0 text-[var(--ink-secondary)]">
                       {entry.correct
                         ? pick(locale, "correct", "korrekt")
                         : pick(locale, "incorrect", "fehlerhaft")}

@@ -1,18 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
   FileText,
-  PanelRightClose,
-  PanelRightOpen,
-  Trash2,
-  Upload,
-} from "lucide-react";
+  SidebarSimple,
+  Trash,
+  UploadSimple,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { MOTION_OPEN } from "@/lib/motion";
 import { ScriptChunkCard } from "./ScriptChunkCard";
 import { ScriptUploadModal } from "./ScriptUploadModal";
 import { SocraticTutorPanel } from "./SocraticTutorPanel";
@@ -38,13 +37,6 @@ export function CoursesView() {
     activeCourse?.tasks[0]?.id ?? ""
   );
 
-  const { scrollYProgress } = useScroll();
-  const smoothReadingProgress = useSpring(scrollYProgress, {
-    stiffness: 260,
-    damping: 32,
-    restDelta: 0.001,
-  });
-
   useEffect(() => {
     if (!activeCourse) {
       setSelectedTaskId("");
@@ -68,43 +60,40 @@ export function CoursesView() {
 
   if (!activeCourse) {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-xl flex-col justify-center px-4 py-10 sm:px-6">
-        <section className="atelier-sheet rounded-2xl p-8 text-center sm:p-10">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
-            {pick(locale, "Scripts & Socratic Tutor", "Skripte & Sokratischer Tutor")}
-          </p>
-          <h1 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
-            {pick(locale, "Your reading desk is empty", "Dein Lesetisch ist noch leer")}
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <section className="max-w-[66ch]">
+          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+            {pick(locale, "No scripts loaded yet", "Noch keine Skripte geladen")}
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
             {pick(
               locale,
-              "Import lecture PDFs, Markdown, or notes to read side-by-side with the Socratic Tutor, inline recall cards, and structure views.",
-              "Importiere Vorlesungs-PDFs, Markdown oder Notizen — zum ruhigen Durcharbeiten mit Sokratischem Tutor, Abrufkarten und Struktur-Blick."
+              "Import lecture PDFs, Markdown, or text notes to read alongside the Socratic Tutor, inline recall checks, and structure views.",
+              "Importiere Vorlesungs-PDFs, Markdown oder Notizen, um sie direkt neben dem Sokratischen Tutor, Inline-Abrufkarten und Struktur-Ansichten durchzuarbeiten."
             )}
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
                 setUploadInitialMode("new");
                 setUploadOpen(true);
               }}
-              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
+              className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <Upload className="h-3.5 w-3.5" />
+              <UploadSimple size={16} weight="regular" />
               <span>
-                {pick(locale, "Import Your First Script", "Erstes Skript importieren")}
+                {pick(locale, "Import script", "Skript importieren")}
               </span>
             </button>
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <BookOpen size={16} weight="regular" />
               <span>
-                {pick(locale, "Load Example Courses", "Beispielkurse laden")}
+                {pick(locale, "Load example courses", "Beispielkurse laden")}
               </span>
             </button>
           </div>
@@ -134,61 +123,45 @@ export function CoursesView() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      {/* Whisper-thin spring-smoothed reading progress thread (GPU scaleX only) */}
-      <motion.div
-        aria-hidden="true"
-        style={{ scaleX: smoothReadingProgress, transformOrigin: "left" }}
-        className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] bg-[var(--accent)]/85"
-      />
-      {/* Editorial Monograph Course Ribbon */}
-      <div className="folio-rule mb-8 flex flex-wrap items-center justify-between gap-4 pt-5">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      {/* Course Switcher & Controls Bar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div className="flex flex-wrap items-center gap-2">
           {localizedCourses.map((course) => {
             const active = course.id === activeCourse.id;
             return (
               <div
                 key={course.id}
-                className={`flex items-center gap-1 rounded-[6px] border transition-colors ${
+                className={`inline-flex items-center rounded-[6px] border ${
                   active
-                    ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                    : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setActiveCourseId(course.id)}
-                  className="px-3.5 py-2 text-left"
+                  className="pressable min-h-[44px] px-3 py-1.5 text-left sm:min-h-[40px]"
                 >
-                  <div className="font-serif text-sm font-medium">
-                    {course.title}
-                  </div>
-                  <div className="font-mono text-[10px] text-[var(--text-muted)]">
+                  <div className="text-sm font-medium">{course.title}</div>
+                  <div className="font-mono text-[11px] text-[var(--ink-secondary)]">
                     {course.profile === "quantitative"
-                      ? pick(
-                          locale,
-                          "QUANTITATIVE · STEM",
-                          "QUANTITATIV · MINT"
-                        )
-                      : pick(
-                          locale,
-                          "ARGUMENTATIVE · LAW",
-                          "ARGUMENTATIV · RECHT"
-                        )}
+                      ? pick(locale, "Quantitative · STEM", "Quantitativ · MINT")
+                      : pick(locale, "Argumentative · Law", "Argumentativ · Recht")}
                   </div>
                 </button>
                 <button
                   type="button"
-                  title={pick(locale, "Remove course", "Kurs entfernen")}
+                  title={pick(locale, "Delete course", "Kurs löschen")}
                   aria-label={pick(
                     locale,
-                    `Remove ${course.title}`,
-                    `${course.title} entfernen`
+                    `Delete course ${course.title}`,
+                    `Kurs ${course.title} löschen`
                   )}
                   onClick={() => deleteCourse(course.id)}
-                  className="mr-2 rounded-[4px] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
+                  className="pressable mr-1 inline-flex min-h-[44px] min-w-[40px] items-center justify-center rounded-[4px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--feedback-warn)] sm:min-h-[40px]"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash size={15} weight="regular" />
                 </button>
               </div>
             );
@@ -199,84 +172,71 @@ export function CoursesView() {
           <button
             type="button"
             onClick={() => {
-              setUploadInitialMode("new");
+              setUploadInitialMode("append");
               setUploadOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
           >
-            <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>
-              {pick(locale, "Import Script", "Skript importieren")}
-            </span>
+            <UploadSimple size={16} weight="regular" />
+            <span>{pick(locale, "Import script", "Skript importieren")}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTutorOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            aria-expanded={tutorOpen}
+            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
           >
-            {tutorOpen ? (
-              <>
-                <PanelRightClose className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
-                  {pick(locale, "Hide Tutor", "Tutor ausblenden")}
-                </span>
-              </>
-            ) : (
-              <>
-                <PanelRightOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span className="hidden sm:inline">
-                  {pick(locale, "Open Tutor", "Tutor öffnen")}
-                </span>
-              </>
-            )}
+            <SidebarSimple
+              size={16}
+              weight={tutorOpen ? "fill" : "regular"}
+              className={tutorOpen ? "text-[var(--accent-primary)]" : ""}
+            />
+            <span>
+              {tutorOpen
+                ? pick(locale, "Hide tutor", "Tutor ausblenden")
+                : pick(locale, "Show tutor", "Tutor einblenden")}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Split-Attention-Free 2-Column Workspace (~60% Script / ~40% Collapsible Tutor) */}
+      {/* Split-View: Left Script (~60%) | 1px Hairline Divider | Right Collapsible Tutor (~40%) */}
       <div
-        className={`grid gap-6 ${
+        className={`grid gap-8 ${
           tutorOpen ? "lg:grid-cols-12" : "lg:grid-cols-1"
         }`}
       >
-        {/* Left Main Script Column (~60% -> 7/12 cols) */}
         <section
           className={
             tutorOpen
-              ? "space-y-8 lg:col-span-7"
-              : "mx-auto w-full max-w-3xl space-y-8"
+              ? "min-w-0 lg:col-span-7"
+              : "mx-auto w-full max-w-[66ch]"
           }
         >
-          <div className="space-y-2 border-b border-[var(--border-hairline)] pb-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              02 · {activeCourse.semester} ·{" "}
-              {activeCourse.profile === "quantitative"
-                ? pick(locale, "Quantitative", "Quantitativ")
-                : pick(locale, "Law / Humanities", "Recht & Geistesw.")}
-            </p>
-            <h1 className="font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
+          <header className="border-b border-[var(--border-subtle)] pb-5">
+            <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
               {activeCourse.title}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {activeCourse.subtitle}
+            <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
+              {activeCourse.subtitle} · {activeCourse.semester}
             </p>
             {activeCourse.sourceFiles && activeCourse.sourceFiles.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {activeCourse.sourceFiles.map((fileName) => (
                   <span
                     key={fileName}
-                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--ink-secondary)]"
                   >
-                    <FileText className="h-3 w-3 text-[var(--accent)]" />
-                    <span>{fileName}</span>
+                    <FileText size={13} weight="regular" />
+                    <span className="break-all">{fileName}</span>
                   </span>
                 ))}
               </div>
             )}
-          </div>
+          </header>
 
-          <div className="space-y-8">
+          <div className="divide-y divide-[var(--border-subtle)]">
             {activeCourse.chunks.map((chunk) => (
               <ScriptChunkCard
                 key={chunk.id}
@@ -289,18 +249,17 @@ export function CoursesView() {
           </div>
         </section>
 
-        {/* Right Collapsible Socratic Tutor Column (~40% -> 5/12 cols) */}
         <AnimatePresence initial={false}>
           {tutorOpen && activeTask && (
             <motion.div
               key="tutor-column"
-              initial={{ opacity: 0, x: 16 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 16 }}
-              transition={SPRING_UI}
-              className="lg:col-span-5"
+              exit={{ opacity: 0, x: 10 }}
+              transition={MOTION_OPEN}
+              className="min-w-0 border-t border-[var(--border-subtle)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
             >
-              <div className="lg:sticky lg:top-20 lg:h-[calc(100vh-6.5rem)]">
+              <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-5.5rem)]">
                 <SocraticTutorPanel
                   course={activeCourse}
                   activeTask={activeTask}

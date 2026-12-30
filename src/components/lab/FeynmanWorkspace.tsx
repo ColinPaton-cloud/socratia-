@@ -1,18 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 import {
-  AlertTriangle,
+  ArrowCounterClockwise,
   ArrowUpRight,
-  CheckCircle2,
-  CircleDot,
-  MessageSquareQuote,
-  Send,
-} from "lucide-react";
+  CheckCircle,
+  Circle,
+  PaperPlaneTilt,
+  WarningCircle,
+  WifiSlash,
+} from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
+import { DelayedSkeleton } from "@/components/shared/DelayedSkeleton";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type {
   ConceptDefinition,
@@ -29,15 +29,24 @@ export function FeynmanWorkspace({
   course,
   selectedConcept,
 }: FeynmanWorkspaceProps) {
-  const { locale, scrollToPassage } = useLearning();
+  const { locale, isOffline, scrollToPassage } = useLearning();
   const [explanation, setExplanation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<FeynmanEvaluationResult | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runEvaluation = async () => {
     if (!explanation.trim() || loading) return;
+    if (isOffline) {
+      setError(
+        pick(
+          locale,
+          "Offline mode active. Feynman script checking requires a network connection.",
+          "Offline-Modus aktiv. Der Abgleich deiner Erklärung mit dem Skript benötigt eine Internetverbindung."
+        )
+      );
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -56,67 +65,115 @@ export function FeynmanWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Auswertung fehlgeschlagen.");
+        setError(
+          data.error ??
+            pick(locale, "Evaluation failed.", "Auswertung fehlgeschlagen.")
+        );
         return;
       }
       setResult(data.result as FeynmanEvaluationResult);
     } catch {
-      setError("Netzwerkfehler beim Prüfen deiner Feynman-Erklärung.");
+      setError(
+        pick(
+          locale,
+          "Network error while auditing your Feynman explanation.",
+          "Netzwerkfehler beim Prüfen deiner Feynman-Erklärung."
+        )
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runEvaluation();
+  };
+
   return (
-    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
-      <div className="border-b border-[var(--border-hairline)] pb-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-          <MessageSquareQuote className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>
-            {pick(
-              locale,
-              "Feynman Explanation Mode · Atomic JSON Rubric",
-              "Feynman-Erklärmodus · Atomare JSON-Rubrik"
-            )}
-          </span>
-        </div>
-        <h2 className="mt-2 font-serif text-2xl font-medium text-[var(--text-primary)]">
+    <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <div className="border-b border-[var(--border-subtle)] pb-5">
+        <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
           {pick(
             locale,
-            `Explain "${selectedConcept.title}" freely in your own words`,
-            `Erkläre „${selectedConcept.title}“ frei in eigenen Worten`
+            `Explain "${selectedConcept.title}" in your own words`,
+            `Erkläre „${selectedConcept.title}“ in eigenen Worten`
           )}
         </h2>
-        <p className="mt-1.5 max-w-[62ch] text-sm text-[var(--text-secondary)]">
+        <p className="mt-2 max-w-[66ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
           {pick(
             locale,
-            "Imagine teaching this concept to a peer without looking at the script. Socratia audits your explanation strictly against the script passages — zero flattery, followed by a sharp follow-up question.",
-            "Stell dir vor, du erklärst dieses Konzept einer Kommilitonin ohne Skript vor dir. Socratia prüft deine Erklärung strikt gegen die Skript-Passagen — ohne Schmeichelei, mit präziser Rückfrage."
+            "Explain the concept without looking at the script. Socratia audits your reasoning against the uploaded script passages and asks one targeted follow-up question.",
+            "Erkläre das Konzept ohne Blick ins Skript. Socratia prüft deine Ausführung gegen die Skript-Passagen und stellt eine gezielte Rückfrage."
           )}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        {isOffline && (
+          <p className="flex items-center gap-1.5 text-xs text-[var(--feedback-warn)]">
+            <WifiSlash size={15} weight="regular" />
+            <span>
+              {pick(
+                locale,
+                "Offline: AI rubric check is paused until connection returns.",
+                "Offline: Die KI-Rubrik-Prüfung ist pausiert, bis wieder eine Verbindung besteht."
+              )}
+            </span>
+          </p>
+        )}
+
         <textarea
           rows={5}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
           placeholder={pick(
             locale,
-            `Explain the definition, causal mechanism, and a concrete implication of "${selectedConcept.title}"…`,
-            `Erkläre Definition, Kausalmechanismus und eine typische Folge von „${selectedConcept.title}“…`
+            `Describe the definition, causal mechanism, and a concrete consequence of "${selectedConcept.title}"…`,
+            `Beschreibe Definition, Kausalmechanismus und eine typische Folge von „${selectedConcept.title}“ …`
           )}
-          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 font-serif text-base leading-relaxed text-[var(--text-primary)] placeholder:font-sans placeholder:text-sm placeholder:text-[var(--text-secondary)]"
+          className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-base leading-relaxed text-[var(--ink-primary)] placeholder:text-sm placeholder:text-[var(--ink-secondary)]"
         />
 
+        {loading && <DelayedSkeleton lines={3} />}
+
         {error && (
-          <p className="rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--text-primary)]">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="rounded-[6px] border border-[var(--feedback-warn)] bg-[var(--bg-canvas)] p-3.5 text-xs"
+          >
+            <div className="flex items-start gap-2">
+              <WarningCircle
+                size={16}
+                weight="fill"
+                className="mt-0.5 shrink-0 text-[var(--feedback-warn)]"
+              />
+              <div className="flex-1">
+                <p className="font-medium text-[var(--ink-primary)]">{error}</p>
+                <p className="mt-1 text-[var(--ink-secondary)]">
+                  {pick(
+                    locale,
+                    "Your draft and study progress remain safely stored locally in this browser.",
+                    "Dein Entwurf und bisheriger Lernstand bleiben lokal im Browser gespeichert."
+                  )}
+                </p>
+                {!isOffline && (
+                  <button
+                    type="button"
+                    onClick={() => void runEvaluation()}
+                    className="btn-secondary pressable mt-2.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium"
+                  >
+                    <ArrowCounterClockwise size={14} weight="regular" />
+                    <span>{pick(locale, "Try again", "Erneut versuchen")}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         )}
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs text-[var(--ink-secondary)]">
             {pick(
               locale,
               "Citation contract active · Unsupported topics trigger abstention",
@@ -125,26 +182,21 @@ export function FeynmanWorkspace({
           </span>
           <button
             type="submit"
-            disabled={loading || !explanation.trim()}
-            className="btn-accent inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 font-mono text-xs font-semibold disabled:opacity-45"
+            disabled={loading || !explanation.trim() || isOffline}
+            className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium disabled:opacity-45 sm:min-h-[40px]"
           >
-            <Send className="h-3.5 w-3.5" />
+            <PaperPlaneTilt size={15} weight="fill" />
             <span>
               {loading
-                ? pick(locale, "Auditing against script…", "Prüfe gegen Skript…")
-                : pick(locale, "Evaluate Explanation", "Erklärung prüfen")}
+                ? pick(locale, "Auditing against script…", "Prüfe gegen Skript …")
+                : pick(locale, "Check explanation", "Erklärung prüfen")}
             </span>
           </button>
         </div>
       </form>
 
       {result && (
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_UI}
-          className="mt-6 space-y-4 border-t border-[var(--border-hairline)] pt-6"
-        >
+        <div className="mt-6 space-y-5 border-t border-[var(--border-subtle)] pt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StatusBadge
               variant={result.abstained ? "warning" : "accent"}
@@ -157,26 +209,31 @@ export function FeynmanWorkspace({
                     )
                   : pick(
                       locale,
-                      "Structured Rubric Evaluation",
+                      "Structured rubric evaluation",
                       "Strukturierte Rubrik-Auswertung"
                     )
               }
             />
-            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-              {result.mode === "gemini" ? "Gemini JSON-Schema" : "Demo-Fallback"}
+            <span className="font-mono text-xs text-[var(--ink-secondary)]">
+              {result.mode === "gemini" ? "JSON-Schema" : "Lokal / Fallback"}
             </span>
           </div>
 
+          {/* Flat divided rubric sections (no 3-column nested card grid) */}
           {!result.abstained && (
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              <div className="py-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+                  <CheckCircle
+                    size={16}
+                    weight="fill"
+                    className="text-[var(--feedback-ok)]"
+                  />
                   <span>
-                    {pick(locale, "Accurately Captured", "Korrekt erfasst")}
+                    {pick(locale, "Accurately captured", "Korrekt erfasst")}
                   </span>
                 </div>
-                <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <ul className="mt-2 space-y-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {result.korrektErfasst.length === 0 ? (
                     <li>
                       {pick(
@@ -193,18 +250,22 @@ export function FeynmanWorkspace({
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <CircleDot className="h-4 w-4 text-[var(--accent)]" />
+              <div className="py-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+                  <Circle
+                    size={16}
+                    weight="regular"
+                    className="text-[var(--accent-primary)]"
+                  />
                   <span>
                     {pick(
                       locale,
-                      "Missing Causal Links",
+                      "Missing causal links",
                       "Fehlende Kausalglieder"
                     )}
                   </span>
                 </div>
-                <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <ul className="mt-2 space-y-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {result.fehlendeKausalglieder.length === 0 ? (
                     <li>
                       {pick(
@@ -221,14 +282,22 @@ export function FeynmanWorkspace({
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <AlertTriangle className="h-4 w-4 text-[var(--accent)]" />
+              <div className="py-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+                  <WarningCircle
+                    size={16}
+                    weight="fill"
+                    className="text-[var(--feedback-warn)]"
+                  />
                   <span>
-                    {pick(locale, "Specific Misconceptions", "Konkrete Denkfehler")}
+                    {pick(
+                      locale,
+                      "Specific misconceptions",
+                      "Konkrete Denkfehler"
+                    )}
                   </span>
                 </div>
-                <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <ul className="mt-2 space-y-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {result.konkreteDenkfehler.length === 0 ? (
                     <li>
                       {pick(
@@ -247,15 +316,15 @@ export function FeynmanWorkspace({
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="rounded-[6px] bg-[var(--bg-subtle)] p-4">
+            <p className="text-xs font-semibold text-[var(--ink-secondary)]">
               {pick(
                 locale,
-                "Targeted Socratic Follow-Up",
+                "Targeted Socratic follow-up",
                 "Präzise sokratische Rückfrage"
               )}
             </p>
-            <p className="mt-1.5 font-serif text-base italic text-[var(--text-primary)]">
+            <p className="mt-1.5 text-base font-medium text-[var(--ink-primary)]">
               {result.praeziseRueckfrage}
             </p>
 
@@ -266,17 +335,17 @@ export function FeynmanWorkspace({
                     key={cit.passageId}
                     type="button"
                     onClick={() => scrollToPassage(cit.passageId, course.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[var(--highlight-border)] bg-[var(--highlight)]/70 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-primary)]"
+                    className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-[4px] bg-[var(--highlight-bg)] px-2.5 font-mono text-xs font-medium text-[var(--highlight-ink)]"
                   >
                     <span>{cit.label}</span>
-                    <ArrowUpRight className="h-2.5 w-2.5" />
+                    <ArrowUpRight size={13} weight="regular" />
                   </button>
                 ))}
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -1,25 +1,21 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Sliders } from "lucide-react";
+import { SlidersHorizontal } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
 import {
   computeAmorosoRobinson,
   computeTaxIncidenceModel,
 } from "@/lib/econModels";
 import { pick } from "@/lib/i18n";
-import { SPRING_UI } from "@/lib/motion";
 
 interface InteractiveModelCardProps {
   passageId: string;
 }
 
 /**
- * Dual-Coding Interactive SVG Models embedded directly inside the lecture prose
- * (Mayer's Multimedia Principle · Zero Split-Attention).
- * - mikro-p3: Supply–Demand Tax Incidence & Harberger Deadweight Loss Simulator
- * - mikro-p2: Amoroso–Robinson Marginal Revenue Explorer
+ * Dual-Coding interaktive SVG-Modelle räumlich direkt am zugehörigen Absatz
+ * (Mayers Kontiguitätsprinzip, flache 1px-Gliederung, keine verschachtelten Karten).
  */
 export function InteractiveModelCard({ passageId }: InteractiveModelCardProps) {
   const { locale } = useLearning();
@@ -46,7 +42,6 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
     [tax, elasticityMag]
   );
 
-  // SVG coordinate space: 0..420 x 0..246
   const padL = 44;
   const padR = 24;
   const padT = 26;
@@ -59,13 +54,11 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
   const mapX = (x: number) => padL + (x / 180) * plotW;
   const mapY = (p: number) => padT + plotH - (p / 100) * plotH;
 
-  // Supply curve endpoints clipped to plot bounds
   const sX1 = 10;
   const sP1 = Math.max(4, m.pStar + m.supplySlope * (sX1 - m.xStar));
   const sX2 = 175;
   const sP2 = Math.min(92, m.pStar + m.supplySlope * (sX2 - m.xStar));
 
-  // Demand curve endpoints clipped cleanly to [6..92] price range
   const dPMin = 6;
   const dPMax = 92;
   const dXAtMax = Math.max(
@@ -94,86 +87,82 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
   const dwlPoints = `${xTaxPx},${pBuyerPx} ${xStarPx},${pStarPx} ${xTaxPx},${pSellerPx}`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={SPRING_UI}
-      className="mt-6 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-          <Sliders className="h-3.5 w-3.5" />
+    <div className="mt-6 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+          <SlidersHorizontal
+            size={16}
+            weight="regular"
+            className="text-[var(--accent-primary)]"
+            aria-hidden="true"
+          />
           <span>
             {pick(
               locale,
-              "Interactive Model · Tax Incidence & Harberger Triangle",
-              "Interaktives Modell · Steuerinzidenz & Harberger-Dreieck"
+              "Interactive model: Tax incidence & Harberger triangle",
+              "Interaktives Modell: Steuerinzidenz und Harberger-Dreieck"
             )}
           </span>
         </div>
-        <span className="font-mono text-[10px] text-[var(--text-muted)]">
-          Dual Coding · Live SVG
-        </span>
       </div>
 
-      {/* Sliders */}
-      <div className="mt-4 grid gap-5 sm:grid-cols-2">
+      {/* Parameter-Regler */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <div className="flex items-center justify-between font-mono text-xs">
-            <span className="text-[var(--text-secondary)]">
-              {pick(locale, "Unit Tax t", "Mengensteuer t")}
-            </span>
-            <span className="font-semibold tabular-nums text-[var(--accent)]">
+          <div className="flex items-center justify-between text-sm">
+            <label
+              htmlFor="tax-slider"
+              className="text-[var(--ink-secondary)]"
+            >
+              {pick(locale, "Unit tax t", "Mengensteuer t")}
+            </label>
+            <span className="font-mono font-medium tabular-nums text-[var(--ink-primary)]">
               {tax} €
             </span>
           </div>
           <input
+            id="tax-slider"
             type="range"
             min={0}
             max={20}
             step={1}
             value={tax}
             onChange={(e) => setTax(Number(e.target.value))}
-            aria-label={pick(locale, "Unit tax t", "Mengensteuer t")}
-            className="mt-2 w-full accent-[var(--accent)]"
+            className="mt-2 h-10 w-full cursor-pointer accent-[var(--accent-primary)]"
           />
         </div>
 
         <div>
-          <div className="flex items-center justify-between font-mono text-xs">
-            <span className="text-[var(--text-secondary)]">
-              {pick(locale, "Demand Elasticity |ε|", "Nachfrageelastizität |ε|")}
-            </span>
-            <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-              {elasticityMag.toFixed(1)}{" "}
-              <span className="text-[10px] font-normal text-[var(--text-muted)]">
-                (
-                {elasticityMag < 1
-                  ? pick(locale, "inelastic", "unelastisch")
-                  : pick(locale, "elastic", "elastisch")}
-                )
-              </span>
+          <div className="flex items-center justify-between text-sm">
+            <label
+              htmlFor="elasticity-slider"
+              className="text-[var(--ink-secondary)]"
+            >
+              {pick(locale, "Demand elasticity |ε|", "Nachfrageelastizität |ε|")}
+            </label>
+            <span className="font-mono font-medium tabular-nums text-[var(--ink-primary)]">
+              {elasticityMag.toFixed(1)} (
+              {elasticityMag < 1
+                ? pick(locale, "inelastic", "unelastisch")
+                : pick(locale, "elastic", "elastisch")}
+              )
             </span>
           </div>
           <input
+            id="elasticity-slider"
             type="range"
             min={0.4}
             max={2.5}
             step={0.1}
             value={elasticityMag}
             onChange={(e) => setElasticityMag(Number(e.target.value))}
-            aria-label={pick(
-              locale,
-              "Demand elasticity magnitude",
-              "Betrag der Nachfrageelastizität"
-            )}
-            className="mt-2 w-full accent-[var(--accent)]"
+            className="mt-2 h-10 w-full cursor-pointer accent-[var(--accent-primary)]"
           />
         </div>
       </div>
 
-      {/* Precision SVG Diagram */}
-      <div className="mt-4 overflow-hidden rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+      {/* Präzisions-SVG */}
+      <div className="mt-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full"
@@ -184,13 +173,12 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             "Angebots-Nachfrage-Diagramm mit Konsumenten- und Produzenten-Traglast sowie Harberger-Dreieck"
           )}
         >
-          {/* Axes */}
           <line
             x1={padL}
             y1={padT}
             x2={padL}
             y2={padT + plotH}
-            stroke="var(--border-strong)"
+            stroke="var(--border-subtle)"
             strokeWidth="1.2"
           />
           <line
@@ -198,59 +186,48 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             y1={padT + plotH}
             x2={W - padR}
             y2={padT + plotH}
-            stroke="var(--border-strong)"
+            stroke="var(--border-subtle)"
             strokeWidth="1.2"
           />
 
-          {/* Consumer Tax Burden Band (Warm Highlighter · Spring-interpolated) */}
           {m.tax > 0 && (
-            <motion.rect
+            <rect
               x={padL}
-              animate={{
-                y: pBuyerPx,
-                width: Math.max(0, xTaxPx - padL),
-                height: Math.max(0, pStarPx - pBuyerPx),
-              }}
-              transition={SPRING_UI}
-              fill="var(--highlight)"
-              fillOpacity="0.65"
+              y={pBuyerPx}
+              width={Math.max(0, xTaxPx - padL)}
+              height={Math.max(0, pStarPx - pBuyerPx)}
+              fill="var(--highlight-bg)"
+              fillOpacity="0.85"
             />
           )}
 
-          {/* Producer Tax Burden Band */}
           {m.tax > 0 && (
-            <motion.rect
+            <rect
               x={padL}
               y={pStarPx}
-              animate={{
-                width: Math.max(0, xTaxPx - padL),
-                height: Math.max(0, pSellerPx - pStarPx),
-              }}
-              transition={SPRING_UI}
-              fill="var(--border-strong)"
-              fillOpacity="0.35"
+              width={Math.max(0, xTaxPx - padL)}
+              height={Math.max(0, pSellerPx - pStarPx)}
+              fill="var(--border-subtle)"
+              fillOpacity="0.45"
             />
           )}
 
-          {/* Harberger Deadweight Loss Triangle (Terracotta · Spring-interpolated) */}
           {m.tax > 0 && (
-            <motion.polygon
-              animate={{ points: dwlPoints }}
-              transition={SPRING_UI}
-              fill="var(--accent)"
-              fillOpacity="0.32"
-              stroke="var(--accent)"
-              strokeWidth="1.4"
+            <polygon
+              points={dwlPoints}
+              fill="var(--accent-primary)"
+              fillOpacity="0.22"
+              stroke="var(--accent-primary)"
+              strokeWidth="1.5"
             />
           )}
 
-          {/* Equilibrium guide lines */}
           <line
             x1={padL}
             y1={pStarPx}
             x2={xStarPx}
             y2={pStarPx}
-            stroke="var(--text-muted)"
+            stroke="var(--ink-secondary)"
             strokeDasharray="3 3"
             strokeWidth="1"
           />
@@ -259,24 +236,23 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             y1={pStarPx}
             x2={xStarPx}
             y2={padT + plotH}
-            stroke="var(--text-muted)"
+            stroke="var(--ink-secondary)"
             strokeDasharray="3 3"
             strokeWidth="1"
           />
 
-          {/* Supply Curve */}
           <line
             x1={mapX(sX1)}
             y1={mapY(sP1)}
             x2={mapX(sX2)}
             y2={mapY(sP2)}
-            stroke="var(--text-secondary)"
+            stroke="var(--ink-secondary)"
             strokeWidth="2"
           />
           <text
             x={mapX(sX2) - 4}
             y={mapY(sP2) - 6}
-            fill="var(--text-secondary)"
+            fill="var(--ink-secondary)"
             fontSize="11"
             fontFamily="var(--font-mono)"
             textAnchor="end"
@@ -284,22 +260,18 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             S
           </text>
 
-          {/* Demand Curve (glides smoothly on elasticity slider) */}
-          <motion.line
-            animate={{
-              x1: mapX(dXAtMax),
-              y1: mapY(dPAtX1),
-              x2: mapX(dXAtMin),
-              y2: mapY(dPAtX2),
-            }}
-            transition={SPRING_UI}
-            stroke="var(--text-primary)"
+          <line
+            x1={mapX(dXAtMax)}
+            y1={mapY(dPAtX1)}
+            x2={mapX(dXAtMin)}
+            y2={mapY(dPAtX2)}
+            stroke="var(--ink-primary)"
             strokeWidth="2.2"
           />
           <text
             x={Math.min(W - padR - 2, mapX(dXAtMin) + 4)}
             y={Math.min(padT + plotH - 8, mapY(dPAtX2) - 8)}
-            fill="var(--text-primary)"
+            fill="var(--ink-primary)"
             fontSize="11"
             fontFamily="var(--font-mono)"
             textAnchor="end"
@@ -307,34 +279,28 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             D(|ε|={elasticityMag.toFixed(1)})
           </text>
 
-          {/* Tax Wedge vertical marker */}
           {m.tax > 0 && (
-            <motion.line
-              animate={{
-                x1: xTaxPx,
-                y1: pBuyerPx,
-                x2: xTaxPx,
-                y2: pSellerPx,
-              }}
-              transition={SPRING_UI}
-              stroke="var(--accent)"
+            <line
+              x1={xTaxPx}
+              y1={pBuyerPx}
+              x2={xTaxPx}
+              y2={pSellerPx}
+              stroke="var(--accent-primary)"
               strokeWidth="2.4"
             />
           )}
 
-          {/* Equilibrium dot */}
           <circle
             cx={xStarPx}
             cy={pStarPx}
             r="3.5"
-            fill="var(--text-primary)"
+            fill="var(--ink-primary)"
           />
 
-          {/* Axis Labels */}
           <text
             x={padL - 8}
             y={pStarPx + 3}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="end"
@@ -346,7 +312,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
               <text
                 x={padL - 8}
                 y={pBuyerPx + 3}
-                fill="var(--text-primary)"
+                fill="var(--ink-primary)"
                 fontSize="10"
                 fontFamily="var(--font-mono)"
                 textAnchor="end"
@@ -356,7 +322,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
               <text
                 x={padL - 8}
                 y={pSellerPx + 3}
-                fill="var(--text-secondary)"
+                fill="var(--ink-secondary)"
                 fontSize="10"
                 fontFamily="var(--font-mono)"
                 textAnchor="end"
@@ -368,7 +334,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
           <text
             x={xStarPx}
             y={padT + plotH + 14}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="middle"
@@ -379,7 +345,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             <text
               x={xTaxPx}
               y={padT + plotH + 14}
-              fill="var(--accent)"
+              fill="var(--accent-primary)"
               fontSize="10"
               fontFamily="var(--font-mono)"
               textAnchor="middle"
@@ -390,7 +356,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
           <text
             x={W - padR}
             y={padT + plotH + 26}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="end"
@@ -400,7 +366,7 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
           <text
             x={padL - 2}
             y={padT - 9}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
           >
@@ -409,43 +375,43 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
         </svg>
       </div>
 
-      {/* Live Numeric Readout Strip */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
-          <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-            {pick(locale, "Consumer Share", "Konsumenten-Last")}
-          </div>
-          <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
-            {m.consumerSharePct}%
-          </div>
+      {/* Flache Kennzahlen-Leiste (keine verschachtelten Karten!) */}
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-[var(--ink-secondary)]">
+            {pick(locale, "Consumer share", "Konsumentenlast")}
+          </dt>
+          <dd className="font-mono text-base font-semibold tabular-nums text-[var(--ink-primary)]">
+            {m.consumerSharePct} %
+          </dd>
         </div>
-        <div className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
-          <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-            {pick(locale, "Producer Share", "Produzenten-Last")}
-          </div>
-          <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--text-secondary)]">
-            {m.producerSharePct}%
-          </div>
+        <div>
+          <dt className="text-xs text-[var(--ink-secondary)]">
+            {pick(locale, "Producer share", "Produzentenlast")}
+          </dt>
+          <dd className="font-mono text-base font-semibold tabular-nums text-[var(--ink-secondary)]">
+            {m.producerSharePct} %
+          </dd>
         </div>
-        <div className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
-          <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-            {pick(locale, "Quantity Drop Δx", "Mengenrückgang Δx")}
-          </div>
-          <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
+        <div>
+          <dt className="text-xs text-[var(--ink-secondary)]">
+            {pick(locale, "Quantity drop Δx", "Mengenrückgang Δx")}
+          </dt>
+          <dd className="font-mono text-base font-semibold tabular-nums text-[var(--ink-primary)]">
             -{m.deltaX}
-          </div>
+          </dd>
         </div>
-        <div className="rounded-[4px] border border-[var(--accent)]/50 bg-[var(--accent-soft)] px-3 py-2">
-          <div className="font-mono text-[10px] uppercase text-[var(--accent)]">
+        <div>
+          <dt className="text-xs text-[var(--ink-secondary)]">
             {pick(locale, "Harberger DWL", "Wohlfahrtsverlust")}
-          </div>
-          <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--accent)]">
+          </dt>
+          <dd className="font-mono text-base font-semibold tabular-nums text-[var(--accent-primary)]">
             {m.deadweightLoss} €
-          </div>
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+      <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
         {m.consumerSharePct >= 55
           ? pick(
               locale,
@@ -454,11 +420,11 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             )
           : pick(
               locale,
-              `With elastic demand (|ε| = ${elasticityMag.toFixed(1)}), buyers evade easily — quantity drops sharply (Δx = ${m.deltaX}) and deadweight loss rises to ${m.deadweightLoss} €.`,
-              `Bei elastischer Nachfrage (|ε| = ${elasticityMag.toFixed(1)}) weichen Käufer aus — die Menge bricht stark ein (Δx = ${m.deltaX}) und der Wohlfahrtsverlust steigt auf ${m.deadweightLoss} €.`
+              `With elastic demand (|ε| = ${elasticityMag.toFixed(1)}), buyers evade easily — quantity drops by Δx = ${m.deltaX} and deadweight loss rises to ${m.deadweightLoss} €.`,
+              `Bei elastischer Nachfrage (|ε| = ${elasticityMag.toFixed(1)}) weichen Käufer aus — die Menge sinkt um Δx = ${m.deltaX} und der Wohlfahrtsverlust steigt auf ${m.deadweightLoss} €.`
             )}
       </p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -470,7 +436,6 @@ function AmorosoRobinsonExplorer({ locale }: { locale: "en" | "de" }) {
     [elasticityMag]
   );
 
-  // Build curve R'(ε) = 80 * (1 - 1/|ε|) for |ε| in [0.5, 4.0]
   const W = 400;
   const H = 155;
   const padL = 42;
@@ -501,107 +466,102 @@ function AmorosoRobinsonExplorer({ locale }: { locale: "en" | "de" }) {
   const activeY = mapY(pt.marginalRevenue);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={SPRING_UI}
-      className="mt-6 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-          <Sliders className="h-3.5 w-3.5" />
+    <div className="mt-6 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+          <SlidersHorizontal
+            size={16}
+            weight="regular"
+            className="text-[var(--accent-primary)]"
+            aria-hidden="true"
+          />
           <span>
             {pick(
               locale,
-              "Interactive Model · Amoroso–Robinson Marginal Revenue (p = 80 €)",
-              "Interaktives Modell · Amoroso-Robinson Grenzumsatz (p = 80 €)"
+              "Interactive model: Amoroso-Robinson marginal revenue (p = 80 €)",
+              "Interaktives Modell: Amoroso-Robinson-Grenzumsatz (p = 80 €)"
             )}
           </span>
         </div>
-        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent)]">
+        <span className="font-mono text-sm font-semibold tabular-nums text-[var(--accent-primary)]">
           R&apos;(x) = {pt.marginalRevenue} €
         </span>
       </div>
 
       <div className="mt-3">
-        <div className="flex items-center justify-between font-mono text-xs">
-          <span className="text-[var(--text-secondary)]">
-            {pick(locale, "Elasticity Magnitude |ε|", "Elastizitäts-Betrag |ε|")}
-          </span>
-          <span className="tabular-nums text-[var(--text-primary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <label
+            htmlFor="ar-elasticity-slider"
+            className="text-[var(--ink-secondary)]"
+          >
+            {pick(locale, "Elasticity magnitude |ε|", "Elastizitätsbetrag |ε|")}
+          </label>
+          <span className="font-mono tabular-nums text-[var(--ink-primary)]">
             ε = {pt.elasticity.toFixed(2)} ·{" "}
             {pt.regime === "elastic"
-              ? pick(locale, "Elastic (R' > 0 · Profitable Zone)", "Elastisch (R' > 0 · Monopolbereich)")
+              ? pick(locale, "Elastic (R' > 0)", "Elastisch (R' > 0)")
               : pt.regime === "unit_elastic"
-                ? pick(locale, "Unit Elastic (Revenue Max: R' = 0)", "Einheitselastisch (Umsatzmaximum: R' = 0)")
-                : pick(locale, "Inelastic (R' < 0 · Never Optimal)", "Unelastisch (R' < 0 · Nie optimal)")}
+                ? pick(locale, "Unit elastic (R' = 0)", "Einheitselastisch (R' = 0)")
+                : pick(locale, "Inelastic (R' < 0)", "Unelastisch (R' < 0)")}
           </span>
         </div>
         <input
+          id="ar-elasticity-slider"
           type="range"
           min={0.5}
           max={4.0}
           step={0.1}
           value={elasticityMag}
           onChange={(e) => setElasticityMag(Number(e.target.value))}
-          aria-label={pick(locale, "Elasticity magnitude", "Betrag der Elastizität")}
-          className="mt-2 w-full accent-[var(--accent)]"
+          className="mt-2 h-10 w-full cursor-pointer accent-[var(--accent-primary)]"
         />
       </div>
 
-      <div className="mt-3 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5">
+      <div className="mt-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
-          {/* Inelastic forbidden zone shading */}
           <rect
             x={padL}
             y={padT}
             width={unitX - padL}
             height={plotH}
-            fill="var(--highlight)"
-            fillOpacity="0.35"
+            fill="var(--highlight-bg)"
+            fillOpacity="0.55"
           />
-          {/* Zero line R'(x) = 0 */}
           <line
             x1={padL}
             y1={zeroY}
             x2={W - padR}
             y2={zeroY}
-            stroke="var(--border-strong)"
+            stroke="var(--border-subtle)"
             strokeDasharray="4 3"
           />
-          {/* Unit elastic vertical line |ε| = 1 */}
           <line
             x1={unitX}
             y1={padT}
             x2={unitX}
             y2={padT + plotH}
-            stroke="var(--highlight-border)"
+            stroke="var(--feedback-warn)"
             strokeDasharray="3 3"
           />
-          {/* Curve (ink-draw on open) */}
-          <motion.path
+          <path
             d={pathD}
             fill="none"
-            stroke="var(--text-primary)"
+            stroke="var(--ink-primary)"
             strokeWidth="2"
             strokeLinecap="round"
-            initial={{ pathLength: 0, opacity: 0.3 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           />
-          {/* Current marker (glides with Spring Physics) */}
-          <motion.circle
-            animate={{ cx: activeX, cy: activeY }}
-            transition={SPRING_UI}
+          <circle
+            cx={activeX}
+            cy={activeY}
             r="5"
-            fill="var(--accent)"
+            fill="var(--accent-primary)"
             stroke="var(--bg-surface)"
             strokeWidth="1.5"
           />
           <text
             x={padL - 6}
             y={zeroY + 3}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="end"
@@ -611,25 +571,25 @@ function AmorosoRobinsonExplorer({ locale }: { locale: "en" | "de" }) {
           <text
             x={unitX}
             y={padT + plotH + 16}
-            fill="var(--accent)"
+            fill="var(--accent-primary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="middle"
           >
-            |ε|=1
+            |ε| = 1
           </text>
           <text
             x={W - padR}
             y={padT + plotH + 16}
-            fill="var(--text-muted)"
+            fill="var(--ink-secondary)"
             fontSize="10"
             fontFamily="var(--font-mono)"
             textAnchor="end"
           >
-            |ε|=4.0
+            |ε| = 4.0
           </text>
         </svg>
       </div>
-    </motion.div>
+    </div>
   );
 }

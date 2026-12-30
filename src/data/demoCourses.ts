@@ -845,7 +845,7 @@ Bei sogenannten **Kernbeschränkungen** (Hardcore-Kartelle wie Preis-, Quoten- o
  */
 export function createEmptyLearningState(): PersistedLearningState {
   return {
-    version: 3,
+    version: 4,
     courses: [],
     cards: [],
     bktStates: {},
@@ -855,8 +855,9 @@ export function createEmptyLearningState(): PersistedLearningState {
       easyDays: [0], // Sunday default Easy Day
     },
     activeCourseId: "",
-    theme: "dark",
-    locale: "en",
+    theme: "light",
+    readingFont: "sans",
+    locale: "de",
   };
 }
 
