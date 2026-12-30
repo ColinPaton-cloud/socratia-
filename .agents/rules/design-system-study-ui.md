@@ -3,49 +3,49 @@ trigger: glob
 globs: "*.css, *.scss, *.tsx, *.jsx, *.html, *.vue, *.svelte, tailwind.config.*"
 ---
 
-# Design-System: Oxford Pine & Botanical Mineral (Read- / Operate-Modus)
+# Design-System: Oxford Library Pine & Antique Brass (Read- / Operate-Modus)
 
 ## 1. OKLCH-Farbsystem (100 % sRGB In-Gamut, ≤10 % Akzentanteil)
-Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche und kein grelles Giftgrün. Akzentfarben bleiben streng auf ≤10 % der sichtbaren Fläche beschränkt (Restrained-Strategie). Standardstart ist der augenschonende Oxford-Pine-Dunkelmodus, mit direktem Hell-/Dunkel-Umschalter in der Kopfzeile.
+Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche und kein grelles Giftgrün. Standardstart ist der Oxford-Dunkelmodus (tiefes Bibliotheks-Tannengrün + warmes antikes Messing/Gold), mit direktem **Hell / Dunkel**-Umschalter in der Kopfzeile.
 
-### Hellmodus (`:root` – Botanical Mineral & Deep Pine)
+### Hellmodus (`:root` – Warmes Archivpapier & Tiefes Tannengrün)
 ```css
 :root {
-  --bg-canvas: oklch(0.974 0.005 155);      /* #F4F8F5 */
-  --bg-surface: oklch(0.993 0.003 155);     /* #FBFEFC */
-  --bg-subtle: oklch(0.942 0.009 155);      /* #E7EFEA */
-  --border-subtle: oklch(0.870 0.012 155);  /* #CEDAD2 */
-  --ink-primary: oklch(0.215 0.015 162);    /* #131D19 */
-  --ink-secondary: oklch(0.445 0.018 162);  /* #4B5B54 */
-  --accent-primary: oklch(0.435 0.095 160); /* #166246 */
-  --accent-btn-bg: oklch(0.410 0.095 160);  /* #135A40 */
-  --accent-on: oklch(0.985 0.003 155);      /* #F8FBF9 */
-  --feedback-warn: oklch(0.495 0.100 62);   /* #8A531B – ruhiges Ocker statt Stress-Rot */
-  --feedback-ok: oklch(0.435 0.095 160);    /* #166246 */
-  --highlight-bg: oklch(0.938 0.062 95);    /* #F7EBBC */
-  --highlight-ink: oklch(0.215 0.015 162);  /* #131D19 */
+  --bg-canvas: oklch(0.974 0.008 92);       /* #F8F6F0 */
+  --bg-surface: oklch(0.992 0.004 92);      /* #FDFCF9 */
+  --bg-subtle: oklch(0.942 0.011 110);      /* #ECECE3 */
+  --border-subtle: oklch(0.868 0.014 115);  /* #D4D5CB */
+  --ink-primary: oklch(0.215 0.016 162);    /* #131D19 */
+  --ink-secondary: oklch(0.445 0.016 155);  /* #4C5A53 */
+  --accent-primary: oklch(0.405 0.088 160); /* #145A40 */
+  --accent-btn-bg: oklch(0.390 0.088 160);  /* #12543B */
+  --accent-on: oklch(0.985 0.006 92);       /* #FAF9F5 */
+  --feedback-warn: oklch(0.505 0.105 68);   /* #8E5A1A */
+  --feedback-ok: oklch(0.405 0.088 160);    /* #145A40 */
+  --highlight-bg: oklch(0.935 0.068 92);    /* #F6E8B4 */
+  --highlight-ink: oklch(0.215 0.016 162);  /* #131D19 */
 }
 ```
 
-### Dunkelmodus (`[data-theme="dark"]` – Oxford Pine Slate, Anti-Glare, Elevation NUR über hellere Flächen)
+### Dunkelmodus (`[data-theme="dark"]` – Oxford Library Forest & Antique Brass)
 - Body-Kontrast unter APCA `Lc -90` (keine Halation), Secondary mindestens `Lc -60`.
-- Im Dunkelmodus **keine** schweren Schatten zur Tiefenstaffelung – Hierarchie entsteht ausschließlich über hellere Flächen (`--bg-canvas` -> `--bg-surface` -> `--bg-subtle`) + `1px solid var(--border-subtle)`.
+- Elevation entsteht ausschließlich über hellere Tannengrün-Flächen (`--bg-canvas` -> `--bg-surface` -> `--bg-subtle`) + `1px solid var(--border-subtle)`.
 
 ```css
 [data-theme="dark"] {
-  --bg-canvas: oklch(0.182 0.014 164);      /* #0E1613 */
-  --bg-surface: oklch(0.224 0.016 164);     /* #15201C */
-  --bg-subtle: oklch(0.266 0.018 164);      /* #1D2B26 */
-  --border-subtle: oklch(0.328 0.018 162);  /* #2B3B35 */
-  --ink-primary: oklch(0.892 0.008 158);    /* #D6DFDA */
-  --ink-secondary: oklch(0.768 0.012 158);  /* #ADB9B3 */
-  --accent-primary: oklch(0.765 0.105 160); /* #6BC79E */
-  --accent-btn-bg: oklch(0.435 0.095 160);  /* #166246 */
-  --accent-on: oklch(0.985 0.003 155);      /* #F8FBF9 */
-  --feedback-warn: oklch(0.795 0.105 72);   /* #E6B16E */
-  --feedback-ok: oklch(0.765 0.105 160);    /* #6BC79E */
-  --highlight-bg: oklch(0.350 0.042 92);    /* #423A20 */
-  --highlight-ink: oklch(0.915 0.008 95);   /* #E4E3DD */
+  --bg-canvas: oklch(0.185 0.017 162);      /* #0E1713 */
+  --bg-surface: oklch(0.228 0.020 162);     /* #15221C */
+  --bg-subtle: oklch(0.270 0.022 162);      /* #1D2E26 */
+  --border-subtle: oklch(0.338 0.022 160);  /* #2D4037 */
+  --ink-primary: oklch(0.900 0.012 88);     /* #E2DFD5 */
+  --ink-secondary: oklch(0.768 0.014 140);  /* #B0B8B0 */
+  --accent-primary: oklch(0.785 0.095 82);  /* #D8B56C */
+  --accent-btn-bg: oklch(0.760 0.095 82);   /* #CFA95D */
+  --accent-on: oklch(0.180 0.018 162);      /* #0D1612 */
+  --feedback-warn: oklch(0.765 0.115 62);   /* #E2A45A */
+  --feedback-ok: oklch(0.745 0.100 156);    /* #6EC398 */
+  --highlight-bg: oklch(0.335 0.045 86);    /* #423820 */
+  --highlight-ink: oklch(0.920 0.012 88);   /* #E8E5DA */
 }
 ```
 
