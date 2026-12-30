@@ -13,6 +13,8 @@ import {
 } from "@/lib/rateLimit";
 import {
   buildDeterministicIntakeStep,
+  buildUploadPauseResponse,
+  detectUploadIntent,
   enforceIntakeContract,
   MAX_INTAKE_QUESTIONS,
   type IntakeCourseCatalogItem,
@@ -61,7 +63,19 @@ export async function POST(request: Request) {
 
     const { topic, messages, locale, forcePlan } = parsed.data;
     const catalog = parsed.data.catalog as IntakeCourseCatalogItem[];
-    const userTurns = messages.filter((m) => m.role === "user").length;
+    const userMessages = messages.filter((m) => m.role === "user");
+    const latestUserMsg = userMessages[userMessages.length - 1]?.content ?? topic;
+
+    // Immediate deterministic short-circuit when user wants to upload a script first
+    if (!forcePlan && detectUploadIntent(latestUserMsg)) {
+      return NextResponse.json({
+        ...buildUploadPauseResponse(locale),
+        mode: isLlmConfigured() ? resolveLlmConfig().provider : ("demo-fallback" as LlmProviderMode),
+        displayLabel: isLlmConfigured() ? resolveLlmConfig().displayLabel : "Lokal",
+      });
+    }
+
+    const userTurns = userMessages.length;
     const mustFinalize = forcePlan || userTurns > MAX_INTAKE_QUESTIONS;
 
     if (rate.downgradeToDemo || !isLlmConfigured()) {
@@ -88,20 +102,22 @@ export async function POST(request: Request) {
           "GOAL: Gather only the essential context from the student (1 concise question per turn, max 3 questions total) to design the optimal study session: (1) concrete goal & available time, (2) current prior knowledge / specific hurdle, (3) whether they have a script or want hands-on practice/exam check.",
           "STRICT RULES:",
           "- ANTI-SYCOPHANCY: Zero flattery ('Great topic!', 'Awesome!', 'Sounds great!'). Calm, concise, structured.",
+          "- NEVER invent or substitute a random topic! If the student says they want to upload a script/PDF or have not named a real topic yet, set `requestUpload: true`, `ready: false`, `plan: null` and instruct them briefly to upload their script now.",
           "- If you need more context AND mustFinalize is false: set ready=false, ask ONE crisp question, give a 1-line rationale, and provide 2–3 short quickReplies.",
           "- Once you have enough context OR mustFinalize is true: set ready=true and return a complete `plan` tailored to the student's time, level, and loaded courses.",
           "- Only reference real course/passage IDs from `loadedCourses` in `matchedCourseId` / `matchedPassageId`, otherwise set them to null and `needsScriptUpload: true`.",
-          '- Output ONLY valid JSON matching: { "ready": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
+          '- Output ONLY valid JSON matching: { "ready": boolean, "requestUpload": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
         ].join("\n")
       : [
           "Du bist Socratias ruhiger, evidenzbasierter Lernplanungs-Assistent. Antworte auf DEUTSCH.",
           "ZIEL: Frage gezielt und knapp den wichtigsten Kontext vom Studierenden ab (genau 1 präzise Frage pro Schritt, insgesamt max. 3 Rückfragen), um die optimale Lerneinheit zu planen: (1) konkretes Ziel & verfügbare Zeit, (2) aktuelles Vorwissen / konkrete Hürde, (3) vorhandenes Skript vs. direkter Fokus auf Übung/Prüfungs-Check.",
           "STRIKTE REGELN:",
           "- ANTI-SYCOPHANCY: Keine Schmeicheleien ('Tolles Thema!', 'Super Wahl!', 'Großartig!'). Ruhig, sachlich, klar.",
+          "- NIEMALS ein zufälliges Thema erfinden! Wenn der Studierende ankündigt, gleich ein Skript/PDF hochzuladen, oder noch kein konkretes Fachthema genannt hat, setze `requestUpload: true`, `ready: false`, `plan: null` und bitte kurz darum, die Datei jetzt hochzuladen.",
           "- Wenn noch wichtiger Kontext fehlt UND mustFinalize=false: setze ready=false, stelle genau EINE kurze Frage, gib eine knappe Begründung (`rationale`) und 2–3 kurze `quickReplies` als Klick-Vorschläge.",
           "- Sobald genug Kontext vorliegt ODER mustFinalize=true: setze ready=true und erstelle einen vollständigen `plan` passend zu Zeit, Vorwissen und vorhandenen Kursen.",
           "- Referenziere in `matchedCourseId` / `matchedPassageId` NUR echte IDs aus `loadedCourses`, sonst null und `needsScriptUpload: true`.",
-          '- Antworte AUSSCHLIESSLICH als valides JSON im exakten Schema: { "ready": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
+          '- Antworte AUSSCHLIESSLICH als valides JSON im exakten Schema: { "ready": boolean, "requestUpload": boolean, "question": string|null, "rationale": string|null, "quickReplies": string[], "plan": null | { "title": string, "summary": string, "totalMinutes": number, "matchedCourseId": string|null, "matchedPassageId": string|null, "needsScriptUpload": boolean, "recommendedStartTab": "today"|"courses"|"lab"|"exam", "recommendedLabSubMode": "scaffolding"|"feynman"|null, "recommendedScaffolding": "worked_example"|"completion"|"free_transfer", "phases": [{ "id": "warmup"|"script"|"tutor"|"feynman", "label": string, "durationMinutes": number, "targetTab": "today"|"courses"|"lab"|"exam", "description": string }] } }.',
         ].join("\n");
 
     const promptPayload = {

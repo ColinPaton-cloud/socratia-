@@ -61,6 +61,7 @@ export const StudyIntakePlanSchema = z.object({
 
 export const StudyIntakeResponseSchema = z.object({
   ready: z.boolean(),
+  requestUpload: z.boolean().optional().default(false),
   question: z.string().max(320).optional().nullable(),
   rationale: z.string().max(220).optional().nullable(),
   quickReplies: z.array(z.string().min(1).max(70)).max(4).optional().default([]),
@@ -69,6 +70,54 @@ export const StudyIntakeResponseSchema = z.object({
 
 export type StudyIntakePlan = z.infer<typeof StudyIntakePlanSchema>;
 export type StudyIntakeResponse = z.infer<typeof StudyIntakeResponseSchema>;
+
+/**
+ * Deterministically detects when the student says they want to upload/import
+ * a script, PDF, slides, or notes — so the planner pauses and opens the upload
+ * dialog instead of inventing a random topic or plan without their file.
+ */
+export function detectUploadIntent(text: string): boolean {
+  const normalized = text.toLowerCase().trim();
+  if (!normalized) return false;
+  const hasUploadVerb =
+    /\b(hochlad\w*|lade\b.*\bhoch|hochlade|importier\w*|anhäng\w*|einreich\w*|upload\w*|import\b|attach\w*)/i.test(
+      normalized
+    );
+  const hasDocumentNoun =
+    /\b(skript\w*|pdf\w*|datei\w*|folien|unterlagen|mitschrift\w*|vorlesung\w*|notizen|markdown|script\w*|file\w*|slides|notes|document\w*)/i.test(
+      normalized
+    );
+  if (hasUploadVerb && hasDocumentNoun) return true;
+  if (
+    /\b(lade\s+(gleich|jetzt|kurz|erstmal)?\s*(noch\s*)?(ein|mein|das)\s+(skript|pdf|datei|dokument))/i.test(
+      normalized
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(gleich|erstmal|jetzt)\s+(ein|mein)\s+(skript|pdf)\b/i.test(normalized)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function buildUploadPauseResponse(locale: Locale): StudyIntakeResponse {
+  const isEn = locale === "en";
+  return {
+    ready: false,
+    requestUpload: true,
+    question: isEn
+      ? "Upload your lecture script (.pdf, .md, or .txt) now. Once imported, we will tailor your study session directly to your material."
+      : "Lade dein Skript (.pdf, .md oder .txt) jetzt hoch. Sobald es importiert ist, planen wir deine Lerneinheit direkt auf Basis deiner Datei.",
+    rationale: isEn
+      ? "Pauses session planning until your actual source material is available — no invented topics."
+      : "Pausiert die Planung, bis dein echtes Material vorliegt – keine erfundenen Themen.",
+    quickReplies: [],
+    plan: null,
+  };
+}
 
 export function buildCourseCatalogSummary(
   courses: Course[]
@@ -169,12 +218,22 @@ export function buildDeterministicIntakeStep(params: {
 }): StudyIntakeResponse {
   const { topic, messages, catalog, locale, forcePlan = false } = params;
   const isEn = locale === "en";
+  const userMessages = messages.filter((m) => m.role === "user");
+  const latestUserMessage =
+    userMessages[userMessages.length - 1]?.content ?? topic;
+
+  // Deterministic guard: if the student says they want to upload a script, pause and request upload
+  if (!forcePlan && detectUploadIntent(latestUserMessage)) {
+    return buildUploadPauseResponse(locale);
+  }
+
   // Count follow-up answers after the initial topic
-  const userTurns = messages.filter((m) => m.role === "user").length;
+  const userTurns = userMessages.length;
 
   if (!forcePlan && userTurns <= 1) {
     return {
       ready: false,
+      requestUpload: false,
       question: isEn
         ? `What is your main goal with "${topic}" today, and how much time do you have?`
         : `Was ist dein genaues Ziel für „${topic}“ heute, und wie viel Zeit hast du eingeplant?`,
@@ -199,6 +258,7 @@ export function buildDeterministicIntakeStep(params: {
   if (!forcePlan && userTurns === 2) {
     return {
       ready: false,
+      requestUpload: false,
       question: isEn
         ? "Where do you currently stand on this topic — brand new, partial intuition, or ready for exam-style transfer?"
         : "Wo stehst du bei diesem Thema gerade — ganz neu, grobes Verständnis mit Lücken oder schon klausurfit?",
@@ -224,6 +284,7 @@ export function buildDeterministicIntakeStep(params: {
     const matched = matchTopicToCatalog(topic, catalog);
     return {
       ready: false,
+      requestUpload: false,
       question: matched.courseId
         ? isEn
           ? "We found a matching script already loaded in Socratia. Do you want to work directly with it, or focus mainly on Socratic practice / Feynman explanation?"
@@ -370,6 +431,7 @@ export function buildDeterministicIntakeStep(params: {
 
   return {
     ready: true,
+    requestUpload: false,
     question: null,
     rationale: null,
     quickReplies: [],
@@ -413,7 +475,16 @@ export function enforceIntakeContract(params: {
   forcePlan?: boolean;
 }): StudyIntakeResponse {
   const { raw, topic, messages, catalog, locale, forcePlan = false } = params;
-  const userTurns = messages.filter((m) => m.role === "user").length;
+  const userMessages = messages.filter((m) => m.role === "user");
+  const latestUserMessage =
+    userMessages[userMessages.length - 1]?.content ?? topic;
+
+  // Deterministic override: never let the LLM invent a random topic when user says they are uploading a script
+  if (!forcePlan && detectUploadIntent(latestUserMessage)) {
+    return buildUploadPauseResponse(locale);
+  }
+
+  const userTurns = userMessages.length;
   const mustFinish = forcePlan || userTurns > MAX_INTAKE_QUESTIONS;
 
   const parsed = StudyIntakeResponseSchema.safeParse(raw);
@@ -428,6 +499,10 @@ export function enforceIntakeContract(params: {
   }
 
   const data = parsed.data;
+
+  if (data.requestUpload && !forcePlan) {
+    return buildUploadPauseResponse(locale);
+  }
 
   // Enforce hard question cap
   if (mustFinish && (!data.ready || !data.plan)) {
@@ -453,6 +528,7 @@ export function enforceIntakeContract(params: {
     }
     return {
       ready: false,
+      requestUpload: false,
       question: cleanQ,
       rationale: data.rationale
         ? stripSycophancy(data.rationale).cleaned.trim()
@@ -486,6 +562,7 @@ export function enforceIntakeContract(params: {
 
   return {
     ready: true,
+    requestUpload: false,
     question: null,
     rationale: null,
     quickReplies: [],

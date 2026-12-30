@@ -19,6 +19,8 @@ import { pick } from "@/lib/i18n";
 import { MOTION_OPEN } from "@/lib/motion";
 import {
   buildCourseCatalogSummary,
+  buildUploadPauseResponse,
+  detectUploadIntent,
   MAX_INTAKE_QUESTIONS,
   type IntakeMessage,
   type StudyIntakePlan,
@@ -58,6 +60,7 @@ export function StudyIntakeHero({
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const [replyInput, setReplyInput] = useState("");
   const [plan, setPlan] = useState<StudyIntakePlan | null>(null);
+  const [awaitingUpload, setAwaitingUpload] = useState(false);
   const [loading, setLoading] = useState(false);
   const [generatingGuide, setGeneratingGuide] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,12 +127,21 @@ export function StudyIntakeHero({
         return;
       }
 
-      if (data.ready && data.plan) {
+      if (data.requestUpload) {
+        setAwaitingUpload(true);
+        setCurrentQuestion(data.question ?? null);
+        setCurrentRationale(data.rationale ?? null);
+        setQuickReplies([]);
+        setPlan(null);
+        onRequestScriptUpload?.();
+      } else if (data.ready && data.plan) {
+        setAwaitingUpload(false);
         setPlan(data.plan as StudyIntakePlan);
         setCurrentQuestion(null);
         setCurrentRationale(null);
         setQuickReplies([]);
       } else if (data.question) {
+        setAwaitingUpload(false);
         setCurrentQuestion(data.question);
         setCurrentRationale(data.rationale ?? null);
         setQuickReplies(
@@ -153,11 +165,28 @@ export function StudyIntakeHero({
     }
   };
 
+  const triggerUploadPause = (userLabel: string) => {
+    const pause = buildUploadPauseResponse(locale);
+    setActiveTopic(userLabel);
+    setAwaitingUpload(true);
+    setPlan(null);
+    setCurrentQuestion(pause.question ?? null);
+    setCurrentRationale(pause.rationale ?? null);
+    setQuickReplies([]);
+    setError(null);
+    onRequestScriptUpload?.();
+  };
+
   const handleStartTopic = async (chosenTopic?: string) => {
     const clean = (chosenTopic ?? topicInput).trim();
     if (clean.length < 2 || loading) return;
+    if (detectUploadIntent(clean)) {
+      triggerUploadPause(pick(locale, "Script Upload", "Skript-Import"));
+      return;
+    }
     const initialMessages: IntakeMessage[] = [{ role: "user", content: clean }];
     setActiveTopic(clean);
+    setAwaitingUpload(false);
     setTopicInput(clean);
     setMessages(initialMessages);
     setPlan(null);
@@ -167,6 +196,11 @@ export function StudyIntakeHero({
   const handleSendReply = async (answerText?: string) => {
     const clean = (answerText ?? replyInput).trim();
     if (!clean || !activeTopic || loading) return;
+    if (detectUploadIntent(clean)) {
+      setReplyInput("");
+      triggerUploadPause(activeTopic);
+      return;
+    }
     const nextMessages: IntakeMessage[] = [
       ...messages,
       { role: "user", content: clean },
@@ -208,6 +242,7 @@ export function StudyIntakeHero({
 
   const handleReset = () => {
     setActiveTopic(null);
+    setAwaitingUpload(false);
     setTopicInput("");
     setMessages([]);
     setCurrentQuestion(null);
@@ -507,6 +542,43 @@ export function StudyIntakeHero({
 
             {loading ? (
               <DelayedSkeleton lines={3} className="py-2" />
+            ) : awaitingUpload ? (
+              <div className="space-y-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+                <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)]">
+                  {currentQuestion ??
+                    pick(
+                      locale,
+                      "Upload your lecture script (.pdf, .md, or .txt) now.",
+                      "Lade dein Vorlesungsskript (.pdf, .md oder .txt) jetzt hoch."
+                    )}
+                </h2>
+                {currentRationale && (
+                  <p className="text-sm text-[var(--ink-secondary)]">
+                    {currentRationale}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  {onRequestScriptUpload && (
+                    <button
+                      type="button"
+                      onClick={onRequestScriptUpload}
+                      className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                    >
+                      <UploadSimple size={16} weight="regular" />
+                      <span>
+                        {pick(locale, "Select script file", "Skript-Datei auswählen")}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="btn-secondary pressable min-h-[44px] rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                  >
+                    {pick(locale, "Enter topic instead", "Stattdessen Thema eingeben")}
+                  </button>
+                </div>
+              </div>
             ) : (
               currentQuestion && (
                 <div className="space-y-4">

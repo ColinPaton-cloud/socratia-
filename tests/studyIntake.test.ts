@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDeterministicIntakeStep,
+  detectUploadIntent,
   enforceIntakeContract,
   matchTopicToCatalog,
   type IntakeCourseCatalogItem,
@@ -110,5 +111,38 @@ describe("Conversational Study Session Intake Engine", () => {
     });
     expect(forced.ready).toBe(true);
     expect(forced.plan).toBeTruthy();
+  });
+
+  it("pauses and requests script upload instead of inventing a random topic when student announces an upload", () => {
+    expect(detectUploadIntent("Ich lade gleich ein Skript hoch")).toBe(true);
+    expect(detectUploadIntent("Ich lade mein PDF-/Markdown-Skript hoch")).toBe(true);
+    expect(detectUploadIntent("I'll upload my PDF script now")).toBe(true);
+    expect(detectUploadIntent("Mikroökonomie Preiselastizität")).toBe(false);
+
+    const paused = enforceIntakeContract({
+      raw: {
+        ready: true,
+        plan: {
+          title: "Random Invented Topic",
+          summary: "Some random hallucinated plan",
+          totalMinutes: 25,
+          needsScriptUpload: false,
+          recommendedStartTab: "courses",
+          recommendedScaffolding: "worked_example",
+          phases: [
+            { id: "warmup", label: "Warmup", durationMinutes: 10, targetTab: "today", description: "Random warmup" },
+            { id: "script", label: "Script", durationMinutes: 15, targetTab: "courses", description: "Random script" },
+          ],
+        },
+      },
+      topic: "Ich lade gleich ein Skript hoch",
+      messages: [{ role: "user", content: "Ich lade gleich ein Skript hoch" }],
+      catalog: [],
+      locale: "de",
+    });
+
+    expect(paused.ready).toBe(false);
+    expect(paused.requestUpload).toBe(true);
+    expect(paused.plan).toBeNull();
   });
 });
