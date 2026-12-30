@@ -19,11 +19,11 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#121212",
-          color: "#E0E0E0",
+          backgroundColor: "#0F1613",
+          color: "#E4E0D5",
           padding: "64px 72px",
           fontFamily: "Georgia, serif",
-          borderTop: "4px solid #DF7A64",
+          borderTop: "4px solid #D4A359",
         }}
       >
         <div
@@ -39,14 +39,14 @@ export default function OpenGraphImage() {
                 width: "52px",
                 height: "52px",
                 borderRadius: "8px",
-                border: "2px solid #3E3E46",
-                backgroundColor: "#1A1A1C",
+                border: "2px solid #364C42",
+                backgroundColor: "#16201C",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "30px",
                 fontWeight: 700,
-                color: "#E0E0E0",
+                color: "#E4E0D5",
               }}
             >
               S
@@ -58,7 +58,7 @@ export default function OpenGraphImage() {
                   fontSize: "12px",
                   fontFamily: "monospace",
                   letterSpacing: "0.18em",
-                  color: "#A6A49E",
+                  color: "#A6AEA7",
                 }}
               >
                 BOUNDED TUTOR · FOLIO
@@ -70,9 +70,9 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "14px",
               fontFamily: "monospace",
-              color: "#DF7A64",
-              backgroundColor: "#2B1F1C",
-              border: "1px solid #DF7A6455",
+              color: "#D4A359",
+              backgroundColor: "#262319",
+              border: "1px solid #D4A35966",
               borderRadius: "6px",
               padding: "8px 16px",
             }}
@@ -110,11 +110,11 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "16px",
-            borderTop: "1px solid #2C2C31",
+            borderTop: "1px solid #25352E",
             paddingTop: "24px",
             fontFamily: "monospace",
             fontSize: "16px",
-            color: "#A6A49E",
+            color: "#A6AEA7",
           }}
         >
           <span>Next.js · TypeScript</span>

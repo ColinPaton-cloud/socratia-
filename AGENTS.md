@@ -15,9 +15,9 @@
 
 ## 2. Design-Verfassung ("Calm Editorial" – Anti-KI-Design)
 - **Explizit verboten:** Keine lila/blauen Farbverläufe, keine Neon-Glows, keine generischen Dashboard-Boxen mit harten Rahmen, keine permanenten überladenen Sidebars, keine dekorativen Maskottchen, kein Konfetti, keine Gamification-Dark-Patterns.
-- **Farbsystem Light Mode (Warm Paper):** Hintergrund `#FBF9F3`, erhöhte Flächen `#FFFFFF` mit sehr feiner Haarlinie (`#E8E5DC`), Haupttext tiefes Anthrazit `#1A1A1A`, Sekundärtext `#5F5E5C`.
-- **Farbsystem Dark Mode (Anti-Halation):** Hintergrund `#121212` (niemals `#000000`), erhöhte Flächen `#1A1A1C`, Text Off-White `#E0E0E0` (niemals `#FFFFFF`). Im Dark Mode Schriftgewicht für Fließtext leicht anheben (`400` -> `500`) und Zeilenhöhe um ~12 % erhöhen.
-- **Signaling-Disziplin:** Genau EINE organische Akzentfarbe für Hauptaktionen (Warmes Terrakotta `#C8553D`, im Dark Mode leicht entsättigt `#DF7A64`) und genau EINE sanfte Textmarker-Farbe (Blassgelb `#F6E7B0` / Dark `#3D351E`) für Schlüsselstellen. Niemals Status nur über Farbe kodieren (immer + Icon/Form).
+- **Farbsystem Light Mode (Warm Archival Parchment):** Hintergrund `#F8F6EF`, erhöhte Flächen `#FFFFFF` mit sehr feiner Haarlinie (`#DDD8C8`), Haupttext tiefes Tintengrün-Anthrazit `#17211C`, Sekundärtext `#4E5A53`.
+- **Farbsystem Dark Mode (Oxford Botanical Study – Anti-Halation):** Hintergrund tiefes Bibliotheks-Grünschwarz `#0F1613` (niemals `#000000`), erhöhte Flächen Wald-Schiefer `#16201C`, Text warmes Pergament `#E4E0D5` (niemals `#FFFFFF`). Im Dark Mode Schriftgewicht für Fließtext leicht anheben (`400` -> `500`) und Zeilenhöhe um ~12 % erhöhen.
+- **Signaling-Disziplin:** Genau EINE organische Akzentfarbe für Hauptaktionen (Mattes Antikes Messing `#D4A359` im Dark Mode, `#94651E` im Light Mode) und genau EINE sanfte Textmarker-Farbe (Sanftes Salbei `#26362C` Dark / `#E5EFE7` Light) für Schlüsselstellen. Niemals Status nur über Farbe kodieren (immer + Icon/Form).
 - **Typografie & Cognitive Load:** Serifenschrift (z. B. Newsreader oder Source Serif 4) für Vorlesungstexte, klare Sans-Serif (Inter / Plus Jakarta Sans) für UI-Chrome, JetBrains Mono für Formeln/Tastenkürzel/Badges. Lesetexte strikt auf `55ch–68ch` Breite, `18px` Basisgröße und `1.6` Zeilenhöhe begrenzen. WCAG-Kontrast mindestens 4.5:1.
 - **Split-Attention vermeiden:** Skript, Markierungen, interaktive Diagramme, Inline-Abrufkarten und sokratisches Feedback bleiben räumlich verbunden in einer maximal 2-spaltigen Ansicht (keine Fenster- oder Tab-Sprünge).
 

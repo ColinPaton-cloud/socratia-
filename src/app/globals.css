@@ -7,54 +7,54 @@
 }
 
 :root {
-  /* Light Mode: Warm Archival Paper (AGENTS.md §2) */
-  --bg-canvas: #FBF9F3;
+  /* Light Mode: Warm Archival Parchment & Antique Brass (Oxford Botanical Study) */
+  --bg-canvas: #F8F6EF;
   --bg-surface: #FFFFFF;
-  --bg-elevated: #F6F3EA;
-  --bg-subtle: #F1EDE2;
-  --border-hairline: #E3DFD3;
-  --border-strong: #CEC8B8;
-  --text-primary: #1A1A1A;
-  --text-secondary: #5F5E5C;
-  --text-muted: #7C7A75;
-  --accent: #C8553D;
-  --accent-hover: #AE442E;
-  --accent-soft: #F7E8E3;
-  --highlight: #F6E7B0;
-  --highlight-border: #D9BF6C;
+  --bg-elevated: #F1EDE2;
+  --bg-subtle: #EDE9DC;
+  --border-hairline: #DDD8C8;
+  --border-strong: #C5BEB0;
+  --text-primary: #17211C;
+  --text-secondary: #4E5A53;
+  --text-muted: #69756E;
+  --accent: #94651E;
+  --accent-hover: #7A5216;
+  --accent-soft: #F4ECDB;
+  --highlight: #E5EFE7;
+  --highlight-border: #8FB29B;
   --prose-weight: 400;
   --prose-leading: 1.62;
   --grain-opacity: 0.024;
-  --dot-color: rgba(26, 26, 26, 0.055);
-  --specular: rgba(255, 255, 255, 0.9);
-  --shadow-soft: rgba(26, 24, 20, 0.08);
-  --dock-bg: rgba(255, 254, 250, 0.86);
+  --dot-color: rgba(23, 33, 28, 0.06);
+  --specular: rgba(255, 255, 255, 0.92);
+  --shadow-soft: rgba(15, 22, 19, 0.08);
+  --dock-bg: rgba(248, 246, 239, 0.88);
 }
 
 .dark {
-  /* Signature Dark Mode: Nocturnal Atelier Obsidian (AGENTS.md §2) — NEVER #000000 or #FFFFFF */
-  --bg-canvas: #121212;
-  --bg-surface: #1A1A1C;
-  --bg-elevated: #222120;
-  --bg-subtle: #1B1A19;
-  --border-hairline: #292724;
-  --border-strong: #3B3733;
-  --text-primary: #E0E0E0;
-  --text-secondary: #A8A39A;
-  --text-muted: #7C7870;
-  --accent: #DF7A64;
-  --accent-hover: #EB8F7B;
-  --accent-soft: #2A1E1B;
-  --highlight: #3D351E;
-  --highlight-border: #7A6734;
+  /* Signature Dark Mode: Oxford Botanical Study (Deep Pine Slate & Brushed Antique Brass) */
+  --bg-canvas: #0F1613;
+  --bg-surface: #16201C;
+  --bg-elevated: #1D2A25;
+  --bg-subtle: #131C18;
+  --border-hairline: #25352E;
+  --border-strong: #364C42;
+  --text-primary: #E4E0D5;
+  --text-secondary: #A6AEA7;
+  --text-muted: #7A857D;
+  --accent: #D4A359;
+  --accent-hover: #E2B571;
+  --accent-soft: #262319;
+  --highlight: #26362C;
+  --highlight-border: #557460;
   /* Dark Mode readability adjustment: 400 -> 500 weight, +12% line-height */
   --prose-weight: 500;
   --prose-leading: 1.79;
-  --grain-opacity: 0.03;
-  --dot-color: rgba(224, 218, 206, 0.05);
-  --specular: rgba(255, 248, 236, 0.055);
-  --shadow-soft: rgba(0, 0, 0, 0.45);
-  --dock-bg: rgba(24, 23, 22, 0.84);
+  --grain-opacity: 0.028;
+  --dot-color: rgba(212, 163, 89, 0.085);
+  --specular: rgba(228, 224, 213, 0.065);
+  --shadow-soft: rgba(4, 8, 6, 0.55);
+  --dock-bg: rgba(18, 27, 23, 0.86);
 }
 
 html {
@@ -180,7 +180,7 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
-/* Contrast-calibrated primary Terracotta button: white ink in Light (#C8553D), deep charcoal in Dark (#DF7A64) -> >4.6:1 / 6.7:1 WCAG */
+/* Contrast-calibrated primary Antique Brass button: white ink in Light (#94651E -> 4.85:1), deep pine ink in Dark (#D4A359 -> 8.1:1 WCAG AAA) */
 .btn-accent {
   background-color: var(--accent);
   color: #ffffff;
@@ -192,7 +192,7 @@ body::before {
 }
 
 .dark .btn-accent {
-  color: #121212;
+  color: #0F1613;
 }
 
 /* Single organic pale-yellow highlighter selection */
