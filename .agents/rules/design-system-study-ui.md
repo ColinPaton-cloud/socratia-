@@ -3,46 +3,47 @@ trigger: glob
 globs: "*.css, *.scss, *.tsx, *.jsx, *.html, *.vue, *.svelte, tailwind.config.*"
 ---
 
-# Design-System: Archival Mineral & Prussian Ink (Read- / Operate-Modus)
+# Design-System: Oxford Pine & Botanical Mineral (Read- / Operate-Modus)
 
 ## 1. OKLCH-Farbsystem (100 % sRGB In-Gamut, ≤10 % Akzentanteil)
-Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche. Akzentfarben bleiben streng auf ≤10 % der sichtbaren Fläche beschränkt (Restrained-Strategie).
+Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche und kein grelles Giftgrün. Akzentfarben bleiben streng auf ≤10 % der sichtbaren Fläche beschränkt (Restrained-Strategie). Standardstart ist der augenschonende Oxford-Pine-Dunkelmodus, mit direktem Hell-/Dunkel-Umschalter in der Kopfzeile.
 
-### Hellmodus (Standard bei Tageslicht – `:root`)
+### Hellmodus (`:root` – Botanical Mineral & Deep Pine)
 ```css
 :root {
-  --bg-canvas: oklch(0.976 0.004 240);      /* #F5F7FA */
-  --bg-surface: oklch(0.994 0.002 240);     /* #FCFDFE */
-  --bg-subtle: oklch(0.946 0.006 240);      /* #EAEEF1 */
-  --border-subtle: oklch(0.878 0.008 240);  /* #D2D8DC */
-  --ink-primary: oklch(0.215 0.012 245);    /* #151A1F */
-  --ink-secondary: oklch(0.455 0.014 245);  /* #50585E */
-  --accent-primary: oklch(0.430 0.082 238); /* #195677 */
-  --accent-on: oklch(0.985 0.002 240);      /* #F9FAFB */
+  --bg-canvas: oklch(0.974 0.005 155);      /* #F4F8F5 */
+  --bg-surface: oklch(0.993 0.003 155);     /* #FBFEFC */
+  --bg-subtle: oklch(0.942 0.009 155);      /* #E7EFEA */
+  --border-subtle: oklch(0.870 0.012 155);  /* #CEDAD2 */
+  --ink-primary: oklch(0.215 0.015 162);    /* #131D19 */
+  --ink-secondary: oklch(0.445 0.018 162);  /* #4B5B54 */
+  --accent-primary: oklch(0.435 0.095 160); /* #166246 */
+  --accent-btn-bg: oklch(0.410 0.095 160);  /* #135A40 */
+  --accent-on: oklch(0.985 0.003 155);      /* #F8FBF9 */
   --feedback-warn: oklch(0.495 0.100 62);   /* #8A531B – ruhiges Ocker statt Stress-Rot */
-  --feedback-ok: oklch(0.440 0.085 162);    /* #196144 */
+  --feedback-ok: oklch(0.435 0.095 160);    /* #166246 */
   --highlight-bg: oklch(0.938 0.062 95);    /* #F7EBBC */
-  --highlight-ink: oklch(0.215 0.012 245);  /* #151A1F */
+  --highlight-ink: oklch(0.215 0.015 162);  /* #131D19 */
 }
 ```
 
-### Dunkelmodus (`[data-theme="dark"]` – Anti-Glare, Elevation NUR über hellere Flächen)
+### Dunkelmodus (`[data-theme="dark"]` – Oxford Pine Slate, Anti-Glare, Elevation NUR über hellere Flächen)
 - Body-Kontrast unter APCA `Lc -90` (keine Halation), Secondary mindestens `Lc -60`.
 - Im Dunkelmodus **keine** schweren Schatten zur Tiefenstaffelung – Hierarchie entsteht ausschließlich über hellere Flächen (`--bg-canvas` -> `--bg-surface` -> `--bg-subtle`) + `1px solid var(--border-subtle)`.
 
 ```css
 [data-theme="dark"] {
-  --bg-canvas: oklch(0.185 0.008 245);      /* #101316 */
-  --bg-surface: oklch(0.228 0.009 245);     /* #191D20 */
-  --bg-subtle: oklch(0.268 0.010 245);      /* #22272B */
-  --border-subtle: oklch(0.325 0.011 245);  /* #303539 */
-  --ink-primary: oklch(0.892 0.006 245);    /* #D8DCDF */
-  --ink-secondary: oklch(0.775 0.010 245);  /* #B1B7BC */
-  --accent-primary: oklch(0.780 0.090 232); /* #79C2E7 */
-  --accent-btn-bg: oklch(0.450 0.085 238);  /* #1D5B7F */
-  --accent-on: oklch(0.982 0.002 240);      /* #F8F9FA */
+  --bg-canvas: oklch(0.182 0.014 164);      /* #0E1613 */
+  --bg-surface: oklch(0.224 0.016 164);     /* #15201C */
+  --bg-subtle: oklch(0.266 0.018 164);      /* #1D2B26 */
+  --border-subtle: oklch(0.328 0.018 162);  /* #2B3B35 */
+  --ink-primary: oklch(0.892 0.008 158);    /* #D6DFDA */
+  --ink-secondary: oklch(0.768 0.012 158);  /* #ADB9B3 */
+  --accent-primary: oklch(0.765 0.105 160); /* #6BC79E */
+  --accent-btn-bg: oklch(0.435 0.095 160);  /* #166246 */
+  --accent-on: oklch(0.985 0.003 155);      /* #F8FBF9 */
   --feedback-warn: oklch(0.795 0.105 72);   /* #E6B16E */
-  --feedback-ok: oklch(0.775 0.095 162);    /* #7BC9A3 */
+  --feedback-ok: oklch(0.765 0.105 160);    /* #6BC79E */
   --highlight-bg: oklch(0.350 0.042 92);    /* #423A20 */
   --highlight-ink: oklch(0.915 0.008 95);   /* #E4E3DD */
 }

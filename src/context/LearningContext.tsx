@@ -239,11 +239,11 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
               locale: loaded.locale === "en" ? "en" : "de",
             });
           } else {
-            const needsV4LightUpgrade = (loaded.version ?? 1) < 4;
+            const needsV5OxfordUpgrade = (loaded.version ?? 1) < 5;
             setState({
               ...loaded,
-              version: 4,
-              theme: needsV4LightUpgrade ? "light" : loaded.theme,
+              version: 5,
+              theme: needsV5OxfordUpgrade ? "dark" : loaded.theme,
               readingFont: loaded.readingFont === "serif" ? "serif" : "sans",
               locale: loaded.locale === "en" ? "en" : "de",
             });

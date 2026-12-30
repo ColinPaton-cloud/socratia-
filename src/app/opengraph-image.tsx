@@ -19,11 +19,11 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#F5F7FA",
-          color: "#151A1F",
+          backgroundColor: "#0E1613",
+          color: "#D6DFDA",
           padding: "64px 72px",
           fontFamily: "sans-serif",
-          borderTop: "4px solid #195677",
+          borderTop: "4px solid #6BC79E",
         }}
       >
         <div
@@ -39,14 +39,14 @@ export default function OpenGraphImage() {
                 width: "48px",
                 height: "48px",
                 borderRadius: "8px",
-                border: "2px solid #195677",
-                backgroundColor: "#FCFDFE",
+                border: "2px solid #6BC79E",
+                backgroundColor: "#15201C",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "26px",
                 fontWeight: 700,
-                color: "#151A1F",
+                color: "#D6DFDA",
               }}
             >
               S
@@ -58,9 +58,9 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "15px",
               fontFamily: "monospace",
-              color: "#195677",
-              backgroundColor: "#EAEEF1",
-              border: "1px solid #D2D8DC",
+              color: "#6BC79E",
+              backgroundColor: "#15201C",
+              border: "1px solid #2B3B35",
               borderRadius: "6px",
               padding: "8px 16px",
             }}
@@ -76,7 +76,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.15,
               fontWeight: 600,
               maxWidth: "980px",
-              color: "#151A1F",
+              color: "#D6DFDA",
             }}
           >
             Konzentriert für Hochschulklausuren lernen — mit deterministischer Lernwissenschaft.
@@ -85,7 +85,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "24px",
               lineHeight: 1.45,
-              color: "#50585E",
+              color: "#ADB9B3",
               maxWidth: "880px",
             }}
           >
@@ -97,11 +97,11 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "16px",
-            borderTop: "1px solid #D2D8DC",
+            borderTop: "1px solid #2B3B35",
             paddingTop: "24px",
             fontFamily: "monospace",
             fontSize: "16px",
-            color: "#50585E",
+            color: "#ADB9B3",
           }}
         >
           <span>Next.js · TypeScript</span>

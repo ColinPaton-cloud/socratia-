@@ -269,12 +269,22 @@ export function FloatingHeader({
                 ? pick(locale, "Dark mode", "Dunkelmodus")
                 : pick(locale, "Light mode", "Hellmodus")
             }
-            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px]"
+            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] px-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] sm:px-2.5"
           >
             {state.theme === "light" ? (
-              <Moon size={18} weight="regular" aria-hidden="true" />
+              <>
+                <Moon size={17} weight="regular" aria-hidden="true" />
+                <span className="hidden md:inline">
+                  {pick(locale, "Dark", "Dunkel")}
+                </span>
+              </>
             ) : (
-              <Sun size={18} weight="fill" aria-hidden="true" />
+              <>
+                <Sun size={17} weight="fill" aria-hidden="true" />
+                <span className="hidden md:inline">
+                  {pick(locale, "Light", "Hell")}
+                </span>
+              </>
             )}
           </button>
         </div>
