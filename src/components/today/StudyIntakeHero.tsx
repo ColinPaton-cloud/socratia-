@@ -338,19 +338,19 @@ export function StudyIntakeHero({
   return (
     <section className="w-full">
       <AnimatePresence mode="wait" initial={false}>
-        {/* STATE 1: Calm Read-/Operate Entry */}
+        {/* STATE 1: Apple-Grade Read-/Operate Entry */}
         {!activeTopic && (
-          <div key="intake-entry" className="max-w-[66ch]">
+          <div key="intake-entry" className={compact ? "max-w-[66ch]" : "mx-auto max-w-[640px] pt-2 sm:pt-8"}>
             {!compact && (
               <>
-                <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+                <h1 className="apple-display text-[1.9rem] font-semibold leading-[1.12] text-[var(--ink-primary)] sm:text-[2.35rem]">
                   {pick(
                     locale,
                     "What are you studying today?",
                     "Was möchtest du heute lernen?"
                   )}
                 </h1>
-                <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
+                <p className="mt-3 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
                   {isEmptyWorkspace
                     ? pick(
                         locale,
@@ -371,7 +371,7 @@ export function StudyIntakeHero({
                 e.preventDefault();
                 void handleStartTopic();
               }}
-              className={`${compact ? "" : "mt-6"} rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2`}
+              className={`${compact ? "" : "mt-7"} apple-surface rounded-[20px] p-2.5`}
             >
               <label htmlFor="study-topic-input" className="sr-only">
                 {pick(
@@ -391,15 +391,15 @@ export function StudyIntakeHero({
                   "e.g. Microeconomics elasticity, Linear Algebra, Contract law…",
                   "z. B. Preiselastizität, Lineare Algebra, Vertragsrecht …"
                 )}
-                className="min-h-[44px] w-full bg-transparent px-3 py-2 text-base text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)] focus:outline-none"
+                className="min-h-[48px] w-full bg-transparent px-3.5 py-2.5 text-[1.05rem] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)] focus:outline-none"
               />
 
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-2 pt-2">
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-1.5 pt-2.5">
                 {onRequestScriptUpload ? (
                   <button
                     type="button"
                     onClick={onRequestScriptUpload}
-                    className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-[4px] px-3 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+                    className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
                   >
                     <UploadSimple size={16} weight="regular" />
                     <span>
@@ -413,7 +413,7 @@ export function StudyIntakeHero({
                 <button
                   type="submit"
                   disabled={topicInput.trim().length < 2 || loading}
-                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[4px] px-4 text-sm font-medium disabled:opacity-40 sm:min-h-[40px]"
+                  className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium disabled:opacity-40 sm:min-h-[40px]"
                 >
                   <span>
                     {pick(locale, "Plan session", "Lerneinheit planen")}
@@ -431,7 +431,7 @@ export function StudyIntakeHero({
                     key={item}
                     type="button"
                     onClick={() => void handleStartTopic(item)}
-                    className="btn-secondary pressable min-h-[44px] rounded-[6px] px-3 text-sm sm:min-h-[40px]"
+                    className="btn-secondary pressable min-h-[44px] rounded-full px-4 text-sm sm:min-h-[40px]"
                   >
                     {item}
                   </button>
@@ -439,7 +439,7 @@ export function StudyIntakeHero({
               </div>
             )}
 
-            {/* Empty State Direct Actions (flat row, NO 3-col card grid) */}
+            {/* Empty State Direct Actions (flat row, Apple Pill Controls) */}
             {isEmptyWorkspace && !compact && (
               <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
                 <p className="text-sm text-[var(--ink-secondary)]">
@@ -454,7 +454,7 @@ export function StudyIntakeHero({
                     <button
                       type="button"
                       onClick={onRequestScriptUpload}
-                      className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                      className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
                     >
                       <UploadSimple size={16} weight="regular" />
                       <span>
@@ -466,7 +466,7 @@ export function StudyIntakeHero({
                   <button
                     type="button"
                     onClick={loadDemoCourses}
-                    className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                    className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
                   >
                     <BookOpen size={16} weight="regular" />
                     <span>
@@ -478,7 +478,7 @@ export function StudyIntakeHero({
                     <button
                       type="button"
                       onClick={onOpenArchitecture}
-                      className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+                      className="pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
                     >
                       <Info size={16} weight="regular" />
                       <span>
@@ -693,7 +693,7 @@ export function StudyIntakeHero({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={MOTION_OPEN}
-            className="max-w-[66ch] rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+            className="apple-surface mx-auto max-w-[66ch] rounded-[20px] p-6 sm:p-7"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
               <div>

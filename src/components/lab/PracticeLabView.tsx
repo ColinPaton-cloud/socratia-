@@ -132,12 +132,12 @@ export function PracticeLabView() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+          <h1 className="apple-display text-[1.75rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[2.125rem]">
             {pick(locale, "Practice Lab", "Übungslabor")}
           </h1>
-          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             {pick(
               locale,
               "Adaptive scaffolding driven by BKT P(known) and structured Feynman checks.",
@@ -150,7 +150,7 @@ export function PracticeLabView() {
           type="button"
           onClick={() => setInspectorOpen((prev) => !prev)}
           aria-expanded={inspectorOpen}
-          className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
+          className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm sm:min-h-[40px]"
         >
           <Brain
             size={16}
@@ -163,7 +163,7 @@ export function PracticeLabView() {
         </button>
       </section>
 
-      {/* Course Selector + Lab Mode Toggle */}
+      {/* Course Selector + Apple Pill Lab Mode Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {localizedCourses.map((course) => (
@@ -171,9 +171,9 @@ export function PracticeLabView() {
               key={course.id}
               type="button"
               onClick={() => setActiveCourseId(course.id)}
-              className={`pressable min-h-[44px] rounded-[6px] border px-3.5 text-sm font-medium sm:min-h-[40px] ${
+              className={`pressable min-h-[44px] rounded-full border px-4 text-sm font-medium sm:min-h-[40px] ${
                 course.id === activeCourse.id
-                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  ? "apple-surface-quiet border-[var(--accent-primary)] text-[var(--ink-primary)]"
                   : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -182,7 +182,7 @@ export function PracticeLabView() {
           ))}
         </div>
 
-        <div className="inline-flex rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+        <div className="apple-pill-track inline-flex rounded-full p-1">
           {(
             [
               {
@@ -208,7 +208,7 @@ export function PracticeLabView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveLabSubMode(tab.id)}
-                className={`pressable relative inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium sm:min-h-[40px] ${
+                className={`pressable relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium sm:min-h-[40px] ${
                   active
                     ? "text-[var(--ink-primary)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -219,7 +219,7 @@ export function PracticeLabView() {
                     layoutId="lab-submode-pill"
                     transition={SPRING_FLUID}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[4px] bg-[var(--bg-surface)]"
+                    className="apple-pill-active absolute inset-0 rounded-full"
                   />
                 )}
                 <Icon

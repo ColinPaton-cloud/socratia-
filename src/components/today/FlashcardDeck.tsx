@@ -141,16 +141,16 @@ export function FlashcardDeck({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SPRING_FLUID}
-        className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8"
+        className="apple-surface rounded-[20px] p-8"
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3.5">
           <CheckCircle
-            size={22}
+            size={24}
             weight="fill"
             className="mt-0.5 shrink-0 text-[var(--feedback-ok)]"
           />
           <div>
-            <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
+            <h2 className="apple-heading text-lg font-semibold text-[var(--ink-primary)]">
               {pick(
                 locale,
                 "All due cards reviewed",
@@ -170,18 +170,18 @@ export function FlashcardDeck({
                     "Aktuell sind keine Abrufkarten fällig. Markiere im Skript Schlüsselstellen, um neue kontextverankerte Karten anzulegen."
                   )}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => setActiveTab("courses")}
-                className="btn-accent pressable inline-flex min-h-[44px] items-center rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                className="btn-accent pressable inline-flex min-h-[44px] items-center rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
               >
                 {pick(locale, "Open script workspace", "Skript-Ansicht öffnen")}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("lab")}
-                className="btn-secondary pressable inline-flex min-h-[44px] items-center rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
               >
                 {pick(locale, "Open practice lab", "Übungslabor öffnen")}
               </button>
@@ -198,7 +198,7 @@ export function FlashcardDeck({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
         <div className="flex flex-wrap items-center gap-2">
           {isInterleaved && (
-            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--ink-secondary)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs text-[var(--ink-secondary)]">
               <Shuffle
                 size={14}
                 weight="regular"
@@ -246,7 +246,7 @@ export function FlashcardDeck({
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.22}
           onDragEnd={handleDragEnd}
-          className={`relative rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
+          className={`apple-surface relative rounded-[20px] ${
             isRevealed ? "cursor-grab active:cursor-grabbing" : ""
           }`}
         >
@@ -256,14 +256,14 @@ export function FlashcardDeck({
               <motion.span
                 aria-hidden="true"
                 style={{ opacity: againCueOpacity }}
-                className="pointer-events-none absolute right-4 top-14 z-10 rounded-[4px] border border-[var(--feedback-warn)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--feedback-warn)]"
+                className="pointer-events-none absolute right-5 top-16 z-10 rounded-full border border-[var(--feedback-warn)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--feedback-warn)]"
               >
                 ← {pick(locale, "Again", "Nochmal")}
               </motion.span>
               <motion.span
                 aria-hidden="true"
                 style={{ opacity: goodCueOpacity }}
-                className="pointer-events-none absolute left-4 top-14 z-10 rounded-[4px] bg-[var(--accent-btn-bg)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-on)]"
+                className="pointer-events-none absolute left-5 top-16 z-10 rounded-full bg-[var(--accent-btn-bg)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent-on)]"
               >
                 {pick(locale, "Good", "Gut")} →
               </motion.span>
@@ -271,8 +271,8 @@ export function FlashcardDeck({
           )}
 
           {/* Card Header Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3 sm:px-6">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-6 py-4 sm:px-7">
+            <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
               {currentCard.conceptTitle}
             </span>
 
@@ -281,15 +281,15 @@ export function FlashcardDeck({
               onClick={() =>
                 scrollToPassage(currentCard.passageId, currentCard.courseId)
               }
-              className="pressable inline-flex min-h-[44px] items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 font-mono text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+              className="pressable inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 font-mono text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
             >
               <span>{currentCard.sectionLabel}</span>
               <ArrowUpRight size={14} weight="regular" />
             </button>
           </div>
 
-          {/* Prompt Area (max 56ch, left-aligned) */}
-          <div className="p-5 sm:p-6">
+          {/* Prompt Area (max 56ch, left-aligned, Apple Books breathing room) */}
+          <div className="p-6 sm:p-8">
             <p className="text-xs text-[var(--ink-secondary)]">
               {pick(
                 locale,
@@ -297,18 +297,18 @@ export function FlashcardDeck({
                 "Formuliere deine Antwort zuerst im Kopf"
               )}
             </p>
-            <div className="study-prose mt-3 text-[1.125rem] font-medium">
+            <div className="study-prose mt-3.5 text-[1.1875rem] font-medium leading-[1.55]">
               <MathText text={currentCard.front} />
             </div>
 
             {currentCard.sourceQuote && (
-              <blockquote className="mt-4 rounded-[6px] bg-[var(--highlight-bg)] px-4 py-2.5 text-sm text-[var(--highlight-ink)]">
+              <blockquote className="mt-4 rounded-[12px] bg-[var(--highlight-bg)] px-4 py-3 text-sm text-[var(--highlight-ink)]">
                 „{currentCard.sourceQuote}“
               </blockquote>
             )}
 
             {/* Answer Reveal & FSRS Rating Controls */}
-            <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
+            <div className="mt-7 border-t border-[var(--border-subtle)] pt-6">
               {!isRevealed ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <motion.button
@@ -316,7 +316,7 @@ export function FlashcardDeck({
                     whileTap={{ scale: 0.96 }}
                     transition={SPRING_FLUID}
                     onClick={() => setRevealedCardId(currentCard.id)}
-                    className="btn-accent inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-5 text-sm font-medium sm:min-h-[40px]"
+                    className="btn-accent inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 text-sm font-medium sm:min-h-[42px]"
                   >
                     <Eye size={17} weight="regular" />
                     <span>{pick(locale, "Show answer", "Antwort zeigen")}</span>
@@ -330,9 +330,9 @@ export function FlashcardDeck({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={SPRING_FLUID}
-                  className="space-y-5"
+                  className="space-y-6"
                 >
-                  <div className="rounded-[6px] bg-[var(--bg-subtle)] p-4 sm:p-5">
+                  <div className="rounded-[14px] bg-[var(--bg-subtle)] p-5 sm:p-6">
                     <p className="text-xs font-medium text-[var(--ink-secondary)]">
                       {pick(
                         locale,
@@ -340,7 +340,7 @@ export function FlashcardDeck({
                         "Musterantwort aus dem Skript"
                       )}
                     </p>
-                    <div className="study-prose mt-2 text-[1.0625rem]">
+                    <div className="study-prose mt-2.5 text-[1.0625rem]">
                       <MathText text={currentCard.back} />
                     </div>
                   </div>
@@ -357,7 +357,7 @@ export function FlashcardDeck({
                       <button
                         type="button"
                         onClick={() => setRevealedCardId(null)}
-                        className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-2 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
+                        className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px]"
                       >
                         <ArrowCounterClockwise size={14} weight="regular" />
                         <span>
@@ -366,7 +366,7 @@ export function FlashcardDeck({
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                       {ratingOptions.map((opt) => (
                         <motion.button
                           key={opt.key}
@@ -374,9 +374,9 @@ export function FlashcardDeck({
                           whileTap={{ scale: 0.96 }}
                           transition={SPRING_FLUID}
                           onClick={() => handleRate(opt.key)}
-                          className={`flex min-h-[56px] flex-col justify-between rounded-[6px] border px-3.5 py-2.5 text-left ${
+                          className={`flex min-h-[60px] flex-col justify-between rounded-[14px] border px-4 py-3 text-left ${
                             opt.key === "good"
-                              ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                              ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] shadow-[inset_0_1px_0_var(--surface-rim)]"
                               : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
                           }`}
                         >
@@ -384,11 +384,11 @@ export function FlashcardDeck({
                             <span className="text-sm font-medium">
                               {opt.label}
                             </span>
-                            <kbd className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)]">
+                            <kbd className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-mono text-[11px] text-[var(--ink-secondary)]">
                               {opt.keyHint}
                             </kbd>
                           </div>
-                          <span className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                          <span className="mt-1.5 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
                             {previews?.[opt.key].intervalLabel ?? ""}
                           </span>
                         </motion.button>

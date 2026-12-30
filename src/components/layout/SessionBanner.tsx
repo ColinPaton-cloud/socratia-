@@ -59,7 +59,7 @@ export function SessionBanner() {
                   key={`${phase.id}-${idx}`}
                   type="button"
                   onClick={() => jumpToStudyPhase(idx)}
-                  className={`study-pressable min-h-[40px] rounded-[6px] px-2.5 text-xs ${
+                  className={`study-pressable min-h-[40px] rounded-full px-3 text-xs ${
                     isCurrent
                       ? "bg-[var(--highlight-bg)] font-semibold text-[var(--highlight-ink)]"
                       : isPast
@@ -81,7 +81,7 @@ export function SessionBanner() {
           <button
             type="button"
             onClick={togglePauseStudySession}
-            className="study-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)]"
+            className="btn-secondary study-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium"
           >
             {studySession.paused ? (
               <>
@@ -99,7 +99,7 @@ export function SessionBanner() {
           <button
             type="button"
             onClick={advanceStudyPhase}
-            className="btn-accent inline-flex min-h-[40px] items-center gap-1 rounded-[6px] px-3 text-xs font-medium"
+            className="btn-accent inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 text-xs font-medium"
           >
             <span>
               {studySession.phaseIndex < studyPhases.length - 1
@@ -113,7 +113,7 @@ export function SessionBanner() {
             type="button"
             onClick={endStudySession}
             aria-label={pick(locale, "End session", "Sitzung beenden")}
-            className="study-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+            className="study-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
           >
             <X size={16} weight="regular" aria-hidden="true" />
           </button>

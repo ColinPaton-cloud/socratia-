@@ -28,7 +28,12 @@ interface FloatingHeaderProps {
 function getNavItems(locale: Locale): Array<{
   id: NavigationTab;
   label: string;
-  icon: React.ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: boolean }>;
+  icon: React.ComponentType<{
+    size?: number;
+    weight?: "regular" | "fill";
+    "aria-hidden"?: boolean;
+    className?: string;
+  }>;
 }> {
   return [
     { id: "today", label: pick(locale, "Today", "Heute"), icon: Cards },
@@ -104,11 +109,11 @@ export function FloatingHeader({
         <button
           type="button"
           onClick={toggleFocusMode}
-          className="study-pressable inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--ink-primary)] sm:min-h-[40px]"
+          className="study-pressable apple-surface-quiet inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-medium text-[var(--ink-primary)] sm:min-h-[40px]"
         >
           <ArrowsIn size={16} weight="regular" aria-hidden="true" />
           <span>{pick(locale, "Exit focus", "Fokus beenden")}</span>
-          <kbd className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]">
+          <kbd className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)]">
             Esc
           </kbd>
         </button>
@@ -118,78 +123,86 @@ export function FloatingHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
-        {/* Links: Wortmarke + Desktop 4 Kernbereiche */}
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+        {/* Links: Apple App-Squircle & Wortmarke */}
+        <div className="flex min-w-0 items-center">
           <button
             type="button"
             onClick={() => setActiveTab("today")}
-            className="study-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 pr-1 text-base font-semibold tracking-tight text-[var(--ink-primary)] sm:min-h-[48px]"
+            className="study-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full pr-2 text-[1.02rem] font-semibold tracking-[-0.025em] text-[var(--ink-primary)] sm:min-h-[40px]"
           >
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-[var(--accent-primary)] bg-[var(--bg-canvas)] font-serif text-sm font-semibold text-[var(--ink-primary)]"
+              className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[var(--accent-btn-bg)] font-serif text-[15px] font-semibold text-[var(--accent-on)] shadow-[var(--accent-rim),var(--accent-shadow)]"
             >
               S
             </span>
             <span>Socratia</span>
           </button>
-
-          <nav
-            aria-label={pick(locale, "Primary navigation", "Hauptnavigation")}
-            className="hidden items-center gap-0.5 sm:flex"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`study-pressable relative inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium ${
-                    isActive
-                      ? "text-[var(--accent-primary)]"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                  }`}
-                >
-                  <Icon
-                    size={16}
-                    weight={isActive ? "fill" : "regular"}
-                    aria-hidden={true}
-                  />
-                  <span>{item.label}</span>
-                  {item.id === "today" && dueCount > 0 && (
-                    <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
-                      {dueCount}
-                    </span>
-                  )}
-                  {isActive && (
-                    <motion.span
-                      layoutId="header-nav-indicator"
-                      transition={SPRING_FLUID}
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
         </div>
 
-        {/* Rechts: Werkzeuge (>= 40px Desktop / 44px Mobile) */}
-        <div className="flex shrink-0 items-center gap-1">
+        {/* Mitte (Desktop): macOS Segmented Pill Control mit flüssiger Feder-Kapsel */}
+        <nav
+          aria-label={pick(locale, "Primary navigation", "Hauptnavigation")}
+          className="apple-pill-track hidden items-center gap-0.5 rounded-full p-1 sm:flex"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`study-pressable relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium ${
+                  isActive
+                    ? "text-[var(--ink-primary)]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="header-nav-pill"
+                    transition={SPRING_FLUID}
+                    aria-hidden="true"
+                    className="apple-pill-active absolute inset-0 rounded-full"
+                  />
+                )}
+                <Icon
+                  size={15}
+                  weight={isActive ? "fill" : "regular"}
+                  aria-hidden={true}
+                  className={`relative z-10 ${isActive ? "text-[var(--accent-primary)]" : ""}`}
+                />
+                <span className="relative z-10">{item.label}</span>
+                {item.id === "today" && dueCount > 0 && (
+                  <span
+                    className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                      isActive
+                        ? "bg-[var(--bg-subtle)] text-[var(--accent-primary)]"
+                        : "text-[var(--ink-secondary)]"
+                    }`}
+                  >
+                    {dueCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Rechts: Präzise macOS-Werkzeuge (>= 40px Desktop / 44px Mobile) */}
+        <div className="flex shrink-0 items-center justify-end gap-1">
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={pick(locale, "Search and commands (/)", "Suche und Befehle (/)")}
             title={pick(locale, "Search (/)", "Suche (/)")}
-            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] px-2 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] sm:px-2.5"
+            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-canvas)] md:px-3"
           >
-            <MagnifyingGlass size={18} weight="regular" aria-hidden="true" />
-            <kbd className="hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)] md:inline">
+            <MagnifyingGlass size={16} weight="regular" aria-hidden="true" />
+            <kbd className="hidden font-mono text-[11px] text-[var(--ink-secondary)] md:inline">
               /
             </kbd>
           </button>
@@ -208,14 +221,14 @@ export function FloatingHeader({
                 ? "Leseschrift: Alegreya (Serif)"
                 : "Leseschrift: Atkinson Hyperlegible (Sans)"
             }
-            className={`study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] px-2 text-sm sm:inline-flex ${
+            className={`study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-full px-2 text-sm sm:inline-flex ${
               readingFont === "serif"
                 ? "bg-[var(--bg-subtle)] text-[var(--accent-primary)]"
                 : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <TextAa
-              size={18}
+              size={17}
               weight={readingFont === "serif" ? "fill" : "regular"}
               aria-hidden="true"
             />
@@ -225,7 +238,7 @@ export function FloatingHeader({
             type="button"
             onClick={() => setLocale(locale === "de" ? "en" : "de")}
             aria-label={pick(locale, "Switch language to German", "Sprache auf Englisch wechseln")}
-            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] px-2 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] md:inline-flex"
+            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-full px-2 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] md:inline-flex"
           >
             {locale.toUpperCase()}
           </button>
@@ -240,9 +253,9 @@ export function FloatingHeader({
                 "Systemübersicht und Rundgang"
               )}
               title={pick(locale, "System overview", "Systemübersicht")}
-              className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
+              className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
             >
-              <Info size={18} weight="regular" aria-hidden="true" />
+              <Info size={17} weight="regular" aria-hidden="true" />
             </button>
           )}
 
@@ -251,9 +264,9 @@ export function FloatingHeader({
             onClick={toggleFocusMode}
             aria-label={pick(locale, "Focus mode (F)", "Fokusmodus (Taste F)")}
             title={pick(locale, "Focus mode (F)", "Fokusmodus (F)")}
-            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
+            className="study-pressable hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
           >
-            <ArrowsOut size={18} weight="regular" aria-hidden="true" />
+            <ArrowsOut size={17} weight="regular" aria-hidden="true" />
           </button>
 
           <button
@@ -269,18 +282,18 @@ export function FloatingHeader({
                 ? pick(locale, "Dark mode", "Dunkelmodus")
                 : pick(locale, "Light mode", "Hellmodus")
             }
-            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] px-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] sm:px-2.5"
+            className="study-pressable inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:min-h-[40px] sm:min-w-[40px] md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-canvas)] md:px-3"
           >
             {state.theme === "light" ? (
               <>
-                <Moon size={17} weight="regular" aria-hidden="true" />
+                <Moon size={16} weight="regular" aria-hidden="true" />
                 <span className="hidden md:inline">
                   {pick(locale, "Dark", "Dunkel")}
                 </span>
               </>
             ) : (
               <>
-                <Sun size={17} weight="fill" aria-hidden="true" />
+                <Sun size={16} weight="fill" aria-hidden="true" className="text-[var(--accent-primary)]" />
                 <span className="hidden md:inline">
                   {pick(locale, "Light", "Hell")}
                 </span>
@@ -290,49 +303,52 @@ export function FloatingHeader({
         </div>
       </div>
 
-      {/* Mobile 4-Spalten-Navigation ohne Clipping oder Scrollbalken (< 640px) */}
-      <nav
-        aria-label={pick(locale, "Mobile navigation", "Mobile Navigation")}
-        className="grid grid-cols-4 border-t border-[var(--border-subtle)] sm:hidden"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={`m-${item.id}`}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              aria-current={isActive ? "page" : undefined}
-              className={`study-pressable relative flex min-h-[44px] items-center justify-center gap-1 px-1 text-xs font-medium ${
-                isActive
-                  ? "text-[var(--accent-primary)]"
-                  : "text-[var(--ink-secondary)]"
-              }`}
-            >
-              <Icon
-                size={15}
-                weight={isActive ? "fill" : "regular"}
-                aria-hidden={true}
-              />
-              <span className="truncate">{item.label}</span>
-              {item.id === "today" && dueCount > 0 && (
-                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-secondary)]">
-                  {dueCount}
-                </span>
-              )}
-              {isActive && (
-                <motion.span
-                  layoutId="mobile-nav-indicator"
-                  transition={SPRING_FLUID}
-                  aria-hidden="true"
-                  className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-primary)]"
+      {/* Mobile iOS Segmented Capsule Navigation ohne Clipping (< 640px) */}
+      <div className="px-3 pb-2.5 pt-0.5 sm:hidden">
+        <nav
+          aria-label={pick(locale, "Mobile navigation", "Mobile Navigation")}
+          className="apple-pill-track grid grid-cols-4 rounded-full p-1"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={`m-${item.id}`}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`study-pressable relative flex min-h-[44px] items-center justify-center gap-1 rounded-full px-1 text-xs font-medium ${
+                  isActive
+                    ? "text-[var(--ink-primary)]"
+                    : "text-[var(--ink-secondary)]"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    transition={SPRING_FLUID}
+                    aria-hidden="true"
+                    className="apple-pill-active absolute inset-0 rounded-full"
+                  />
+                )}
+                <Icon
+                  size={15}
+                  weight={isActive ? "fill" : "regular"}
+                  aria-hidden={true}
+                  className={`relative z-10 shrink-0 ${isActive ? "text-[var(--accent-primary)]" : ""}`}
                 />
-              )}
-            </button>
-          );
-        })}
-      </nav>
+                <span className="relative z-10 truncate">{item.label}</span>
+                {item.id === "today" && dueCount > 0 && (
+                  <span className="relative z-10 font-mono text-[11px] tabular-nums text-[var(--accent-primary)]">
+                    {dueCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Einziges Signatur-Detail: Unterbrechbare 2px-Fortschrittslinie (nur transform: scaleX) */}
       <div

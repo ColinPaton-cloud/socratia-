@@ -119,7 +119,7 @@ export function ScriptChunkCard({
         <button
           type="button"
           onClick={() => onAskTutorAboutChunk(chunk)}
-          className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-medium text-[var(--accent-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px]"
+          className="pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--accent-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px]"
         >
           <ChatCenteredText size={15} weight="regular" />
           <span>{pick(locale, "Practice with tutor", "Mit Tutor üben")}</span>
@@ -128,7 +128,7 @@ export function ScriptChunkCard({
 
       {/* Passage Heading & Left-Aligned 66ch Prose */}
       <div className="mt-2" onMouseUp={handleTextSelection}>
-        <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
+        <h2 className="apple-heading text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
           {chunk.heading}
         </h2>
 
@@ -137,14 +137,14 @@ export function ScriptChunkCard({
         </div>
       </div>
 
-      {/* Inline Learning Controls */}
+      {/* Inline Learning Controls (Apple Pill Chips) */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {hasInteractiveModel && (
           <button
             type="button"
             onClick={() => setShowModel((prev) => !prev)}
             aria-expanded={showModel}
-            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium sm:min-h-[40px] ${
               showModel
                 ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -166,7 +166,7 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowSelfTest((prev) => !prev)}
             aria-expanded={showSelfTest}
-            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium sm:min-h-[40px] ${
               showSelfTest
                 ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -182,7 +182,7 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowStructure((prev) => !prev)}
             aria-expanded={showStructure}
-            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium sm:min-h-[40px] ${
               showStructure
                 ? "border-[var(--accent-primary)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -198,7 +198,7 @@ export function ScriptChunkCard({
             type="button"
             onClick={() => setShowTerms((prev) => !prev)}
             aria-expanded={showTerms}
-            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium sm:min-h-[40px] ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium sm:min-h-[40px] ${
               showTerms
                 ? "border-[var(--accent-primary)] bg-[var(--highlight-bg)] text-[var(--highlight-ink)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"

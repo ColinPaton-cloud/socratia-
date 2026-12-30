@@ -102,9 +102,9 @@ export function FeynmanWorkspace({
   };
 
   return (
-    <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+    <section className="apple-surface rounded-[20px] p-6 sm:p-8">
       <div className="border-b border-[var(--border-subtle)] pb-5">
-        <h2 className="text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
+        <h2 className="apple-heading text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
           {pick(
             locale,
             `Explain "${selectedConcept.title}" in your own words`,
@@ -143,7 +143,7 @@ export function FeynmanWorkspace({
             `Describe the definition, causal mechanism, and a concrete consequence of "${selectedConcept.title}"…`,
             `Beschreibe Definition, Kausalmechanismus und eine typische Folge von „${selectedConcept.title}“ …`
           )}
-          className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-base leading-relaxed text-[var(--ink-primary)] placeholder:text-sm placeholder:text-[var(--ink-secondary)]"
+          className="w-full rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-base leading-relaxed text-[var(--ink-primary)] placeholder:text-sm placeholder:text-[var(--ink-secondary)]"
         />
 
         {loading && <DelayedSkeleton lines={3} />}

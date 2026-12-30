@@ -244,12 +244,12 @@ export function ExamCheckView() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+          <h1 className="apple-display text-[1.75rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[2.125rem]">
             {pick(locale, "Exam Check (No-AI)", "Prüfungs-Check (No-AI)")}
           </h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--ink-secondary)]">
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-[var(--ink-secondary)]">
             <ShieldSlash size={15} weight="regular" className="text-[var(--accent-primary)]" />
             <span>
               {pick(
@@ -267,9 +267,9 @@ export function ExamCheckView() {
               key={course.id}
               type="button"
               onClick={() => setActiveCourseId(course.id)}
-              className={`pressable min-h-[44px] rounded-[6px] border px-3.5 text-sm font-medium sm:min-h-[40px] ${
+              className={`pressable min-h-[44px] rounded-full border px-4 text-sm font-medium sm:min-h-[40px] ${
                 course.id === activeCourse.id
-                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  ? "apple-surface-quiet border-[var(--accent-primary)] text-[var(--ink-primary)]"
                   : "border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -354,9 +354,9 @@ export function ExamCheckView() {
                 setConfidence(null);
                 setLastOutcome(null);
               }}
-              className={`pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border px-3.5 text-xs font-medium sm:min-h-[40px] ${
+              className={`pressable inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-medium sm:min-h-[40px] ${
                 selected
-                  ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  ? "apple-surface-quiet border-[var(--accent-primary)] text-[var(--ink-primary)]"
                   : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -376,12 +376,12 @@ export function ExamCheckView() {
         })}
       </div>
 
-      {/* Active No-AI Exam Surface */}
+      {/* Active No-AI Exam Surface (Apple Precision) */}
       {activeQuestion && (
-        <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+        <section className="apple-surface rounded-[20px] p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-5">
             <div>
-              <h2 className="text-[1.25rem] font-semibold text-[var(--ink-primary)] sm:text-[1.563rem]">
+              <h2 className="apple-heading text-[1.25rem] font-semibold text-[var(--ink-primary)] sm:text-[1.563rem]">
                 {activeQuestion.title}
               </h2>
               <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
@@ -439,12 +439,12 @@ export function ExamCheckView() {
                         "Antwort mit den zentralen Tatbestandsmerkmalen und Rechtsfolgen formulieren …"
                       )
                 }
-                className="mt-1.5 w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
+                className="mt-2 w-full rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
               />
             </div>
 
-            {/* Confidence Rating 1–5 (flat subtle area, >=44px/40px targets) */}
-            <div className="rounded-[8px] bg-[var(--bg-subtle)] p-4">
+            {/* Confidence Rating 1–5 (Apple Segmented Track, >=44px/40px targets) */}
+            <div className="rounded-[14px] bg-[var(--bg-subtle)] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
                   {pick(
@@ -467,9 +467,9 @@ export function ExamCheckView() {
                       type="button"
                       onClick={() => setConfidence(item.value)}
                       aria-pressed={selected}
-                      className={`pressable min-h-[44px] rounded-[6px] border px-2.5 text-center font-mono text-xs sm:min-h-[40px] ${
+                      className={`pressable min-h-[44px] rounded-full border px-2.5 text-center font-mono text-xs sm:min-h-[40px] ${
                         selected
-                          ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                          ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)] shadow-[var(--accent-rim)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
@@ -495,7 +495,7 @@ export function ExamCheckView() {
               <button
                 type="submit"
                 disabled={!answer.trim() || confidence === null}
-                className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-5 text-sm font-medium disabled:opacity-45 sm:min-h-[40px]"
+                className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 text-sm font-medium disabled:opacity-45 sm:min-h-[42px]"
               >
                 <ShieldCheck size={17} weight="fill" />
                 <span>

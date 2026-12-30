@@ -60,9 +60,9 @@ Verwende niemals reines `#000000` oder `#FFFFFF` als Grundfläche und kein grell
 - **Ziffern:** `font-variant-numeric: tabular-nums lining-nums` verpflichtend für alle Zähler, Timer, Prozente, Brier-Scores und Tabellen.
 - **Barrierefreiheit:** Layout muss WCAG 1.4.12 Text-Spacing-Overrides (Zeilenhöhe 1,5×, Absatzabstand 2×, Zeichenabstand 0,12em, Wortabstand 0,16em) sowie `200 %` Browser-Zoom ohne Clipping oder Überlappung aushalten.
 
-## 3. Flächen, Radien & Icons
-- **Flache Hierarchie:** Bereiche über Weißraum und `1px solid var(--border-subtle)` gliedern statt Kartenflut. **Niemals** Karten in Karten verschachteln. Keine dicken farbigen Seitenstreifen an abgerundeten Containern.
-- **Konzentrische Radien:** `outerRadius = innerRadius + padding` (z. B. `12px` außen bei `8px` Padding und `4px` innen, oder `8px` außen / `4px` Padding / `4px` innen).
+## 3. Flächen, Radien & Icons (Apple-Präzision ohne Blur)
+- **Flache Hierarchie & Hardware-Finish:** Bereiche über großzügigen Weißraum, `1px solid var(--border-subtle)` und eine feine innere Lichtkante (`--surface-rim`) gliedern (streng ohne `backdrop-filter: blur`, ohne Glows, **niemals** Karten in Karten verschachteln, keine dicken farbigen Seitenstreifen).
+- **Konzentrische Radien & Pill-Controls:** Großzügige, Apple-typische Rundungen (`18px–20px` für primäre Karten/Panels, konzentrisch `10px–12px` für innere Eingaben/Blöcke, `9999px` für Segmented Controls, Primär-Buttons und kompakte Status-Pills).
 - **Icons:** Ausschließlich **Phosphor Icons** (`@phosphor-icons/react`), `weight="regular"` im inaktiven Zustand und `weight="fill"` im aktiven Zustand, optisch auf Textgrundlinie ausgerichtet. Niemals Emojis als UI-Icons, niemals ein `Sparkles`-Icon.
 
 ## 4. Fokus, Klickflächen & Motion

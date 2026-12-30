@@ -38,7 +38,7 @@ export function BktInspectorDrawer({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -4 }}
       transition={MOTION_OPEN}
-      className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+      className="apple-surface rounded-[20px] p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div>
@@ -74,9 +74,9 @@ export function BktInspectorDrawer({
               key={opt.id}
               type="button"
               onClick={() => onChangeManualOverride(opt.id)}
-              className={`pressable min-h-[44px] rounded-[4px] border px-2.5 font-mono text-xs sm:min-h-[40px] ${
+              className={`pressable min-h-[44px] rounded-full border px-3 font-mono text-xs sm:min-h-[40px] ${
                 manualModeOverride === opt.id
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)] shadow-[var(--accent-rim)]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >

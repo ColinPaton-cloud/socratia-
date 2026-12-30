@@ -116,21 +116,21 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
     localizedCourses.length === 0 && localizedCards.length === 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       {isEmptyWorkspace ? (
         <StudyIntakeHero
           onRequestScriptUpload={() => setUploadOpen(true)}
           onOpenArchitecture={onOpenArchitecture}
         />
       ) : (
-        <div className="space-y-8">
-          {/* Calm Header Strip with Single Primary Focus (Active Recall) */}
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        <div className="space-y-9">
+          {/* Calm Apple Header Strip with Single Primary Focus (Active Recall) */}
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
             <div>
-              <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+              <h1 className="apple-display text-[1.75rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[2.125rem]">
                 {pick(locale, "Active Recall", "Aktiver Abruf")}
               </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <StatusBadge
                   variant="accent"
                   label={pick(
@@ -156,9 +156,9 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
               <button
                 type="button"
                 onClick={startStudySession}
-                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm font-medium sm:min-h-[40px]"
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-medium sm:min-h-[40px]"
               >
-                <Play size={16} weight="fill" className="text-[var(--accent-primary)]" />
+                <Play size={15} weight="fill" className="text-[var(--accent-primary)]" />
                 <span>
                   {pick(locale, "Start 25-min session", "25-Min.-Einheit starten")}
                 </span>
@@ -168,9 +168,9 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                 type="button"
                 onClick={() => setSettingsOpen((prev) => !prev)}
                 aria-expanded={settingsOpen}
-                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
+                className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm sm:min-h-[40px]"
               >
-                <SlidersHorizontal size={16} weight="regular" />
+                <SlidersHorizontal size={15} weight="regular" />
                 <span className="font-mono text-xs tabular-nums">
                   FSRS · {retentionPercent}%
                 </span>
@@ -178,7 +178,7 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
             </div>
           </div>
 
-          {/* Progressive Disclosure: FSRS Settings & Export */}
+          {/* Progressive Disclosure: FSRS Settings & Export (Apple Settings Sheet) */}
           <AnimatePresence initial={false}>
             {settingsOpen && (
               <motion.section
@@ -186,7 +186,7 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={MOTION_OPEN}
-                className="space-y-5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+                className="apple-surface space-y-6 rounded-[20px] p-6 sm:p-7"
               >
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div>
@@ -208,20 +208,22 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                         "Ziel-Abrufwahrscheinlichkeit (70–97 %). Für Klausuren bewähren sich 88–92 %."
                       )}
                     </p>
-                    <input
-                      id="retention-slider"
-                      type="range"
-                      min={70}
-                      max={97}
-                      step={1}
-                      value={retentionPercent}
-                      onChange={(e) =>
-                        updateFsrsSettings({
-                          desiredRetention: Number(e.target.value) / 100,
-                        })
-                      }
-                      className="mt-3 min-h-[40px] w-full accent-[var(--accent-primary)]"
-                    />
+                    <div className="mt-4 flex min-h-[40px] items-center">
+                      <input
+                        id="retention-slider"
+                        type="range"
+                        min={70}
+                        max={97}
+                        step={1}
+                        value={retentionPercent}
+                        onChange={(e) =>
+                          updateFsrsSettings({
+                            desiredRetention: Number(e.target.value) / 100,
+                          })
+                        }
+                        className="apple-slider w-full"
+                      />
+                    </div>
                     <div className="flex justify-between font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
                       <span>70%</span>
                       <span>90%</span>
@@ -240,7 +242,7 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                         "Verschiebt mehrtägige Wiederholungen an ruhigeren Wochentagen."
                       )}
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-4 flex flex-wrap gap-1.5">
                       {weekdays.map((w) => {
                         const active = state.fsrsSettings.easyDays.includes(w.day);
                         return (
@@ -249,9 +251,9 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                             type="button"
                             onClick={() => toggleEasyDay(w.day)}
                             aria-pressed={active}
-                            className={`pressable min-h-[44px] min-w-[44px] rounded-[4px] border px-2.5 font-mono text-xs sm:min-h-[40px] sm:min-w-[40px] ${
+                            className={`pressable min-h-[44px] min-w-[44px] rounded-full border px-2.5 font-mono text-xs sm:min-h-[40px] sm:min-w-[40px] ${
                               active
-                                ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)]"
+                                ? "border-[var(--accent-primary)] bg-[var(--accent-btn-bg)] font-medium text-[var(--accent-on)] shadow-[var(--accent-rim)]"
                                 : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                             }`}
                           >
@@ -263,7 +265,7 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                   </div>
                 </div>
 
-                <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                <div className="space-y-4 border-t border-[var(--border-subtle)] pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-sm font-medium text-[var(--ink-secondary)]">
                       {pick(locale, "Export, backup & data", "Export, Backup & lokale Daten")}
@@ -272,40 +274,40 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                       <button
                         type="button"
                         onClick={() => setUploadOpen(true)}
-                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm sm:min-h-[40px]"
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm sm:min-h-[40px]"
                       >
-                        <UploadSimple size={16} weight="regular" />
+                        <UploadSimple size={15} weight="regular" />
                         <span>{pick(locale, "Import script", "Skript importieren")}</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleExportAnki}
-                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 font-mono text-xs sm:min-h-[40px]"
                       >
-                        <DownloadSimple size={15} weight="regular" />
+                        <DownloadSimple size={14} weight="regular" />
                         <span>Anki .csv</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleExportHandout}
-                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 font-mono text-xs sm:min-h-[40px]"
                       >
-                        <DownloadSimple size={15} weight="regular" />
+                        <DownloadSimple size={14} weight="regular" />
                         <span>Handout .md</span>
                       </button>
                       <button
                         type="button"
                         onClick={exportWorkspaceBackupJson}
-                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 font-mono text-xs sm:min-h-[40px]"
                       >
-                        <DownloadSimple size={15} weight="regular" />
+                        <DownloadSimple size={14} weight="regular" />
                         <span>Backup .json</span>
                       </button>
                     </div>
                   </div>
 
                   {/* Safari 7-Day ITP Notice + Local Data Deletion */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--ink-secondary)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--ink-secondary)]">
                     <p className="max-w-[54ch] leading-relaxed">
                       {pick(
                         locale,
@@ -318,7 +320,7 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                       <button
                         type="button"
                         onClick={() => setConfirmClearOpen(true)}
-                        className="pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] px-3 text-xs text-[var(--ink-secondary)] hover:border-[var(--feedback-warn)] hover:text-[var(--feedback-warn)]"
+                        className="pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 text-xs text-[var(--ink-secondary)] hover:border-[var(--feedback-warn)] hover:text-[var(--feedback-warn)]"
                       >
                         <Trash size={14} weight="regular" />
                         <span>
@@ -334,14 +336,14 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                             setSettingsOpen(false);
                             void clearWorkspace();
                           }}
-                          className="pressable min-h-[40px] rounded-[6px] border border-[var(--feedback-warn)] px-3 text-xs font-medium text-[var(--feedback-warn)] hover:bg-[var(--bg-subtle)]"
+                          className="pressable min-h-[40px] rounded-full border border-[var(--feedback-warn)] px-3.5 text-xs font-medium text-[var(--feedback-warn)] hover:bg-[var(--bg-subtle)]"
                         >
                           {pick(locale, "Delete all", "Endgültig löschen")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmClearOpen(false)}
-                          className="btn-secondary pressable min-h-[40px] rounded-[6px] px-3 text-xs"
+                          className="btn-secondary pressable min-h-[40px] rounded-full px-3.5 text-xs"
                         >
                           {pick(locale, "Cancel", "Abbrechen")}
                         </button>

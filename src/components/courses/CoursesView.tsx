@@ -63,7 +63,7 @@ export function CoursesView() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <section className="max-w-[66ch]">
-          <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+          <h1 className="apple-display text-[1.75rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[2.125rem]">
             {pick(locale, "No scripts loaded yet", "Noch keine Skripte geladen")}
           </h1>
           <p className="mt-2.5 text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
@@ -80,7 +80,7 @@ export function CoursesView() {
                 setUploadInitialMode("new");
                 setUploadOpen(true);
               }}
-              className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+              className="btn-accent pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
             >
               <UploadSimple size={16} weight="regular" />
               <span>
@@ -90,7 +90,7 @@ export function CoursesView() {
             <button
               type="button"
               onClick={loadDemoCourses}
-              className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-4 text-sm font-medium sm:min-h-[40px]"
+              className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium sm:min-h-[40px]"
             >
               <BookOpen size={16} weight="regular" />
               <span>
@@ -133,16 +133,16 @@ export function CoursesView() {
             return (
               <div
                 key={course.id}
-                className={`inline-flex items-center rounded-[6px] border ${
+                className={`inline-flex items-center rounded-[14px] border ${
                   active
-                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                    ? "apple-surface-quiet border-[var(--accent-primary)] text-[var(--ink-primary)]"
                     : "border-[var(--border-subtle)] bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setActiveCourseId(course.id)}
-                  className="pressable min-h-[44px] px-3 py-1.5 text-left sm:min-h-[40px]"
+                  className="pressable min-h-[44px] px-3.5 py-1.5 text-left sm:min-h-[40px]"
                 >
                   <div className="text-sm font-medium">{course.title}</div>
                   <div className="font-mono text-[11px] text-[var(--ink-secondary)]">
@@ -164,7 +164,7 @@ export function CoursesView() {
                     `Kurs ${course.title} löschen`
                   )}
                   onClick={() => deleteCourse(course.id)}
-                  className="pressable mr-1 inline-flex min-h-[44px] min-w-[40px] items-center justify-center rounded-[4px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--feedback-warn)] sm:min-h-[40px]"
+                  className="pressable mr-1.5 inline-flex min-h-[44px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--feedback-warn)] sm:min-h-[40px]"
                 >
                   <Trash size={15} weight="regular" />
                 </button>
@@ -180,9 +180,9 @@ export function CoursesView() {
               setUploadInitialMode("append");
               setUploadOpen(true);
             }}
-            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
+            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm sm:min-h-[40px]"
           >
-            <UploadSimple size={16} weight="regular" />
+            <UploadSimple size={15} weight="regular" />
             <span>{pick(locale, "Import script", "Skript importieren")}</span>
           </button>
 
@@ -190,7 +190,7 @@ export function CoursesView() {
             type="button"
             onClick={() => setTutorOpen((prev) => !prev)}
             aria-expanded={tutorOpen}
-            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-sm sm:min-h-[40px]"
+            className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm sm:min-h-[40px]"
           >
             <SidebarSimple
               size={16}
@@ -220,7 +220,7 @@ export function CoursesView() {
           }
         >
           <header className="border-b border-[var(--border-subtle)] pb-5">
-            <h1 className="text-[1.563rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[1.953rem]">
+            <h1 className="apple-display text-[1.75rem] font-semibold leading-tight text-[var(--ink-primary)] sm:text-[2.125rem]">
               {activeCourse.title}
             </h1>
             <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
@@ -231,7 +231,7 @@ export function CoursesView() {
                 {activeCourse.sourceFiles.map((fileName) => (
                   <span
                     key={fileName}
-                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--ink-secondary)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]"
                   >
                     <FileText size={13} weight="regular" />
                     <span className="break-all">{fileName}</span>

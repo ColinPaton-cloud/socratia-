@@ -115,7 +115,7 @@ export function ForgettingCurveCard({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={SPRING_FLUID}
-            className="mt-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
+            className="apple-surface mt-3 rounded-[20px] p-5 sm:p-6"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">

@@ -205,9 +205,9 @@ export function SocraticTutorPanel({
   };
 
   return (
-    <aside className="flex h-full flex-col overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <aside className="apple-surface flex h-full flex-col overflow-hidden rounded-[20px]">
       {/* Deterministic 4-Stage Hint-Ladder Header */}
-      <div className="border-b border-[var(--border-subtle)] p-4">
+      <div className="border-b border-[var(--border-subtle)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
             {pick(locale, "Socratic Tutor", "Sokratischer Tutor")}
@@ -573,10 +573,10 @@ export function SocraticTutorPanel({
                     "Korrigierter Schritt oder Rückfrage …"
                   )
           }
-          className="w-full resize-none rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
+          className="w-full resize-none rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
         />
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           {session.hintLevel >= 1 &&
           session.hintLevel < 4 &&
           !session.solved ? (
@@ -584,7 +584,7 @@ export function SocraticTutorPanel({
               type="button"
               disabled={loading || isOffline}
               onClick={() => void sendAttempt(true)}
-              className="btn-secondary pressable min-h-[44px] rounded-[6px] px-3 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
+              className="btn-secondary pressable min-h-[44px] rounded-full px-3.5 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
             >
               {pick(
                 locale,
@@ -605,7 +605,7 @@ export function SocraticTutorPanel({
           <button
             type="submit"
             disabled={loading || !input.trim() || isOffline}
-            className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] px-4 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
+            className="btn-accent pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4.5 text-xs font-medium disabled:opacity-40 sm:min-h-[40px]"
           >
             <PaperPlaneTilt size={15} weight="fill" />
             <span>

@@ -331,7 +331,7 @@ export function AdaptiveTaskWorkspace({
   };
 
   return (
-    <section className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+    <section className="apple-surface rounded-[20px] p-6 sm:p-8">
       {/* Mode & Profile Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-5">
         <div>
@@ -348,7 +348,7 @@ export function AdaptiveTaskWorkspace({
               />
             )}
           </div>
-          <h2 className="mt-2.5 text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
+          <h2 className="apple-heading mt-3 text-[1.25rem] font-semibold leading-snug text-[var(--ink-primary)] sm:text-[1.563rem]">
             {task.title}
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">

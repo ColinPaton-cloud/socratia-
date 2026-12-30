@@ -25,6 +25,14 @@
   --highlight-bg: oklch(0.935 0.068 92);    /* #F6E8B4 */
   --highlight-ink: oklch(0.215 0.016 162);  /* #131D19 */
 
+  /* Apple-Präzision: Spekulare Lichtkante & ruhige Tiefenstaffelung (ohne Blur) */
+  --surface-rim: rgba(255, 255, 255, 0.9);
+  --surface-shadow: 0 1px 2px rgba(19, 29, 25, 0.045), 0 12px 32px -16px rgba(19, 29, 25, 0.08);
+  --surface-shadow-sm: 0 1px 2px rgba(19, 29, 25, 0.055);
+  --accent-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --accent-shadow: 0 1px 2px rgba(18, 84, 59, 0.24);
+  --track-inset: inset 0 1px 2px rgba(19, 29, 25, 0.06);
+
   /* Semantische Kompatibilitäts-Aliase */
   --bg-elevated: var(--bg-subtle);
   --border-hairline: var(--border-subtle);
@@ -54,6 +62,14 @@
   --feedback-ok: oklch(0.745 0.100 156);    /* #6EC398 */
   --highlight-bg: oklch(0.335 0.045 86);    /* #423820 */
   --highlight-ink: oklch(0.920 0.012 88);   /* #E8E5DA */
+
+  /* Apple-Präzision Dark Mode: eloxierte 1px-Lichtkante, keine Glows */
+  --surface-rim: rgba(232, 229, 218, 0.075);
+  --surface-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 16px 38px -18px rgba(0, 0, 0, 0.56);
+  --surface-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --accent-rim: inset 0 1px 0 rgba(255, 251, 235, 0.38);
+  --accent-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --track-inset: inset 0 1px 2px rgba(0, 0, 0, 0.26);
 
   --bg-elevated: var(--bg-subtle);
   --border-hairline: var(--border-subtle);
@@ -127,6 +143,75 @@ kbd {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.apple-display {
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.apple-heading {
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+/* Apple-Präzisionsflächen (opak, ohne Blur, mit feiner Lichtkante) */
+.apple-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow);
+}
+
+.apple-surface-quiet {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow-sm);
+}
+
+.apple-pill-track {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--track-inset);
+}
+
+.apple-pill-active {
+  background-color: var(--bg-surface);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow-sm);
+}
+
+/* Präziser macOS-Regler (FSRS-Ziel-Behaltensquote) */
+.apple-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-subtle);
+  cursor: pointer;
+}
+
+.apple-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--bg-surface);
+  border: 2px solid var(--accent-primary);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow-sm);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-slider::-webkit-slider-thumb:active {
+  transform: scale(1.08);
+}
+
+.apple-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--bg-surface);
+  border: 2px solid var(--accent-primary);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow-sm);
+}
+
 /* Textmarker */
 .editorial-highlight {
   background-color: var(--highlight-bg);
@@ -159,12 +244,13 @@ kbd {
 .btn-accent {
   background-color: var(--accent-btn-bg);
   color: var(--accent-on);
+  box-shadow: var(--accent-rim), var(--accent-shadow);
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-accent:hover:not(:disabled) {
-  opacity: 0.92;
+  opacity: 0.93;
 }
 
 .btn-accent:active:not(:disabled) {
@@ -175,6 +261,7 @@ kbd {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   color: var(--ink-primary);
+  box-shadow: inset 0 1px 0 var(--surface-rim), var(--surface-shadow-sm);
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }

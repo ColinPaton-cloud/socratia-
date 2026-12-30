@@ -299,14 +299,14 @@ export function CommandPalette() {
             role="dialog"
             aria-modal="true"
             aria-label={pick(locale, "Search and commands", "Suche und Befehle")}
-            initial={{ opacity: 0, scale: 0.98, y: -6 }}
+            initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: -6 }}
+            exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={MOTION_OPEN}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            className="apple-surface w-full max-w-xl overflow-hidden rounded-[20px]"
           >
-            <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-2">
+            <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-5 py-3">
               <MagnifyingGlass
                 size={18}
                 weight="regular"

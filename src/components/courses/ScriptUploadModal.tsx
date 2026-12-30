@@ -209,11 +209,11 @@ export function ScriptUploadModal({
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
             transition={MOTION_OPEN}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6"
+            className="apple-surface max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[20px] p-6 sm:p-7"
           >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
               <div>
-                <h2 className="text-[1.25rem] font-semibold text-[var(--ink-primary)]">
+                <h2 className="apple-heading text-[1.25rem] font-semibold text-[var(--ink-primary)]">
                   {pick(
                     locale,
                     "Import lecture scripts",
