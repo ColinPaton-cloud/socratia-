@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
   BookOpen,
   FileText,
@@ -37,6 +37,13 @@ export function CoursesView() {
   const [selectedTaskId, setSelectedTaskId] = useState<string>(
     activeCourse?.tasks[0]?.id ?? ""
   );
+
+  const { scrollYProgress } = useScroll();
+  const smoothReadingProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     if (!activeCourse) {
@@ -128,6 +135,12 @@ export function CoursesView() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* Whisper-thin spring-smoothed reading progress thread (GPU scaleX only) */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: smoothReadingProgress, transformOrigin: "left" }}
+        className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] bg-[var(--accent)]/85"
+      />
       {/* Editorial Monograph Course Ribbon */}
       <div className="folio-rule mb-8 flex flex-wrap items-center justify-between gap-4 pt-5">
         <div className="flex flex-wrap items-center gap-2">

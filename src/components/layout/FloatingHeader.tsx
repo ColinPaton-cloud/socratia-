@@ -234,9 +234,11 @@ export function FloatingHeader({
                 const hasCoursesDot =
                   item.id === "courses" && localizedCourses.length > 0 && !isActive;
                 return (
-                  <button
+                  <motion.button
                     key={item.id}
                     type="button"
+                    whileTap={{ scale: 0.95 }}
+                    transition={SPRING_UI}
                     onPointerDown={() => setActiveTab(item.id)}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={isActive ? "page" : undefined}
@@ -265,7 +267,7 @@ export function FloatingHeader({
                         className="relative z-10 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
                       />
                     )}
-                  </button>
+                  </motion.button>
                 );
               })}
 

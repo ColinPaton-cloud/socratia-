@@ -177,26 +177,31 @@ export function ForgettingCurveCard({
             );
           })}
 
-          {/* Desired Retention threshold line (moves live with slider!) */}
-          <line
-            x1={padL}
-            y1={thresholdY}
-            x2={W - padR}
-            y2={thresholdY}
-            stroke="var(--accent)"
-            strokeWidth="1.4"
-            strokeDasharray="5 4"
-          />
-          <text
-            x={W - padR - 4}
-            y={thresholdY - 5}
-            fill="var(--accent)"
-            fontSize="10"
-            fontFamily="var(--font-mono)"
-            textAnchor="end"
+          {/* Desired Retention threshold line (glides with Spring Physics as slider moves!) */}
+          <motion.g
+            animate={{ y: thresholdY }}
+            transition={SPRING_UI}
           >
-            {pick(locale, "Target", "Ziel")} {Math.round(desiredRetention * 100)}%
-          </text>
+            <line
+              x1={padL}
+              y1={0}
+              x2={W - padR}
+              y2={0}
+              stroke="var(--accent)"
+              strokeWidth="1.4"
+              strokeDasharray="5 4"
+            />
+            <text
+              x={W - padR - 4}
+              y={-5}
+              fill="var(--accent)"
+              fontSize="10"
+              fontFamily="var(--font-mono)"
+              textAnchor="end"
+            >
+              {pick(locale, "Target", "Ziel")} {Math.round(desiredRetention * 100)}%
+            </text>
+          </motion.g>
 
           {/* Background concept curves */}
           {profiles.map((p) => {
@@ -213,19 +218,24 @@ export function ForgettingCurveCard({
             );
           })}
 
-          {/* Selected concept highlighted curve */}
-          <path
+          {/* Selected concept highlighted curve (draws cleanly like ink on paper) */}
+          <motion.path
+            key={activeProfile.conceptId}
             d={buildCurvePath(activeProfile.avgStabilityDays)}
             fill="none"
             stroke="var(--accent)"
             strokeWidth="2.4"
+            strokeLinecap="round"
+            initial={{ pathLength: 0, opacity: 0.35 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           />
 
-          {/* Threshold intercept dot */}
-          <circle
-            cx={mapX(interceptDays)}
-            cy={thresholdY}
-            r="4"
+          {/* Threshold intercept dot (glides smoothly via Spring Physics) */}
+          <motion.circle
+            animate={{ cx: mapX(interceptDays), cy: thresholdY }}
+            transition={SPRING_UI}
+            r="4.2"
             fill="var(--accent)"
             stroke="var(--bg-canvas)"
             strokeWidth="1.5"

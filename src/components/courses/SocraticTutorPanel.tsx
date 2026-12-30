@@ -246,16 +246,25 @@ export function SocraticTutorPanel({
           >
             {[1, 2, 3, 4].map((step) => {
               const reached = session.hintLevel >= step;
+              const isCurrent = session.hintLevel === step;
               return (
                 <div key={step} className="space-y-1">
+                  <div className="h-1.5 overflow-hidden rounded-[2px] bg-[var(--border-strong)]/50">
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: reached ? 1 : 0 }}
+                      transition={SPRING_UI}
+                      style={{ transformOrigin: "left" }}
+                      className="h-full w-full rounded-[2px] bg-[var(--accent)]"
+                    />
+                  </div>
                   <div
-                    className={`h-1.5 rounded-[2px] transition-colors ${
-                      reached
-                        ? "bg-[var(--accent)]"
-                        : "bg-[var(--border-strong)]/60"
+                    className={`font-mono text-[9px] transition-colors ${
+                      isCurrent
+                        ? "font-semibold text-[var(--accent)]"
+                        : "text-[var(--text-muted)]"
                     }`}
-                  />
-                  <div className="font-mono text-[9px] text-[var(--text-muted)]">
+                  >
                     0{step}
                   </div>
                 </div>

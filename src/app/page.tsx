@@ -8,6 +8,7 @@ import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { SessionBanner } from "@/components/layout/SessionBanner";
 import { ArchitectureModal } from "@/components/layout/ArchitectureModal";
+import { AtelierDeskLight } from "@/components/shared/AtelierDeskLight";
 import { TodayView } from "@/components/today/TodayView";
 import { CoursesView } from "@/components/courses/CoursesView";
 import { PracticeLabView } from "@/components/lab/PracticeLabView";
@@ -18,7 +19,8 @@ export default function HomePage() {
   const [archOpen, setArchOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-transparent text-[var(--text-primary)]">
+    <div className="relative flex min-h-screen flex-col bg-transparent text-[var(--text-primary)]">
+      <AtelierDeskLight />
       <FloatingHeader onOpenArchitecture={() => setArchOpen(true)} />
       <SessionBanner />
       <CommandPalette />

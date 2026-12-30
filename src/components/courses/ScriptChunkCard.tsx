@@ -101,14 +101,34 @@ export function ScriptChunkCard({
   const morphLayoutId = `highlight-to-card-${chunk.id}`;
 
   return (
-    <article
+    <motion.article
       id={`passage-${chunk.id}`}
-      className={`relative rounded-[8px] border border-l-2 p-6 transition-colors sm:p-8 ${
+      animate={
         isHighlighted
-          ? "border-[var(--highlight-border)] border-l-[var(--accent)] bg-[var(--highlight)]/40"
+          ? { scale: [1, 1.006, 1] }
+          : { scale: 1 }
+      }
+      transition={SPRING_UI}
+      className={`atelier-sheet relative overflow-hidden rounded-xl border border-l-2 p-6 transition-colors sm:p-8 ${
+        isHighlighted
+          ? "border-[var(--highlight-border)] border-l-[var(--accent)] bg-[var(--highlight)]/35"
           : "border-[var(--border-hairline)] border-l-[var(--border-strong)] bg-[var(--bg-surface)]"
       }`}
     >
+      {/* Animated citation bookmark bar on Tutor/Exam jump */}
+      <AnimatePresence>
+        {isHighlighted && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ scaleY: 0, opacity: 0 }}
+            animate={{ scaleY: 1, opacity: 1 }}
+            exit={{ scaleY: 0, opacity: 0 }}
+            transition={SPRING_UI}
+            style={{ transformOrigin: "top" }}
+            className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] bg-[var(--accent)]"
+          />
+        )}
+      </AnimatePresence>
       {/* Minimal Section Header */}
       <header className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2.5 font-mono text-[11px] text-[var(--text-muted)]">
@@ -492,6 +512,6 @@ export function ScriptChunkCard({
           </motion.div>
         )}
       </AnimatePresence>
-    </article>
+    </motion.article>
   );
 }

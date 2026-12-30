@@ -202,13 +202,16 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             strokeWidth="1.2"
           />
 
-          {/* Consumer Tax Burden Band (Warm Highlighter) */}
+          {/* Consumer Tax Burden Band (Warm Highlighter · Spring-interpolated) */}
           {m.tax > 0 && (
-            <rect
+            <motion.rect
               x={padL}
-              y={pBuyerPx}
-              width={Math.max(0, xTaxPx - padL)}
-              height={Math.max(0, pStarPx - pBuyerPx)}
+              animate={{
+                y: pBuyerPx,
+                width: Math.max(0, xTaxPx - padL),
+                height: Math.max(0, pStarPx - pBuyerPx),
+              }}
+              transition={SPRING_UI}
               fill="var(--highlight)"
               fillOpacity="0.65"
             />
@@ -216,20 +219,24 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
 
           {/* Producer Tax Burden Band */}
           {m.tax > 0 && (
-            <rect
+            <motion.rect
               x={padL}
               y={pStarPx}
-              width={Math.max(0, xTaxPx - padL)}
-              height={Math.max(0, pSellerPx - pStarPx)}
+              animate={{
+                width: Math.max(0, xTaxPx - padL),
+                height: Math.max(0, pSellerPx - pStarPx),
+              }}
+              transition={SPRING_UI}
               fill="var(--border-strong)"
               fillOpacity="0.35"
             />
           )}
 
-          {/* Harberger Deadweight Loss Triangle (Terracotta) */}
+          {/* Harberger Deadweight Loss Triangle (Terracotta · Spring-interpolated) */}
           {m.tax > 0 && (
-            <polygon
-              points={dwlPoints}
+            <motion.polygon
+              animate={{ points: dwlPoints }}
+              transition={SPRING_UI}
               fill="var(--accent)"
               fillOpacity="0.32"
               stroke="var(--accent)"
@@ -277,12 +284,15 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
             S
           </text>
 
-          {/* Demand Curve */}
-          <line
-            x1={mapX(dXAtMax)}
-            y1={mapY(dPAtX1)}
-            x2={mapX(dXAtMin)}
-            y2={mapY(dPAtX2)}
+          {/* Demand Curve (glides smoothly on elasticity slider) */}
+          <motion.line
+            animate={{
+              x1: mapX(dXAtMax),
+              y1: mapY(dPAtX1),
+              x2: mapX(dXAtMin),
+              y2: mapY(dPAtX2),
+            }}
+            transition={SPRING_UI}
             stroke="var(--text-primary)"
             strokeWidth="2.2"
           />
@@ -299,11 +309,14 @@ function TaxIncidenceSimulator({ locale }: { locale: "en" | "de" }) {
 
           {/* Tax Wedge vertical marker */}
           {m.tax > 0 && (
-            <line
-              x1={xTaxPx}
-              y1={pBuyerPx}
-              x2={xTaxPx}
-              y2={pSellerPx}
+            <motion.line
+              animate={{
+                x1: xTaxPx,
+                y1: pBuyerPx,
+                x2: xTaxPx,
+                y2: pSellerPx,
+              }}
+              transition={SPRING_UI}
               stroke="var(--accent)"
               strokeWidth="2.4"
             />
@@ -565,17 +578,21 @@ function AmorosoRobinsonExplorer({ locale }: { locale: "en" | "de" }) {
             stroke="var(--highlight-border)"
             strokeDasharray="3 3"
           />
-          {/* Curve */}
-          <path
+          {/* Curve (ink-draw on open) */}
+          <motion.path
             d={pathD}
             fill="none"
             stroke="var(--text-primary)"
             strokeWidth="2"
+            strokeLinecap="round"
+            initial={{ pathLength: 0, opacity: 0.3 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           />
-          {/* Current marker */}
-          <circle
-            cx={activeX}
-            cy={activeY}
+          {/* Current marker (glides with Spring Physics) */}
+          <motion.circle
+            animate={{ cx: activeX, cy: activeY }}
+            transition={SPRING_UI}
             r="5"
             fill="var(--accent)"
             stroke="var(--bg-surface)"

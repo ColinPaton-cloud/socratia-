@@ -58,6 +58,7 @@ export function StudyIntakeHero({
   const [plan, setPlan] = useState<StudyIntakePlan | null>(null);
   const [loading, setLoading] = useState(false);
   const [generatingGuide, setGeneratingGuide] = useState(false);
+  const [pressedReplyIdx, setPressedReplyIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [providerLabel, setProviderLabel] = useState<string | null>(null);
   const [dateStamp, setDateStamp] = useState<string>("");
@@ -201,6 +202,8 @@ export function StudyIntakeHero({
       const num = Number(e.key);
       if (num >= 1 && num <= quickReplies.length) {
         e.preventDefault();
+        setPressedReplyIdx(num - 1);
+        window.setTimeout(() => setPressedReplyIdx(null), 160);
         void handleSendReply(quickReplies[num - 1]);
       }
     };
@@ -426,15 +429,17 @@ export function StudyIntakeHero({
               </div>
             )}
 
-            {/* 3 Sculptural Editorial Quick-Doors when starting from a Clean Slate */}
+            {/* 3 Sculptural Editorial Quick-Doors with Stagger Choreography */}
             {isEmptyWorkspace && (
               <div className="mt-10 grid w-full gap-3 text-left sm:grid-cols-3">
                 {onRequestScriptUpload && (
                   <motion.button
                     type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.99 }}
-                    transition={SPRING_UI}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ ...SPRING_UI, delay: 0.04 }}
                     onClick={onRequestScriptUpload}
                     className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
                   >
@@ -457,9 +462,11 @@ export function StudyIntakeHero({
 
                 <motion.button
                   type="button"
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.99 }}
-                  transition={SPRING_UI}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ ...SPRING_UI, delay: 0.09 }}
                   onClick={loadDemoCourses}
                   className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
                 >
@@ -482,9 +489,11 @@ export function StudyIntakeHero({
                 {onOpenArchitecture && (
                   <motion.button
                     type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.99 }}
-                    transition={SPRING_UI}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ ...SPRING_UI, delay: 0.14 }}
                     onClick={onOpenArchitecture}
                     className="atelier-sheet group relative rounded-xl p-4 transition-colors hover:border-[var(--accent)]/60"
                   >
@@ -591,18 +600,28 @@ export function StudyIntakeHero({
                       )}
                     </div>
 
-                    {/* Tactile Keyboard-Numbered Quick-Reply Cards */}
+                    {/* Tactile Keyboard-Numbered Quick-Reply Cards with Stagger */}
                     {quickReplies.length > 0 && (
                       <div className="grid gap-2.5 sm:grid-cols-1">
                         {quickReplies.map((option, idx) => (
                           <motion.button
                             key={option}
                             type="button"
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{
+                              opacity: 1,
+                              y: 0,
+                              scale: pressedReplyIdx === idx ? 0.985 : 1,
+                            }}
                             whileHover={{ x: 3 }}
-                            whileTap={{ scale: 0.99 }}
-                            transition={SPRING_UI}
+                            whileTap={{ scale: 0.985 }}
+                            transition={{ ...SPRING_UI, delay: idx * 0.045 }}
                             onClick={() => void handleSendReply(option)}
-                            className="atelier-sheet group flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:border-[var(--accent)]/60"
+                            className={`atelier-sheet group flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:border-[var(--accent)]/60 ${
+                              pressedReplyIdx === idx
+                                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                                : ""
+                            }`}
                           >
                             <div className="flex items-center gap-3">
                               <kbd className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono text-[10px] text-[var(--text-muted)] group-hover:border-[var(--accent)]/50 group-hover:text-[var(--accent)]">
@@ -702,8 +721,14 @@ export function StudyIntakeHero({
               </button>
             </div>
 
-            {/* Proportional Time Ribbon */}
-            <div className="mt-5 flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+            {/* Proportional Time Ribbon (GPU scaleX reveal) */}
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={SPRING_UI}
+              style={{ transformOrigin: "left" }}
+              className="mt-5 flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]"
+            >
               {plan.phases.map((phase, idx) => (
                 <div
                   key={`${phase.id}-bar-${idx}`}
@@ -714,12 +739,15 @@ export function StudyIntakeHero({
                   className="h-full border-r border-[var(--bg-surface)] bg-[var(--accent)] last:border-r-0"
                 />
               ))}
-            </div>
+            </motion.div>
 
             <ol className="mt-5 divide-y divide-[var(--border-hairline)]">
               {plan.phases.map((phase, idx) => (
-                <li
+                <motion.li
                   key={`${phase.id}-${idx}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...SPRING_UI, delay: idx * 0.045 }}
                   className="flex items-start justify-between gap-4 py-3.5 first:pt-1 last:pb-1"
                 >
                   <div className="flex items-start gap-3.5">
@@ -738,7 +766,7 @@ export function StudyIntakeHero({
                   <span className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                     {phase.durationMinutes}m
                   </span>
-                </li>
+                </motion.li>
               ))}
             </ol>
 

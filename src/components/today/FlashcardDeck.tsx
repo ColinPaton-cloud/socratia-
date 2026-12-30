@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useTransform,
+  type PanInfo,
+} from "framer-motion";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -34,6 +40,12 @@ export function FlashcardDeck({
   const { locale, state, rateCard, scrollToPassage } = useLearning();
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
   const [reviewedInSession, setReviewedInSession] = useState(0);
+
+  // Physical swipe physics: live tilt & directional edge cues on gesture
+  const dragX = useMotionValue(0);
+  const cardRotate = useTransform(dragX, [-160, 0, 160], [-5, 0, 5]);
+  const againCueOpacity = useTransform(dragX, [-120, -24, 0], [1, 0.35, 0]);
+  const goodCueOpacity = useTransform(dragX, [0, 24, 120], [0, 0.35, 1]);
 
   const ratingOptions = useMemo<
     Array<{ key: FsrsRatingKey; label: string; keyHint: string }>
@@ -71,11 +83,12 @@ export function FlashcardDeck({
   const handleRate = useCallback(
     (rating: FsrsRatingKey) => {
       if (!currentCard) return;
+      dragX.set(0);
       rateCard(currentCard.id, rating);
       setRevealedCardId(null);
       setReviewedInSession((n) => n + 1);
     },
-    [currentCard, rateCard]
+    [currentCard, dragX, rateCard]
   );
 
   useEffect(() => {
@@ -182,20 +195,42 @@ export function FlashcardDeck({
         </span>
       </div>
 
-      {/* Archival Index Folio Card */}
+      {/* Archival Index Folio Card with Physical Drag-Tilt & Edge Cues */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentCard.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, scale: 0.985 }}
           transition={SPRING_GESTURE}
+          style={{ x: dragX, rotate: isRevealed ? cardRotate : 0 }}
           drag={isRevealed ? "x" : false}
           dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.22}
+          dragElastic={0.28}
           onDragEnd={handleDragEnd}
-          className="overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className={`atelier-sheet relative overflow-hidden rounded-xl ${
+            isRevealed ? "cursor-grab active:cursor-grabbing" : ""
+          }`}
         >
+          {/* Directional Swipe Cues (appear only during real drag gesture) */}
+          {isRevealed && (
+            <>
+              <motion.div
+                aria-hidden="true"
+                style={{ opacity: againCueOpacity }}
+                className="pointer-events-none absolute right-5 top-14 z-20 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent)]"
+              >
+                ← {pick(locale, "Again", "Nochmal")}
+              </motion.div>
+              <motion.div
+                aria-hidden="true"
+                style={{ opacity: goodCueOpacity }}
+                className="pointer-events-none absolute left-5 top-14 z-20 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--bg-canvas)]"
+              >
+                {pick(locale, "Good", "Gut")} →
+              </motion.div>
+            </>
+          )}
           {/* Top Ruled Index Band */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-6 py-3.5 sm:px-8">
             <div className="flex items-center gap-2.5">
@@ -245,14 +280,16 @@ export function FlashcardDeck({
             <div className="mt-8 border-t border-[var(--border-hairline)] pt-6">
               {!isRevealed ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_UI}
                     onClick={() => setRevealedCardId(currentCard.id)}
-                    className="btn-accent inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 font-mono text-xs font-semibold"
+                    className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold"
                   >
                     <Eye className="h-4 w-4" />
                     <span>{pick(locale, "Check Answer", "Antwort prüfen")}</span>
-                  </button>
+                  </motion.button>
                   <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     {pick(locale, "Press Space to reveal", "Leertaste zum Aufdecken")}
                   </span>
