@@ -28,6 +28,7 @@ import {
 } from "@/lib/fsrsScheduler";
 import { mergeParsedContentIntoCourse } from "@/lib/scriptParser";
 import type { StarterRecallCardDraft } from "@/lib/scriptEnricher";
+import { triggerTextDownload } from "@/lib/exportCards";
 import { learningRepository } from "@/lib/storage/indexedDbRepository";
 import type {
   ActiveStudySession,
@@ -138,6 +139,7 @@ interface LearningContextValue {
   readingFont: "sans" | "serif";
   toggleReadingFont: () => void;
   isOffline: boolean;
+  storageQuotaWarning: boolean;
   // FSRS actions
   rateCard: (cardId: string, rating: FsrsRatingKey) => void;
   addRecallCard: (input: {
@@ -179,6 +181,7 @@ interface LearningContextValue {
   endStudySession: () => void;
   // Utility
   loadDemoCourses: () => void;
+  exportWorkspaceBackupJson: () => void;
   clearWorkspace: () => Promise<void>;
   resetDemoData: () => Promise<void>;
 }
@@ -206,6 +209,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     StudySessionPhase[] | null
   >(null);
   const [isOffline, setIsOffline] = useState(false);
+  const [storageQuotaWarning, setStorageQuotaWarning] = useState(false);
 
   // Track live browser offline/online state (Mandatory Offline State)
   useEffect(() => {
@@ -259,12 +263,24 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Persist asynchronously after hydration (non-blocking for <200ms UI responsiveness)
+  // Active state remains in RAM even if browser storage throws QuotaExceededError.
   useEffect(() => {
     if (!hydrated) return;
+    let active = true;
     const timer = window.setTimeout(() => {
-      void learningRepository.saveState(state);
+      void learningRepository.saveState(state).then((result) => {
+        if (!active) return;
+        if (result.quotaExceeded) {
+          setStorageQuotaWarning(true);
+        } else if (result.ok) {
+          setStorageQuotaWarning(false);
+        }
+      });
     }, 120);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [state, hydrated]);
 
   // Apply OKLCH Light/Dark data-theme, optional Alegreya reading font & lang on <html>
@@ -791,8 +807,27 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const exportWorkspaceBackupJson = useCallback(() => {
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const serialized = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        app: "Socratia",
+        state,
+      },
+      null,
+      2
+    );
+    triggerTextDownload(
+      serialized,
+      `socratia-backup-${dateStamp}.json`,
+      "application/json;charset=utf-8"
+    );
+  }, [state]);
+
   const clearWorkspace = useCallback(async () => {
     await learningRepository.resetState();
+    setStorageQuotaWarning(false);
     setState((prev) => ({
       ...createEmptyLearningState(),
       theme: prev.theme,
@@ -831,6 +866,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     readingFont,
     toggleReadingFont,
     isOffline,
+    storageQuotaWarning,
     rateCard,
     addRecallCard,
     updateFsrsSettings,
@@ -847,6 +883,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     togglePauseStudySession,
     endStudySession,
     loadDemoCourses,
+    exportWorkspaceBackupJson,
     clearWorkspace,
     resetDemoData,
   };

@@ -5,6 +5,7 @@ import {
   extractClientIp,
   LLM_RATE_LIMIT,
 } from "@/lib/rateLimit";
+import { safeLogError } from "@/lib/sanitize";
 import { generateStarterGuideCourse } from "@/lib/starterGuideGenerator";
 
 export const maxDuration = 30;
@@ -29,7 +30,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Ungültiges JSON-Format in der Anfrage." },
+        { status: 400 }
+      );
+    }
     const parsed = GenerateRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -51,7 +60,7 @@ export async function POST(request: Request) {
       mode: result.mode,
     });
   } catch (err) {
-    console.error("[/api/scripts/generate] error:", err);
+    safeLogError("/api/scripts/generate", err);
     return NextResponse.json(
       { error: "Starter-Leitfaden konnte nicht erstellt werden." },
       { status: 500 }

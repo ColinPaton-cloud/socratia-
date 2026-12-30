@@ -9,23 +9,25 @@ import {
   extractClientIp,
   UPLOAD_RATE_LIMIT,
 } from "@/lib/rateLimit";
+import { safeLogError } from "@/lib/sanitize";
+import {
+  MAX_FILES_PER_UPLOAD,
+  MAX_TOTAL_UPLOAD_BYTES,
+  validateRawScriptText,
+  validateUploadedFile,
+} from "@/lib/uploadValidation";
 import type { CourseProfile, Locale } from "@/types/learning";
 
 export const maxDuration = 30;
 
-const MAX_FILES_PER_UPLOAD = 10;
-const MAX_SINGLE_FILE_BYTES = 8 * 1024 * 1024; // 8 MB
-const MAX_TOTAL_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
-
-async function extractFilePages(
-  file: File
+async function extractFilePagesFromBytes(
+  file: File,
+  bytes: Uint8Array
 ): Promise<Array<{ pageNumber: number; text: string }>> {
   const filename = file.name.toLowerCase();
   if (filename.endsWith(".pdf")) {
-    const arrayBuffer = await file.arrayBuffer();
-    const uint8 = new Uint8Array(arrayBuffer);
     const { extractText } = await import("unpdf");
-    const extracted = await extractText(uint8, { mergePages: false });
+    const extracted = await extractText(bytes, { mergePages: false });
     const pageTexts = Array.isArray(extracted.text)
       ? extracted.text
       : [String(extracted.text ?? "")];
@@ -35,7 +37,7 @@ async function extractFilePages(
     }));
   }
 
-  const text = await file.text();
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   return [{ pageNumber: 1, text }];
 }
 
@@ -54,6 +56,9 @@ export async function POST(request: Request) {
     }
 
     const formData = await request.formData();
+
+    const localeRaw = String(formData.get("locale") ?? "de");
+    const locale: Locale = localeRaw === "en" ? "en" : "de";
 
     // Support both multi-file "files" and legacy single "file" field
     const multiEntries = formData.getAll("files");
@@ -76,7 +81,7 @@ export async function POST(request: Request) {
     if (uploadedFiles.length > MAX_FILES_PER_UPLOAD) {
       return NextResponse.json(
         {
-          error: `Maximal ${MAX_FILES_PER_UPLOAD} Dateien pro Upload-Vorgang erlaubt. Weitere Dateien lassen sich danach über „Dateien hinzufügen“ anhängen.`,
+          error: `Maximal ${MAX_FILES_PER_UPLOAD} Dateien pro Upload-Vorgang erlaubt. Weitere Dateien lassen sich danach anhängen.`,
         },
         { status: 413 }
       );
@@ -84,14 +89,6 @@ export async function POST(request: Request) {
 
     let totalBytes = 0;
     for (const f of uploadedFiles) {
-      if (f.size > MAX_SINGLE_FILE_BYTES) {
-        return NextResponse.json(
-          {
-            error: `Die Datei „${f.name}“ überschreitet das Limit von 8 MB pro Datei.`,
-          },
-          { status: 413 }
-        );
-      }
       totalBytes += f.size;
     }
     if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
@@ -105,29 +102,58 @@ export async function POST(request: Request) {
     }
 
     const rawText = formData.get("rawText");
-    const titleInput = String(formData.get("title") ?? "").trim();
-    const subtitleInput = String(formData.get("subtitle") ?? "").trim();
+    if (typeof rawText === "string" && rawText.length > 0) {
+      const textCheck = validateRawScriptText(rawText, locale);
+      if (!textCheck.valid) {
+        return NextResponse.json(
+          { error: textCheck.error },
+          { status: textCheck.status ?? 413 }
+        );
+      }
+    }
+
+    const titleInput = String(formData.get("title") ?? "").trim().slice(0, 140);
+    const subtitleInput = String(formData.get("subtitle") ?? "")
+      .trim()
+      .slice(0, 200);
     const profileRaw = String(formData.get("profile") ?? "quantitative");
     const profile: CourseProfile =
       profileRaw === "argumentative" ? "argumentative" : "quantitative";
-    const localeRaw = String(formData.get("locale") ?? "de");
-    const locale: Locale = localeRaw === "en" ? "en" : "de";
     const enableAi = String(formData.get("enableAi") ?? "true") !== "false";
 
     const parsedFiles: RawSourceFile[] = [];
     let inferredTitle = titleInput;
 
     for (const file of uploadedFiles) {
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+
+      // Deterministic format, size, and %PDF- Magic-Byte validation
+      const fileCheck = validateUploadedFile({
+        name: file.name,
+        size: file.size,
+        bytes,
+        locale,
+      });
+      if (!fileCheck.valid) {
+        return NextResponse.json(
+          { error: fileCheck.error },
+          { status: fileCheck.status ?? 422 }
+        );
+      }
+
       if (!inferredTitle) {
         inferredTitle = file.name.replace(/\.(pdf|md|markdown|txt)$/i, "");
       }
+
       try {
-        const pages = await extractFilePages(file);
+        const pages = await extractFilePagesFromBytes(file, bytes);
         parsedFiles.push({
           fileName: file.name,
           pages,
         });
-      } catch {
+      } catch (parseErr) {
+        safeLogError("/api/scripts/parse:extract", parseErr);
         return NextResponse.json(
           {
             error:
@@ -197,7 +223,7 @@ export async function POST(request: Request) {
       chunkCount: enriched.course.chunks.length,
     });
   } catch (err) {
-    console.error("[/api/scripts/parse] error:", err);
+    safeLogError("/api/scripts/parse", err);
     return NextResponse.json(
       { error: "Skript(e) konnten nicht verarbeitet werden." },
       { status: 500 }

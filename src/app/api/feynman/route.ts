@@ -10,11 +10,13 @@ import {
   generateFeynmanEvaluation,
 } from "@/lib/geminiClient";
 import { stripSycophancy } from "@/lib/leakFilter";
+import { ScriptChunkApiSchema } from "@/lib/apiSchemas";
 import {
   checkRateLimit,
   extractClientIp,
   LLM_RATE_LIMIT,
 } from "@/lib/rateLimit";
+import { safeLogError } from "@/lib/sanitize";
 import type { ScriptChunk } from "@/types/learning";
 
 export const maxDuration = 30;
@@ -24,8 +26,8 @@ const FeynmanRequestSchema = z.object({
   conceptTitle: z.string().min(1).max(200),
   taskPrompt: z.string().max(2000).optional(),
   submission: z.string().min(1).max(4000),
-  preferredPassageId: z.string().optional(),
-  chunks: z.array(z.any()).max(60),
+  preferredPassageId: z.string().max(120).optional(),
+  chunks: z.array(ScriptChunkApiSchema).max(60),
   locale: z.enum(["en", "de"]).optional().default("de"),
 });
 
@@ -43,7 +45,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Ungültiges JSON-Format in der Anfrage." },
+        { status: 400 }
+      );
+    }
     const parsed = FeynmanRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -139,7 +149,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    console.error("[/api/feynman] error:", err);
+    safeLogError("/api/feynman", err);
     return NextResponse.json(
       { error: "Auswertung konnte nicht abgeschlossen werden." },
       { status: 500 }

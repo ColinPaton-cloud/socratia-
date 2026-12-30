@@ -383,6 +383,7 @@ export function StudyIntakeHero({
               <input
                 id="study-topic-input"
                 type="text"
+                maxLength={240}
                 value={topicInput}
                 onChange={(e) => setTopicInput(e.target.value)}
                 placeholder={pick(
@@ -486,6 +487,29 @@ export function StudyIntakeHero({
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* EU AI Act Art. 50 First-Contact AI Transparency Disclosure */}
+            {!compact && (
+              <div
+                role="note"
+                data-testid="ai-disclosure-notice"
+                className="mt-6 flex items-start gap-2.5 border-t border-[var(--border-subtle)] pt-4 text-xs leading-relaxed text-[var(--ink-secondary)]"
+              >
+                <Info
+                  size={15}
+                  weight="regular"
+                  className="mt-0.5 shrink-0 text-[var(--accent-primary)]"
+                  aria-hidden="true"
+                />
+                <p>
+                  {pick(
+                    locale,
+                    "AI disclosure (EU AI Act Art. 50): The session planner, Socratic tutor, and Feynman feedback use AI models. Active Recall (FSRS), BKT mastery tracking, and the Exam Check run 100% locally without AI.",
+                    "KI-Hinweis (EU AI Act Art. 50): Lernplaner, Sokratischer Tutor und Feynman-Feedback nutzen KI-Modelle. Aktiver Abruf (FSRS), BKT-Wissensstand und der Prüfungs-Check arbeiten vollständig lokal ohne KI."
+                  )}
+                </p>
               </div>
             )}
           </div>
@@ -629,6 +653,7 @@ export function StudyIntakeHero({
                   >
                     <input
                       type="text"
+                      maxLength={600}
                       value={replyInput}
                       onChange={(e) => setReplyInput(e.target.value)}
                       placeholder={pick(

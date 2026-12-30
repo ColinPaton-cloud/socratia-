@@ -218,6 +218,13 @@ export function SocraticTutorPanel({
             </span>
           )}
         </div>
+        <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
+          {pick(
+            locale,
+            "AI-assisted hints (EU AI Act Art. 50) · hint ladder & scoring run locally.",
+            "KI-gestützte Hinweise (EU AI Act Art. 50) · Hinweis-Leiter & Prüfung laufen lokal."
+          )}
+        </p>
 
         <div className="mt-3">
           <div className="flex items-center justify-between text-xs">
@@ -538,6 +545,7 @@ export function SocraticTutorPanel({
 
         <textarea
           rows={2}
+          maxLength={4000}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

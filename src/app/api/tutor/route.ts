@@ -14,10 +14,16 @@ import {
 import { generateTutorReply } from "@/lib/geminiClient";
 import { resolveLlmConfig } from "@/lib/llmProvider";
 import {
+  PracticeTaskApiSchema,
+  ScriptChunkApiSchema,
+  TutorSessionApiSchema,
+} from "@/lib/apiSchemas";
+import {
   checkRateLimit,
   extractClientIp,
   LLM_RATE_LIMIT,
 } from "@/lib/rateLimit";
+import { safeLogError } from "@/lib/sanitize";
 import type {
   PracticeTask,
   ScriptChunk,
@@ -27,9 +33,9 @@ import type {
 export const maxDuration = 30;
 
 const TutorRequestSchema = z.object({
-  session: z.any(),
-  task: z.any(),
-  chunks: z.array(z.any()).max(60),
+  session: TutorSessionApiSchema,
+  task: PracticeTaskApiSchema,
+  chunks: z.array(ScriptChunkApiSchema).max(60),
   studentMessage: z.string().max(3000),
   requestNextHint: z.boolean().optional().default(false),
   locale: z.enum(["en", "de"]).optional().default("de"),
@@ -61,7 +67,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Ungültiges JSON-Format in der Tutor-Anfrage." },
+        { status: 400 }
+      );
+    }
     const parsed = TutorRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -70,9 +84,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const session = parsed.data.session as TutorSessionState;
-    const task = parsed.data.task as PracticeTask;
-    const chunks = parsed.data.chunks as ScriptChunk[];
+    const session = parsed.data.session as unknown as TutorSessionState;
+    const task = parsed.data.task as unknown as PracticeTask;
+    const chunks = parsed.data.chunks as unknown as ScriptChunk[];
     const studentMessage = parsed.data.studentMessage;
     const requestNextHint = parsed.data.requestNextHint;
     const locale = parsed.data.locale;
@@ -281,7 +295,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    console.error("[/api/tutor] error:", err);
+    safeLogError("/api/tutor", err);
     return NextResponse.json(
       { error: "Interner Fehler im Tutor-Handler." },
       { status: 500 }

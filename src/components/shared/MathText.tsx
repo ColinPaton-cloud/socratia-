@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import katex from "katex";
+import { renderSafeKatexHtml } from "@/lib/sanitize";
 
 interface MathTextProps {
   text: string;
@@ -14,15 +14,7 @@ type Segment =
   | { type: "text"; content: string };
 
 function renderKatexHtml(tex: string, displayMode: boolean): string {
-  try {
-    return katex.renderToString(tex.trim(), {
-      displayMode,
-      throwOnError: false,
-      strict: false,
-    });
-  } catch {
-    return tex;
-  }
+  return renderSafeKatexHtml(tex, displayMode);
 }
 
 function tokenizeInline(paragraph: string): Segment[] {

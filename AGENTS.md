@@ -37,7 +37,16 @@ Jede UI-Änderung, die gegen eines dieser Verbote verstößt, wird sofort verwor
   - Kein Bounce- oder Elastic-Easing.
   - Kein `transition: all` (ausschließlich `transform` und `opacity` gezielt animieren).
 
-## 3. Verknüpfte Detail-Regeln & Prüf-Skill
+## 3. Verknüpfte Detail-Regeln & Prüf-Skills
 - Design-System & Tokens: `.agents/rules/design-system-study-ui.md`
 - UX-Copy & 5-Zustands-Matrix: `.agents/rules/ux-copy-and-edge-cases.md`
+- Security & Stabilität: `.agents/rules/security-and-stability.md`
 - Visueller & statischer Audit-Skill: `.agents/skills/study-ui-audit/SKILL.md`
+- Security-Release-Audit-Skill: `.agents/skills/security-release-audit/SKILL.md`
+
+## 4. Security & Resilienz
+- **Server Actions & API-Routen als öffentliche Endpunkte behandeln:** Auth, Ownership, strikte Zod-Validierung (inkl. Input-/Längen-Obergrenzen) und Rate Limiting immer direkt im Handler prüfen – niemals nur in Middleware oder UI.
+- **Secrets & Sessions:** API-Keys und Secrets strikt serverseitig halten (`server-only` oder serverseitige Route Handler), niemals mit `NEXT_PUBLIC_` präfixen. Session-Tokens niemals in `localStorage` speichern (ausschließlich `httpOnly`, `secure`, `sameSite: 'lax'` Cookies).
+- **Supabase-Auth & RLS (sobald Backend/Auth aktiviert wird):** Auf dem Server ausschließlich `getUser()` oder `getClaims()` verwenden (niemals `getSession()` für Autorisierung). Row-Level Security (RLS) auf allen Tabellen & Storage-Buckets aktiv halten; Views mit `security_invoker = on`.
+- **KI-Antworten & hochgeladene PDFs immer als Untrusted Data behandeln:** Kein ungesichertes `dangerouslySetInnerHTML`, sicheres Markdown (`react-markdown` + `rehype-sanitize` oder strikt escapte React-Nodes), KaTeX strikt mit `trust: false` (und Blockieren von `\htmlData`, `\htmlClass`, `\htmlId`, `\htmlStyle`, `\href`), URL-Protokoll-Allowlist (`http:`, `https:`, `mailto:`), PDF-Validierung inkl. Dateigröße und Magic Bytes (`%PDF-`) sowie explizite Trennung von Systeminstruktion und untrusted Nutzer-/PDF-Daten (Prompt-Injection-Schutz).
+- **Supply-Chain-Hygiene:** Neue Pakete vor Installation gegen offizielle Registries prüfen (Slopsquatting-Schutz), keine `"latest"`-Wildcards in `package.json` und Lockfiles (`package-lock.json`) stets committen.

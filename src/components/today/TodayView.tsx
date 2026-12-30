@@ -6,8 +6,10 @@ import {
   CaretDown,
   Compass,
   DownloadSimple,
+  Info,
   Play,
   SlidersHorizontal,
+  Trash,
   UploadSimple,
 } from "@phosphor-icons/react";
 import { useLearning } from "@/context/LearningContext";
@@ -38,8 +40,11 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
     localizedCards,
     updateFsrsSettings,
     startStudySession,
+    exportWorkspaceBackupJson,
+    clearWorkspace,
   } = useLearning();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -258,35 +263,90 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-                  <span className="text-sm font-medium text-[var(--ink-secondary)]">
-                    {pick(locale, "Export & import", "Export & Skript-Import")}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setUploadOpen(true)}
-                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm sm:min-h-[40px]"
-                    >
-                      <UploadSimple size={16} weight="regular" />
-                      <span>{pick(locale, "Import script", "Skript importieren")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportAnki}
-                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
-                    >
-                      <DownloadSimple size={15} weight="regular" />
-                      <span>Anki .csv</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportHandout}
-                      className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
-                    >
-                      <DownloadSimple size={15} weight="regular" />
-                      <span>Handout .md</span>
-                    </button>
+                <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-[var(--ink-secondary)]">
+                      {pick(locale, "Export, backup & data", "Export, Backup & lokale Daten")}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setUploadOpen(true)}
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-sm sm:min-h-[40px]"
+                      >
+                        <UploadSimple size={16} weight="regular" />
+                        <span>{pick(locale, "Import script", "Skript importieren")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportAnki}
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                      >
+                        <DownloadSimple size={15} weight="regular" />
+                        <span>Anki .csv</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportHandout}
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                      >
+                        <DownloadSimple size={15} weight="regular" />
+                        <span>Handout .md</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={exportWorkspaceBackupJson}
+                        className="btn-secondary pressable inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 font-mono text-xs sm:min-h-[40px]"
+                      >
+                        <DownloadSimple size={15} weight="regular" />
+                        <span>Backup .json</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Safari 7-Day ITP Notice + Local Data Deletion */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--ink-secondary)]">
+                    <p className="max-w-[54ch] leading-relaxed">
+                      {pick(
+                        locale,
+                        "Storage note (Safari): Local browser data may be cleared after 7 days of inactivity. Export a JSON backup regularly.",
+                        "Speicherhinweis (Safari): Lokale Browserdaten können nach 7 Tagen Inaktivität gelöscht werden. Sichere deinen Lernstand regelmäßig als Backup (.json)."
+                      )}
+                    </p>
+
+                    {!confirmClearOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearOpen(true)}
+                        className="pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] px-3 text-xs text-[var(--ink-secondary)] hover:border-[var(--feedback-warn)] hover:text-[var(--feedback-warn)]"
+                      >
+                        <Trash size={14} weight="regular" />
+                        <span>
+                          {pick(locale, "Delete local data", "Lokale Daten löschen")}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmClearOpen(false);
+                            setSettingsOpen(false);
+                            void clearWorkspace();
+                          }}
+                          className="pressable min-h-[40px] rounded-[6px] border border-[var(--feedback-warn)] px-3 text-xs font-medium text-[var(--feedback-warn)] hover:bg-[var(--bg-subtle)]"
+                        >
+                          {pick(locale, "Delete all", "Endgültig löschen")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearOpen(false)}
+                          className="btn-secondary pressable min-h-[40px] rounded-[6px] px-3 text-xs"
+                        >
+                          {pick(locale, "Cancel", "Abbrechen")}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </motion.section>
@@ -348,6 +408,27 @@ export function TodayView({ onOpenArchitecture }: TodayViewProps = {}) {
             </section>
 
             <ForgettingCurveCard defaultOpen={false} />
+
+            {/* EU AI Act Art. 50 Transparency Notice */}
+            <div
+              role="note"
+              data-testid="ai-disclosure-notice"
+              className="flex items-start gap-2.5 border-t border-[var(--border-subtle)] pt-4 text-xs leading-relaxed text-[var(--ink-secondary)]"
+            >
+              <Info
+                size={15}
+                weight="regular"
+                className="mt-0.5 shrink-0 text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <p>
+                {pick(
+                  locale,
+                  "AI disclosure (EU AI Act Art. 50): Active Recall (FSRS) and Exam Check run locally without AI. The session planner, Socratic tutor, and Feynman feedback use AI models.",
+                  "KI-Hinweis (EU AI Act Art. 50): Aktiver Abruf (FSRS) und Prüfungs-Check laufen lokal ohne KI. Lernplaner, Sokratischer Tutor und Feynman-Feedback nutzen KI-Modelle."
+                )}
+              </p>
+            </div>
           </div>
         </div>
       )}

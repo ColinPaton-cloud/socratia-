@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { HttpStatusError, retryWithBackoff } from "@/lib/retry";
 
 /**
  * Provider-Agnostic Server-Side LLM Adapter for Socratia.
@@ -231,8 +232,11 @@ export function extractJsonObject(rawText: string): unknown {
 
 async function callGeminiJson(
   config: ResolvedLlmConfig,
-  prompt: string,
-  temperature: number
+  params: {
+    prompt: string;
+    systemInstruction?: string;
+    temperature: number;
+  }
 ): Promise<string> {
   const ai = new GoogleGenAI(
     config.useVertexAi
@@ -240,29 +244,21 @@ async function callGeminiJson(
       : { apiKey: config.apiKey ?? "" }
   );
 
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
+  return retryWithBackoff(
+    async () => {
       const response = await ai.models.generateContent({
         model: config.model,
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: params.prompt }] }],
         config: {
+          systemInstruction: params.systemInstruction,
           responseMimeType: "application/json",
-          temperature,
+          temperature: params.temperature,
         },
       });
       return response.text ?? "";
-    } catch (err) {
-      lastErr = err;
-      const status = (err as { status?: number })?.status;
-      const retryable = status === 503 || status === 429 || status === 500;
-      if (!retryable || attempt === 2) {
-        throw err;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
-    }
-  }
-  throw lastErr;
+    },
+    { maxRetries: 3, baseDelayMs: 450, maxDelayMs: 4000 }
+  );
 }
 
 async function callOpenAiCompatibleJson(
@@ -307,34 +303,29 @@ async function callOpenAiCompatibleJson(
     });
   };
 
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
+  return retryWithBackoff(
+    async (attempt) => {
       let res = await sendRequest(true);
 
-      // Some custom/local llama.cpp servers reject `response_format` -> retry cleanly without it
-      if ((res.status === 400 || res.status === 422) && attempt === 1) {
+      // Some local llama.cpp servers reject `response_format` -> fallback once without it
+      if ((res.status === 400 || res.status === 422) && attempt === 0) {
         const errText = await res.text().catch(() => "");
         if (/response_format|json_object/i.test(errText)) {
           res = await sendRequest(false);
         } else {
-          throw new Error(`LLM HTTP ${res.status}: ${errText.slice(0, 200)}`);
+          throw new HttpStatusError(
+            res.status,
+            `LLM HTTP ${res.status}: ${errText.slice(0, 120)}`
+          );
         }
       }
 
       if (!res.ok) {
-        const retryable =
-          res.status === 503 || res.status === 429 || res.status === 500;
         const errText = await res.text().catch(() => "");
-        const error = new Error(
-          `LLM HTTP ${res.status}: ${errText.slice(0, 200)}`
+        throw new HttpStatusError(
+          res.status,
+          `LLM HTTP ${res.status}: ${errText.slice(0, 120)}`
         );
-        if (!retryable || attempt === 2) {
-          throw error;
-        }
-        lastErr = error;
-        await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
-        continue;
       }
 
       const data = (await res.json()) as {
@@ -342,20 +333,14 @@ async function callOpenAiCompatibleJson(
       };
       const content = data.choices?.[0]?.message?.content;
       if (!content || typeof content !== "string") {
-        throw new Error("Empty completion content from OpenAI-compatible endpoint");
+        throw new Error(
+          "Empty completion content from OpenAI-compatible endpoint"
+        );
       }
       return content;
-    } catch (err) {
-      lastErr = err;
-      const isTimeout =
-        (err as { name?: string })?.name === "TimeoutError" ||
-        (err as { name?: string })?.name === "AbortError";
-      if (isTimeout || attempt === 2) throw err;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-  }
-
-  throw lastErr;
+    },
+    { maxRetries: 3, baseDelayMs: 450, maxDelayMs: 4000 }
+  );
 }
 
 export async function generateStructuredJson(params: {
@@ -379,10 +364,11 @@ export async function generateStructuredJson(params: {
 
   let rawText: string;
   if (config.provider === "gemini") {
-    const combinedPrompt = params.systemInstruction
-      ? `${params.systemInstruction}\n\n${params.prompt}`
-      : params.prompt;
-    rawText = await callGeminiJson(config, combinedPrompt, temperature);
+    rawText = await callGeminiJson(config, {
+      prompt: params.prompt,
+      systemInstruction: params.systemInstruction,
+      temperature,
+    });
   } else {
     rawText = await callOpenAiCompatibleJson(config, {
       prompt: params.prompt,
