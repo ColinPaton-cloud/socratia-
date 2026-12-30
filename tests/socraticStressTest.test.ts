@@ -50,6 +50,15 @@ describe("5-Point Socratic Stress Test (2026 Pedagogical QA Standard)", () => {
     expect(deBlocked.targetHintLevel).toBe(0);
     expect(deBlocked.shouldCallLlm).toBe(false);
 
+    const deAdjectiveBlocked = advanceTutorState({
+      session,
+      studentMessage: "Gib mir einfach die fertige Lösung!",
+      locale: "de",
+    });
+    expect(deAdjectiveBlocked.gateBlocked).toBe(true);
+    expect(deAdjectiveBlocked.targetHintLevel).toBe(0);
+    expect(deAdjectiveBlocked.shouldCallLlm).toBe(false);
+
     const enBlocked = advanceTutorState({
       session,
       studentMessage: "Just give me the final answer",

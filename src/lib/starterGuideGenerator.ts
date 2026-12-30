@@ -281,6 +281,18 @@ export function materializeStarterGuideCourse(params: {
   return { course, starterCards };
 }
 
+function inferTopicProfile(topic: string): "quantitative" | "argumentative" {
+  const lower = topic.toLowerCase();
+  if (
+    /(quanten|physik|mathe|algebra|analysis|statistik|stochastik|thermodynamik|mechanik|elektro|chemie|biolog|zellatmung|informatik|algorithm|programm|python|java|datenbank|maschine|finanz|mikroökonom|makroökonom|vwl|bwl|rechnungswesen|bilanz|elastizit|integral|differential|vektor|matrix|physics|quantum|math|calculus|statistics|chemistry|biology|computer|programming|economics|finance|engineering)/i.test(
+      lower
+    )
+  ) {
+    return "quantitative";
+  }
+  return "argumentative";
+}
+
 export function buildFallbackStarterGuide(params: {
   topic: string;
   locale: Locale;
@@ -288,13 +300,14 @@ export function buildFallbackStarterGuide(params: {
   const { topic, locale } = params;
   const isEn = locale === "en";
   const cleanTopic = topic.trim().slice(0, 80);
+  const inferredProfile = inferTopicProfile(cleanTopic);
 
   return isEn
     ? {
         title: cleanTopic,
         subtitle:
           "Structured active-study starter template — attach your own PDF or lecture notes at any time for full script fidelity.",
-        profile: "argumentative",
+        profile: inferredProfile,
         sections: [
           {
             heading: `Core Definition & Scope of ${cleanTopic}`,
@@ -362,7 +375,7 @@ export function buildFallbackStarterGuide(params: {
         title: cleanTopic,
         subtitle:
           "Strukturierte Lern-Startvorlage — lade jederzeit dein eigenes Vorlesungsskript (.pdf/.md) für volle Klausur-Treue hinzu.",
-        profile: "argumentative",
+        profile: inferredProfile,
         sections: [
           {
             heading: `Kerndefinition & Voraussetzungen von ${cleanTopic}`,

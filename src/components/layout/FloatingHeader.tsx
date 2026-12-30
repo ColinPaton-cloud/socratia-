@@ -69,7 +69,7 @@ export function FloatingHeader({
 
   useEffect(() => {
     setNowDate(new Date());
-  }, []);
+  }, [localizedCards.length]);
 
   const dueCount = useMemo(
     () =>

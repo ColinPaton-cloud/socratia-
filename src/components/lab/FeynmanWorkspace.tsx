@@ -13,6 +13,7 @@ import {
 import { useLearning } from "@/context/LearningContext";
 import { pick } from "@/lib/i18n";
 import { DelayedSkeleton } from "@/components/shared/DelayedSkeleton";
+import { MathText } from "@/components/shared/MathText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import type {
   ConceptDefinition,
@@ -37,6 +38,16 @@ export function FeynmanWorkspace({
 
   const runEvaluation = async () => {
     if (!explanation.trim() || loading) return;
+    if (explanation.trim().length < 20) {
+      setError(
+        pick(
+          locale,
+          "Write at least one or two complete sentences explaining the concept so misconceptions and missing causal links can be checked.",
+          "Bitte erkläre das Konzept in mindestens ein bis zwei eigenen Sätzen, damit Denkfehler und fehlende Kausalglieder präzise geprüft werden können."
+        )
+      );
+      return;
+    }
     if (isOffline) {
       setError(
         pick(
@@ -324,9 +335,9 @@ export function FeynmanWorkspace({
                 "Präzise sokratische Rückfrage"
               )}
             </p>
-            <p className="mt-1.5 text-base font-medium text-[var(--ink-primary)]">
-              {result.praeziseRueckfrage}
-            </p>
+            <div className="mt-1.5 text-base font-medium text-[var(--ink-primary)]">
+              <MathText text={result.praeziseRueckfrage} />
+            </div>
 
             {result.citations.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">

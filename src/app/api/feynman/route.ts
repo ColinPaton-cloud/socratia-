@@ -107,7 +107,9 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Bitte erkläre das Konzept in mindestens ein bis zwei eigenen Sätzen, damit Denkfehler und fehlende Kausalglieder präzise geprüft werden können.",
+            locale === "en"
+              ? "Please explain the concept in at least one or two sentences so misconceptions and missing causal links can be audited."
+              : "Bitte erkläre das Konzept in mindestens ein bis zwei eigenen Sätzen, damit Denkfehler und fehlende Kausalglieder präzise geprüft werden können.",
         },
         { status: 422 }
       );

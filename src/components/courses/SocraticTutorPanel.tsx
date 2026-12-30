@@ -449,9 +449,9 @@ export function SocraticTutorPanel({
               )}
 
               {msg.guidingQuestion && (
-                <p className="mt-2.5 text-sm font-medium text-[var(--accent-primary)]">
-                  {msg.guidingQuestion}
-                </p>
+                <div className="mt-2.5 text-sm font-medium text-[var(--accent-primary)]">
+                  <MathText text={msg.guidingQuestion} />
+                </div>
               )}
 
               {msg.citations.length > 0 && (

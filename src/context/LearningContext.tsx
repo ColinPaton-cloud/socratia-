@@ -657,6 +657,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       elapsedBeforePauseMs: 0,
     });
     setActiveTab(STUDY_SESSION_PHASES[0].targetTab);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, []);
 
   const startCustomStudySession = useCallback(
@@ -690,6 +693,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         scrollToPassage(config.passageId, config.courseId);
       } else {
         setActiveTab(config.startTab ?? safePhases[0].targetTab);
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
       }
     },
     [locale, scrollToPassage]

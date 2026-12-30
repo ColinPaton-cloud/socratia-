@@ -110,8 +110,8 @@ export async function POST(request: Request) {
     const profileRaw = String(formData.get("profile") ?? "quantitative");
     const profile: CourseProfile =
       profileRaw === "argumentative" ? "argumentative" : "quantitative";
-    const localeRaw = String(formData.get("locale") ?? "en");
-    const locale: Locale = localeRaw === "de" ? "de" : "en";
+    const localeRaw = String(formData.get("locale") ?? "de");
+    const locale: Locale = localeRaw === "en" ? "en" : "de";
     const enableAi = String(formData.get("enableAi") ?? "true") !== "false";
 
     const parsedFiles: RawSourceFile[] = [];
@@ -121,11 +121,23 @@ export async function POST(request: Request) {
       if (!inferredTitle) {
         inferredTitle = file.name.replace(/\.(pdf|md|markdown|txt)$/i, "");
       }
-      const pages = await extractFilePages(file);
-      parsedFiles.push({
-        fileName: file.name,
-        pages,
-      });
+      try {
+        const pages = await extractFilePages(file);
+        parsedFiles.push({
+          fileName: file.name,
+          pages,
+        });
+      } catch {
+        return NextResponse.json(
+          {
+            error:
+              locale === "en"
+                ? `Could not read "${file.name}" (the PDF may be corrupted or password-protected).`
+                : `Die Datei „${file.name}“ konnte nicht gelesen werden (möglicherweise beschädigt oder passwortgeschützt).`,
+          },
+          { status: 422 }
+        );
+      }
     }
 
     if (typeof rawText === "string" && rawText.trim().length > 0) {

@@ -26,6 +26,7 @@ export function CoursesView() {
     deleteCourse,
     loadDemoCourses,
     highlightedPassageId,
+    studySession,
   } = useLearning();
 
   const [tutorOpen, setTutorOpen] = useState(true);
@@ -147,7 +148,11 @@ export function CoursesView() {
                   <div className="font-mono text-[11px] text-[var(--ink-secondary)]">
                     {course.profile === "quantitative"
                       ? pick(locale, "Quantitative · STEM", "Quantitativ · MINT")
-                      : pick(locale, "Argumentative · Law", "Argumentativ · Recht")}
+                      : pick(
+                          locale,
+                          "Argumentative · Text",
+                          "Text & Argumentation"
+                        )}
                   </div>
                 </button>
                 <button
@@ -259,7 +264,13 @@ export function CoursesView() {
               transition={MOTION_OPEN}
               className="min-w-0 border-t border-[var(--border-subtle)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
             >
-              <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-5.5rem)]">
+              <div
+                className={
+                  studySession?.active
+                    ? "lg:sticky lg:top-28 lg:h-[calc(100vh-8rem)]"
+                    : "lg:sticky lg:top-16 lg:h-[calc(100vh-5.5rem)]"
+                }
+              >
                 <SocraticTutorPanel
                   course={activeCourse}
                   activeTask={activeTask}
